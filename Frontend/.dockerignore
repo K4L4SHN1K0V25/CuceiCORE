@@ -1,0 +1,28 @@
+# Archivos que NO se envían al contexto de construcción de Docker.
+# Reduce el tamaño del contexto y evita mezclar artefactos locales con los
+# generados dentro del contenedor.
+
+# Dependencias y compilaciones locales (se regeneran dentro de la imagen)
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# Control de versiones y editores
+.git
+.gitignore
+.vscode
+.idea
+
+# Archivos de Docker (no se necesitan dentro de la imagen)
+Dockerfile
+.dockerignore
+
+# Variables de entorno locales y logs
+.env*.local
+npm-debug.log*
+
+# Documentación
+*.md

@@ -1,0 +1,48 @@
+# =============================================================================
+# Orquestación local de CuceiCORE.
+#
+# Servicios:
+#   frontend      → build de PRODUCCIÓN (standalone). Se levanta por defecto.
+#   frontend-dev  → servidor de DESARROLLO con recarga en caliente; solo se
+#                   levanta con el perfil "dev" (ver comandos abajo).
+#
+# Comandos:
+#   Producción : docker compose up --build -d
+#   Desarrollo : docker compose --profile dev up --build frontend-dev
+#   Detener    : docker compose down
+#
+# Ambos publican la app en http://localhost:3000, así que no deben correr a
+# la vez.
+# =============================================================================
+
+services:
+  frontend:
+    build:
+      context: ./Frontend
+      target: runner          # Etapa final del Dockerfile
+    image: cuceicore-frontend:latest
+    container_name: cuceicore-frontend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  frontend-dev:
+    profiles: ["dev"]         # Solo se levanta si se pide explícitamente
+    build:
+      context: ./Frontend
+      target: dev             # Etapa de desarrollo del Dockerfile
+    image: cuceicore-frontend:dev
+    container_name: cuceicore-frontend-dev
+    ports:
+      - "3000:3000"
+    environment:
+      # En Windows/macOS los cambios en volúmenes montados no siempre generan
+      # eventos del sistema de archivos; el polling garantiza el hot reload.
+      - WATCHPACK_POLLING=true
+    volumes:
+      # Monta el código fuente para ver los cambios sin reconstruir la imagen.
+      - ./Frontend:/app
+      # Volúmenes anónimos: conservan node_modules y .next del contenedor para
+      # que no los sobrescriba la carpeta local (que puede estar vacía).
+      - /app/node_modules
+      - /app/.next

@@ -1,0 +1,138 @@
+/**
+ * Tarjeta: contenedor con borde y fondo para agrupar contenido relacionado.
+ * Se compone de piezas opcionales: Header, Title, Description, Action,
+ * Content y Footer.
+ *
+ * Convenciones de todos los componentes de `components/ui` (generados con
+ * shadcn/ui sobre Base UI):
+ *  - `data-slot` identifica cada pieza para poder estilizarla desde el padre
+ *    con selectores como `*:data-[slot=avatar]:...`.
+ *  - `cn()` combina las clases base con las que llegan por `className`,
+ *    resolviendo conflictos de Tailwind a favor de las del consumidor.
+ *  - `...props` reenvía cualquier otra prop al elemento subyacente.
+ */
+import * as React from "react"
+import { cn } from "cn"
+
+/**
+ * Contenedor raíz. La variable CSS `--card-spacing` controla el relleno de
+ * todas las piezas; `size="sm"` la reduce para tarjetas compactas.
+ */
+function Card({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+  return (
+    <div
+      data-slot="card"
+      data-size={size}
+      className={cn(
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Encabezado en rejilla: si contiene un CardAction, lo coloca en una
+ * segunda columna a la derecha del título.
+ */
+function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-header"
+      className={cn(
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Título de la tarjeta.
+ */
+function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-title"
+      className={cn(
+        "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Texto secundario bajo el título.
+ */
+function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-description"
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Acción (botón, menú) alineada a la derecha dentro del encabezado.
+ */
+function CardAction({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-action"
+      className={cn(
+        "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Cuerpo principal de la tarjeta.
+ */
+function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-content"
+      className={cn("px-(--card-spacing)", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Pie con borde superior y fondo atenuado, para acciones finales.
+ */
+function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-footer"
+      className={cn(
+        "flex items-center rounded-b-xl border-t bg-muted/50 p-(--card-spacing)",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export {
+  Card,
+  CardHeader,
+  CardFooter,
+  CardTitle,
+  CardAction,
+  CardDescription,
+  CardContent,
+}

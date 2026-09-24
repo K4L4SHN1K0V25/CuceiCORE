@@ -1,0 +1,99 @@
+/**
+ * Definición del menú lateral (sidebar) para cada rol.
+ *
+ * El layout compartido (`AppShell`) lee esta configuración para pintar la
+ * navegación, de modo que agregar un módulo nuevo solo requiere añadir una
+ * entrada aquí. Si una ruta del menú no tiene una página creada en
+ * `src/app`, Next.js muestra la página 404 (`src/app/not-found.tsx`).
+ */
+import type { LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  Inbox,
+  LayoutDashboard,
+  ListChecks,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
+
+import type { Role } from "@/types/roles";
+
+/** Un elemento del menú lateral. */
+export interface NavItem {
+  /** Texto visible del enlace. */
+  title: string;
+  /** Ruta absoluta a la que navega. */
+  href: string;
+  /** Ícono de Lucide que acompaña al texto. */
+  icon: LucideIcon;
+}
+
+/** Grupo de enlaces con un encabezado opcional (p. ej. "Aula virtual"). */
+export interface NavSection {
+  label?: string;
+  items: NavItem[];
+}
+
+/** Menú por rol. La clave coincide con el tipo `Role`. */
+export const NAVIGATION: Record<Role, NavSection[]> = {
+  // --- Portal del alumno: aula virtual, información académica y trámites ---
+  alumno: [
+    {
+      items: [{ title: "Inicio", href: "/alumno", icon: LayoutDashboard }],
+    },
+    {
+      label: "Aula virtual",
+      items: [{ title: "Mis clases", href: "/alumno/clases", icon: BookOpen }],
+    },
+    {
+      label: "Información académica",
+      items: [
+        { title: "Horario", href: "/alumno/horario", icon: CalendarDays },
+        { title: "Kardex y promedios", href: "/alumno/kardex", icon: GraduationCap },
+      ],
+    },
+    {
+      label: "Servicios",
+      items: [{ title: "Trámites", href: "/alumno/tramites", icon: FileText }],
+    },
+  ],
+
+  // --- Portal del profesor: clases, tareas y evaluación ---
+  profesor: [
+    {
+      items: [{ title: "Inicio", href: "/profesor", icon: LayoutDashboard }],
+    },
+    {
+      label: "Aula virtual",
+      items: [
+        { title: "Mis clases", href: "/profesor/clases", icon: BookOpen },
+        { title: "Tareas", href: "/profesor/tareas", icon: ListChecks },
+      ],
+    },
+    {
+      label: "Evaluación",
+      items: [
+        { title: "Calificaciones", href: "/profesor/calificaciones", icon: ClipboardCheck },
+        { title: "Alumnos", href: "/profesor/alumnos", icon: Users },
+      ],
+    },
+  ],
+
+  // --- Portal administrativo: solicitudes y problemáticas escolares ---
+  admin: [
+    {
+      items: [{ title: "Inicio", href: "/admin", icon: LayoutDashboard }],
+    },
+    {
+      label: "Gestión",
+      items: [
+        { title: "Solicitudes", href: "/admin/solicitudes", icon: Inbox },
+        { title: "Problemáticas", href: "/admin/problematicas", icon: ShieldAlert },
+      ],
+    },
+  ],
+};
