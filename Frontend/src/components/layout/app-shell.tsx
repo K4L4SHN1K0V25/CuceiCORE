@@ -19,15 +19,13 @@ import { UserMenu } from "@/components/layout/user-menu";
 import { Badge } from "@/components/ui/badge";
 import { siteConfig } from "@/config/site";
 import { ROLE_LABELS, type Role } from "@/types/roles";
+import type { User } from "@/types/user";
 
 interface AppShellProps {
   /** Rol cuya navegación y etiqueta se mostrarán. */
   role: Role;
-  /**
-   * Nombre del usuario mostrado en el menú de usuario (y sus iniciales en el
-   * avatar). Si no se proporciona, se usa un nombre genérico por defecto.
-   */
-  userName?: string;
+  /** Usuario autenticado (obtenido por el layout con `requireRole`). */
+  user: User;
   children: React.ReactNode;
 }
 
@@ -36,7 +34,7 @@ interface AppShellProps {
  * (menú móvil, cambio de tema, menú de usuario, enlace activo) la delega a
  * sus componentes hijos de cliente.
  */
-export function AppShell({ role, userName = "Usuario de prueba", children }: AppShellProps) {
+export function AppShell({ role, user, children }: AppShellProps) {
   const roleLabel = ROLE_LABELS[role];
 
   return (
@@ -62,7 +60,7 @@ export function AppShell({ role, userName = "Usuario de prueba", children }: App
           <Badge variant="secondary">Portal {roleLabel}</Badge>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
-            <UserMenu name={userName} roleLabel={roleLabel} />
+            <UserMenu user={user} activeRole={role} />
           </div>
         </header>
 

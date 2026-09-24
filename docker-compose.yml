@@ -13,6 +13,11 @@
 #
 # Ambos publican la app en http://localhost:3000, así que no deben correr a
 # la vez.
+#
+# Variables de entorno (se pueden sobrescribir con un archivo `.env` en esta
+# carpeta; ver `.env.example`):
+#   SESSION_SECRET     → clave para firmar la cookie de sesión (JWT).
+#   SHOW_DEMO_ACCOUNTS → "false" oculta el panel de cuentas de prueba del login.
 # =============================================================================
 
 services:
@@ -24,6 +29,13 @@ services:
     container_name: cuceicore-frontend
     ports:
       - "3000:3000"
+    environment:
+      # `${VAR:-valor}` usa el valor del archivo .env o, si no existe, el indicado.
+      - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
+      # La app se sirve por http://localhost (sin HTTPS), así que la cookie de
+      # sesión no puede llevar el atributo Secure.
+      - SESSION_COOKIE_SECURE=false
+      - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
     restart: unless-stopped
 
   frontend-dev:
@@ -39,6 +51,8 @@ services:
       # En Windows/macOS los cambios en volúmenes montados no siempre generan
       # eventos del sistema de archivos; el polling garantiza el hot reload.
       - WATCHPACK_POLLING=true
+      - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
+      - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
     volumes:
       # Monta el código fuente para ver los cambios sin reconstruir la imagen.
       - ./Frontend:/app

@@ -1,0 +1,4 @@
+# Variables de entorno locales (pueden contener secretos). Solo se versiona la plantilla.
+.env
+.env.*
+!.env.example

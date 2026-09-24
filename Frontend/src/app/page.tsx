@@ -1,9 +1,10 @@
 /**
  * Ruta raíz "/".
  *
- * La plataforma no tiene página pública de inicio: todo usuario entra por el
- * login. `redirect()` se ejecuta en el servidor y responde con un código HTTP
- * 307 hacia "/login", por lo que esta página nunca llega a renderizar HTML.
+ * La plataforma no tiene página pública de inicio. Normalmente el proxy
+ * (`src/proxy.ts`) intercepta "/" antes de llegar aquí y redirige al login o
+ * al dashboard según haya sesión. Esta página es el respaldo del servidor: si
+ * se alcanzara, `redirect()` responde con un 307 hacia "/login".
  */
 import { redirect } from "next/navigation";
 

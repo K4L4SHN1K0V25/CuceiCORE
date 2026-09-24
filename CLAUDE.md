@@ -57,10 +57,10 @@ Actualmente, la gestión de servicios académicos y administrativos de la instit
 *Instrucción para el modelo: Ve marcando con `[x]` cada tarea conforme la vayas completando y después de recibir el "Visto Bueno" (Feedback) del usuario. Esto previene re-trabajos si la sesión se reinicia o clona.*
 
 ### Fase 1: Inicialización y Estructura Base
-- [ ] Inicializar el proyecto en Next.js (TypeScript recomendado).
-- [ ] Configurar Docker (`Dockerfile` y `docker-compose.yml`) para levantar la aplicación en entorno local.
-- [ ] Instalar y configurar dependencias clave (Tailwind CSS, íconos, librerías de UI como Shadcn o Material).
-- [ ] Crear layout base y el enrutador inicial de la aplicación.
+- [x] Inicializar el proyecto en Next.js (TypeScript recomendado).
+- [x] Configurar Docker (`Dockerfile` y `docker-compose.yml`) para levantar la aplicación en entorno local.
+- [x] Instalar y configurar dependencias clave (Tailwind CSS, íconos, librerías de UI como Shadcn o Material).
+- [x] Crear layout base y el enrutador inicial de la aplicación.
 
 ### Fase 2: Autenticación y Ruteo por Roles
 - [ ] Desarrollar la pantalla de Login.

@@ -1,15 +1,23 @@
 /**
  * Layout de todas las rutas "/alumno/*".
- * Envuelve las páginas del alumno con el AppShell (sidebar + encabezado)
+ * Verifica la sesión en el servidor y envuelve las páginas con el AppShell
  * configurado con la navegación del rol "alumno".
  */
 import { AppShell } from "@/components/layout/app-shell";
+import { requireRole } from "@/lib/auth/dal";
 
 /**
- * Recibe como `children` la página activa bajo "/alumno" y la coloca en el área
- * de contenido del AppShell. Next.js conserva este layout al navegar entre
- * subpáginas, por lo que el sidebar no se vuelve a montar.
+ * `requireRole("alumno")` redirige al login si no hay sesión, o al dashboard
+ * propio si el usuario no tiene este rol. Si pasa, devuelve el usuario, que
+ * se entrega al AppShell para mostrar su nombre y sus portales disponibles.
+ * Next.js conserva este layout al navegar entre subpáginas, por lo que el
+ * sidebar no se vuelve a montar.
  */
-export default function AlumnoLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell role="alumno">{children}</AppShell>;
+export default async function AlumnoLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireRole("alumno");
+  return (
+    <AppShell role="alumno" user={user}>
+      {children}
+    </AppShell>
+  );
 }
