@@ -11,20 +11,32 @@
 | Fase | Estado |
 |---|---|
 | Fase 1 — Inicialización y estructura base | ✅ Completada y aprobada |
-| Fase 2 — Autenticación y ruteo por roles | ✅ Completada y aprobada (probada por el usuario en navegador) |
-| Fase 3 — Dashboard de alumnos | 🟡 Implementada y probada por HTTP; **pendiente de visto bueno** |
-| Fases 4 a 6 | ⏳ Sin iniciar |
+| Fase 2 — Autenticación y ruteo por roles | ✅ Completada y aprobada |
+| Fase 3 — Dashboard de alumnos | ✅ Completada y aprobada |
+| Fase 4 — Dashboard de profesores | ⏳ Siguiente, sin iniciar |
+| Fases 5 y 6 | ⏳ Sin iniciar |
 
 **Dónde nos quedamos:**
-- Fases 1 y 2 aprobadas y marcadas en `CLAUDE.md`.
-- La Fase 3 (portal del alumno) está terminada y en revisión del usuario; sus casillas siguen sin marcar.
-- Siguiente: **Fase 4 — Dashboard de profesores**. Reutilizará la base simulada: las clases de la Dra. Vázquez y del Mtro. Navarro ya tienen alumnos, tareas y entregas sembradas.
-- **Aún no hay commits** del trabajo (solo `bda83e2 Inicio de estancias`).
+- Fases 1, 2 y 3 aprobadas y marcadas con `[x]` en `CLAUDE.md`.
+- Commits en `main`:
+
+  | Commit | Contenido |
+  |---|---|
+  | `bda83e2` | Inicio de estancias |
+  | `235a37a` | Fase 1 |
+  | `197f2df` | Fase 2 |
+  | `c7842d7` | Fase 3: portal del alumno (LMS, información académica y trámites) |
+  | `f731039` | Marcar Fase 3 como completada |
+
+- Siguiente: **Fase 4 — Dashboard de profesores** (ver §6). Reutilizará la base simulada: las clases de la Dra. Vázquez y del Mtro. Navarro ya tienen alumnos, tareas y entregas sembradas.
+- `/profesor` y `/admin` siguen mostrando solo `ModulePreviewGrid`. Sus entradas de menú ya existen en `config/navigation.ts`, pero todavía dan 404:
+  - Profesor: `/profesor/clases`, `/profesor/tareas`, `/profesor/calificaciones` y `/profesor/alumnos`.
+  - Administrativo: `/admin/solicitudes` y `/admin/problematicas`.
 
 **Pendientes / observaciones abiertas:**
 - **Textos visibles con "fase":**
-  - Siguen en la página 404 y en la insignia "Fase N" de `ModulePreviewGrid`, que ahora solo usan `/profesor` y `/admin`.
-  - El usuario no ha decidido si se cambian.
+  - Siguen en la página 404 ("…un módulo que se desarrollará en una fase posterior") y en la insignia "Fase N" de `ModulePreviewGrid` (`phase={4}` en `/profesor`, `phase={5}` en `/admin`).
+  - El usuario no ha decidido si se cambian. Desaparecerán solos cuando esas páginas de inicio se reemplacen.
 - **Datos que no persisten:** los datos simulados viven en memoria. Si se reinicia el contenedor, se pierden las entregas y solicitudes creadas.
 
 ### 1.1 Bitácora por fase
@@ -60,7 +72,7 @@
 - **Docker/infra:** variables `SESSION_SECRET`, `SESSION_COOKIE_SECURE` y `SHOW_DEMO_ACCOUNTS`; archivos `.env.example` y `.gitignore` en la raíz.
 - **Verificación:** prueba E2E por HTTP (reglas de acceso por rol, errores de formulario, `next` malicioso, cookie alterada) y prueba del usuario en navegador.
 
-**Fase 3 — Dashboard de alumnos (pendiente de visto bueno)**
+**Fase 3 — Dashboard de alumnos (aprobada; commits `c7842d7` y `f731039`)**
 - **Nuevas rutas** (todas bajo `(dashboard)/alumno/`, protegidas por `requireRole("alumno")` en layout y página):
 
   | URL | Contenido |
@@ -154,7 +166,9 @@ Los paréntesis `(auth)` y `(dashboard)` son **route groups**: organizan carpeta
 | `app/(auth)/layout.tsx` | `/login` | Dos columnas: panel institucional azul (solo `lg+`) y columna del formulario. |
 | `app/(auth)/login/page.tsx` | `/login` | Server Component: lee `?next=`, arma la lista de cuentas de prueba y renderiza `<LoginForm>`. |
 | `app/(dashboard)/{alumno,profesor,admin}/layout.tsx` | `/alumno/*`, `/profesor/*`, `/admin/*` | `async`: llama a `requireRole(rol)` y envuelve con `<AppShell role user>`. |
-| `app/(dashboard)/{alumno,profesor,admin}/page.tsx` | `/alumno`, `/profesor`, `/admin` | Página de inicio de cada portal: `PageHeader` + `ModulePreviewGrid`. |
+| `app/(dashboard)/alumno/**` | `/alumno/*` | Portal del alumno completo. Ver la tabla de rutas de la Fase 3 en §1.1. |
+| `app/(dashboard)/{profesor,admin}/page.tsx` | `/profesor`, `/admin` | Página de inicio provisional: `PageHeader` + `ModulePreviewGrid`. |
+| `app/api/archivos/[id]/route.ts` | `/api/archivos/[id]` | Route Handler: descarga de plantillas; exige sesión. |
 
 ### 2.2 Componentes (`src/components/`)
 
@@ -168,10 +182,12 @@ Los paréntesis `(auth)` y `(dashboard)` son **route groups**: organizan carpeta
 | `layout/theme-toggle.tsx` | Cliente | Alterna claro/oscuro con `resolvedTheme`. Ambos íconos existen en el DOM y el CSS (`dark:`) decide cuál se ve, para evitar parpadeo al hidratar. |
 | `layout/brand-logo.tsx` | Servidor | Ícono `Cpu` + "CuceiCORE". Con `showSubtitle` muestra "Ingeniería en Computación". |
 | `layout/page-header.tsx` | Servidor | `<h1>`, descripción y acciones opcionales a la derecha. |
-| `layout/module-preview-grid.tsx` | Servidor | Tarjetas enlazadas con los módulos del rol: aplana `NAVIGATION[role]` y descarta "Inicio" (ruta de un solo segmento). Contenido temporal de las páginas de inicio. |
+| `layout/module-preview-grid.tsx` | Servidor | Tarjetas enlazadas con los módulos del rol: aplana `NAVIGATION[role]` y descarta "Inicio" (ruta de un solo segmento). La prop `phase` pinta la insignia "Fase N". Contenido temporal: hoy solo lo usan `/profesor` y `/admin`. |
 | `auth/login-form.tsx` | Cliente | Formulario de acceso con `useActionState(login)`. Ver §4.3. |
 | `auth/demo-accounts.tsx` | Cliente | `<details>` plegable con las cuentas de prueba; al pulsar una se llama `onSelect` y se rellena el formulario. |
-| `ui/*` | Mixto | Componentes de shadcn/ui: `alert`, `avatar`, `badge`, `button`, `card`, `dropdown-menu`, `input`, `label`, `separator`, `sheet`, `sonner`, `tooltip`. Comentados en español. |
+| `shared/*` | Servidor/Cliente | Piezas reutilizables entre portales: `stat-card`, `empty-state`, `status-badges` (estados de tarea y de solicitud) y `print-button` (cliente). |
+| `student/*` | Mixto | Componentes del portal del alumno (ver §1.1, Fase 3). `submission-panel` y `cancel-request-button` confirman con toasts de sonner. |
+| `ui/*` | Mixto | Componentes de shadcn/ui: `alert`, `avatar`, `badge`, `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `native-select`, `progress`, `separator`, `sheet`, `skeleton`, `sonner`, `table`, `tabs`, `textarea`, `tooltip`. Comentados en español. |
 
 ### 2.3 Configuración, lógica, mocks y tipos
 
@@ -230,7 +246,7 @@ Los paréntesis `(auth)` y `(dashboard)` son **route groups**: organizan carpeta
 | `class-variance-authority` | 0.7.1 | Variantes de componentes (`buttonVariants`, `badgeVariants`, `alertVariants`). |
 | `lucide-react` | 1.48.0 | Íconos. |
 | `next-themes` | 0.4.6 | Tema claro/oscuro con clase `.dark` en `<html>`, persistido en localStorage. |
-| `sonner` | 2.0.8 | Notificaciones (toasts). Montado y listo; aún no se usa. Se usará para confirmar acciones simuladas. |
+| `sonner` | 2.0.8 | Notificaciones (toasts). Confirma acciones simuladas: entregar/anular tarea y cancelar solicitud. |
 | `tw-animate-css` | 1.4.0 | Animaciones de entrada/salida de menús y paneles. |
 | `jose` | 6.2.12 | Firma y verificación de JWT (HS256) con Web Crypto; funciona en el proxy y en el servidor. |
 | `zod` | 4.6.5 | Validación en el servidor del formulario de login (`z.flattenError` para errores por campo). |
@@ -408,6 +424,7 @@ Se pueden sobrescribir con un `.env` en la raíz del repo (plantilla: `.env.exam
   - Crea el folio `TR-AAAA-NNNNN` con estado "enviada" y redirige al detalle.
 - **Cancelar (`cancelRequest`):** solo mientras la solicitud está en "enviada". Agrega un evento al historial.
 - **Ciclo de una solicitud:** enviada → en revisión → aprobada/rechazada. Por ahora solo las semillas llegan a esos estados; en la Fase 5, el administrativo los cambiará.
+- **Revalidación:** todas las acciones del alumno llaman a `revalidatePath("/alumno", "layout")` (función `revalidateStudentPortal()` en `lib/actions/student.ts`).
 
 ### 4.7 Nivel de seguridad (alcance: frontend mock)
 
@@ -475,15 +492,23 @@ npx shadcn@latest add <componente>   # agregar componentes de shadcn/ui (comenta
   - `next` válido, de otro rol y externo;
   - cookie alterada.
 
+**Verificación realizada al cerrar la Fase 3:** lint, tipos y build sin errores, y 41 comprobaciones E2E por HTTP contra el contenedor (detalle en §1.1). El usuario la aprobó.
+
 ---
 
 ## 6. Próximos pasos (según `CLAUDE.md`)
 
-1. Recibir el visto bueno de la Fase 3 → marcar sus casillas en `CLAUDE.md`.
-2. **Fase 4 — Dashboard de profesores:**
-   - creación y gestión de clases (varios grupos);
-   - creación de tareas en línea y presenciales, con ponderaciones;
-   - vista de evaluación (listas, calificación de entregas, promedios).
+1. **Fase 4 — Dashboard de profesores** (casillas de `CLAUDE.md`, una por una con visto bueno):
+   1. Interfaz general del profesor: reemplazar el `ModulePreviewGrid` de `/profesor` por un inicio real.
+   2. Creación y gestión de clases (varios grupos simultáneos, personalización del aula).
+   3. Creación de tareas en línea y presenciales, con ponderaciones y fechas.
+   4. Vista de evaluación: listas de alumnos, calificación de entregas y cálculo de promedios.
 
-   Debe escribir sobre la misma `mock-db` (`tasks`, `submissions`, `classes`) para que el alumno vea los cambios.
+   **Notas para implementarla:**
+   - Escribir sobre la misma `mock-db` (`classes`, `tasks`, `submissions`, `announcements`) para que el alumno vea los cambios.
+   - Las rutas deben coincidir con el menú ya definido: `/profesor/clases`, `/profesor/tareas`, `/profesor/calificaciones` y `/profesor/alumnos`.
+   - Las nuevas acciones del profesor deben revalidar **`/profesor` y `/alumno`**; hoy solo se revalida `/alumno`.
+   - Reutilizar `lib/academic.ts` (`classGradeSummary`, `studentTaskStatus`) para que profesor y alumno vean los mismos promedios.
+   - Cuentas para probar: Dra. Vázquez (`208765432`, 3 grupos) y Mtro. Navarro (`205123456`, 4 grupos y rol mixto). Los alumnos de sus grupos son Ana, Diego y los `CLASSMATES` sin cuenta.
+2. **Fase 5 — Administrativos:** resolver las solicitudes de `mock-db.requests` (enviada → en revisión → aprobada/rechazada) en `/admin/solicitudes`, y el seguimiento de problemáticas en `/admin/problematicas`.
 3. Al cerrar cada fase: reconstruir Docker, dar comandos de prueba y **actualizar este archivo**.
