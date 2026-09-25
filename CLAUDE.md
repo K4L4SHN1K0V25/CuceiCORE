@@ -81,13 +81,18 @@ Actualmente, la gestión de servicios académicos y administrativos de la instit
 - [x] Desarrollar vista de evaluación (listas de alumnos, calificaciones y cálculo de promedios).
 
 ### Fase 5: Dashboard de Administrativos
-- [ ] Desarrollar panel principal de administrativos.
-- [ ] Implementar bandeja de entrada/gestión de solicitudes (aprobar, rechazar constancias y altas/bajas).
-- [ ] Módulo de seguimiento de problemáticas de coordinación y control escolar.
+- [x] Desarrollar panel principal de administrativos.
+- [x] Implementar bandeja de entrada/gestión de solicitudes (aprobar, rechazar constancias y altas/bajas).
+- [x] Módulo de seguimiento de problemáticas de coordinación y control escolar.
 
 ### Fase 6: Documentación y Contexto para el Backend
 *Nota: El objetivo de este proyecto es SOLO CREAR EL FRONTEND.*
-- [ ] Mapear y dejar documentados los lugares exactos en el código frontend donde se tendrá que conectar el backend en el futuro.
-- [ ] Crear un archivo `.md` a modo de contexto (similar a este documento) donde se detallen todos los endpoints esperados, la estructura de los payloads y los recursos ya apuntados.
-- [ ] Validar que los flujos completos (ej. alumno solicitando trámite y administrativo resolviendo) funcionen a la perfección con el mock, listos para ser reemplazados por peticiones reales.
-- [ ] Revisión final de comentarios en todo el código y optimización de la imagen Docker.
+- [x] Mapear y dejar documentados los lugares exactos en el código frontend donde se tendrá que conectar el backend en el futuro.
+- [x] Crear un archivo `.md` a modo de contexto (similar a este documento) donde se detallen todos los endpoints esperados, la estructura de los payloads y los recursos ya apuntados.
+- [x] Validar que los flujos completos (ej. alumno solicitando trámite y administrativo resolviendo) funcionen a la perfección con el mock, listos para ser reemplazados por peticiones reales.
+- [x] Revisión final de comentarios en todo el código y optimización de la imagen Docker.
+
+### Ajustes posteriores al roadmap
+- [x] Concentrar todos los datos de prueba en `frontend/src/mocks/` (incluida la base simulada) para que borrar esa carpeta elimine toda la información de prueba.
+- [x] Persistir los datos simulados en un volumen de Docker (sobreviven a reinicios y reconstrucciones; `docker compose down -v` los reinicia).
+- [x] Renombrar la carpeta `Frontend` a `frontend` y `BACKEND.md` a `PropuestaBACKEND.md` (con la sección "Puntos a tomar en cuenta").

@@ -5,28 +5,37 @@
 #   frontend      → build de PRODUCCIÓN (standalone). Se levanta por defecto.
 #   frontend-dev  → servidor de DESARROLLO con recarga en caliente; solo se
 #                   levanta con el perfil "dev" (ver comandos abajo).
+#   e2e           → prueba de los flujos completos entre portales contra el
+#                   servicio `frontend`; solo con el perfil "test".
 #
 # Comandos:
-#   Producción : docker compose up --build -d
-#   Desarrollo : docker compose --profile dev up --build frontend-dev
-#   Detener    : docker compose down
+#   Producción       : docker compose up --build -d
+#   Desarrollo       : docker compose --profile dev up --build frontend-dev
+#   Detener          : docker compose down          (los datos se conservan)
+#   Reiniciar datos  : docker compose down -v && docker compose up -d
+#   Flujos E2E       : docker compose down -v && docker compose up -d
+#                      docker compose --profile test run --rm --build e2e
 #
-# Ambos publican la app en http://localhost:3000, así que no deben correr a
-# la vez.
+# `frontend` y `frontend-dev` publican la app en http://localhost:3000, así
+# que no deben correr a la vez.
 #
 # Variables de entorno (se pueden sobrescribir con un archivo `.env` en esta
 # carpeta; ver `.env.example`):
 #   SESSION_SECRET     → clave para firmar la cookie de sesión (JWT).
 #   SHOW_DEMO_ACCOUNTS → "false" oculta el panel de cuentas de prueba del login.
+#   BACKEND_API_URL    → URL de la API del backend. Vacía = datos simulados.
 #
-# Datos simulados: se guardan en la memoria del contenedor. Reiniciarlo
-# (docker compose restart) los devuelve a su estado inicial.
+# Datos simulados persistentes: la base simulada se guarda en el volumen
+# `mock-data` (archivo /app/data/mock-db.json). Sobrevive a `restart`,
+# `down`/`up` y a reconstruir la imagen (`up --build`). Solo `down -v` (o
+# borrar el volumen) la elimina; al volver a arrancar se siembra de nuevo con
+# los datos de frontend/src/mocks.
 # =============================================================================
 
 services:
   frontend:
     build:
-      context: ./Frontend
+      context: ./frontend
       target: runner          # Etapa final del Dockerfile
     image: cuceicore-frontend:latest
     container_name: cuceicore-frontend
@@ -42,12 +51,19 @@ services:
       # sesión no puede llevar el atributo Secure.
       - SESSION_COOKIE_SECURE=false
       - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
+      # Vacía mientras no exista el backend; /api/health la reporta como dataSource.
+      - BACKEND_API_URL=${BACKEND_API_URL:-}
+      # Archivo donde se guarda la base simulada (dentro del volumen `mock-data`).
+      - MOCK_DB_FILE=/app/data/mock-db.json
+    volumes:
+      - mock-data:/app/data
+    # El estado "healthy" lo define el HEALTHCHECK del Dockerfile (/api/health).
     restart: unless-stopped
 
   frontend-dev:
     profiles: ["dev"]         # Solo se levanta si se pide explícitamente
     build:
-      context: ./Frontend
+      context: ./frontend
       target: dev             # Etapa de desarrollo del Dockerfile
     image: cuceicore-frontend:dev
     container_name: cuceicore-frontend-dev
@@ -60,10 +76,32 @@ services:
       - TZ=America/Mexico_City
       - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
       - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
+      - BACKEND_API_URL=${BACKEND_API_URL:-}
+      - MOCK_DB_FILE=/app/data/mock-db.json
     volumes:
       # Monta el código fuente para ver los cambios sin reconstruir la imagen.
-      - ./Frontend:/app
+      - ./frontend:/app
       # Volúmenes anónimos: conservan node_modules y .next del contenedor para
       # que no los sobrescriba la carpeta local (que puede estar vacía).
       - /app/node_modules
       - /app/.next
+      # Base simulada de desarrollo, separada de la de producción.
+      - mock-data-dev:/app/data
+
+  e2e:
+    profiles: ["test"]        # Solo se ejecuta si se pide explícitamente
+    build:
+      context: ./frontend
+      target: e2e             # Etapa de pruebas del Dockerfile
+    image: cuceicore-frontend:e2e
+    environment:
+      # Dentro de la red de compose, el servicio se alcanza por su nombre.
+      - E2E_BASE_URL=http://frontend:3000
+    depends_on:
+      frontend:
+        condition: service_healthy   # Espera a que /api/health responda
+
+# Volúmenes con nombre: Docker los conserva aunque se borren los contenedores.
+volumes:
+  mock-data:
+  mock-data-dev:

@@ -1,0 +1,308 @@
+/**
+ * Prueba de punta a punta de los flujos completos entre portales.
+ *
+ * Recorre, contra la app en ejecución, los flujos que conectan a alumno,
+ * profesor y administrativo, tal como los haría una persona en el navegador:
+ *  1. Salud del servicio y autenticación de las 5 cuentas.
+ *  2. Trámite de documento: el alumno solicita → el administrativo toma y
+ *     aprueba → el alumno ve su documento. También rechazo y cancelación.
+ *  3. Alta y baja: el administrativo aprueba y cambian el horario del alumno
+ *     y la lista del profesor.
+ *  4. Aula virtual: el profesor crea una clase y una actividad con material →
+ *     el alumno descarga y entrega → el profesor descarga y califica → el
+ *     alumno ve su calificación → la detección temprana del administrativo
+ *     lo marca en riesgo → se abre y resuelve un caso.
+ *  5. Aislamiento entre usuarios (portales y archivos ajenos).
+ *
+ * Cómo se comunica con la app:
+ *  - Inicia sesión con la Server Action `login` real (sin firmar tokens) y
+ *    reutiliza la cookie que devuelve.
+ *  - Invoca las Server Actions igual que el cliente de React: `POST` a una
+ *    página con el encabezado `Next-Action` y el cuerpo serializado con
+ *    `encodeReply`. Los ids de las acciones se leen de los chunks de
+ *    JavaScript que sirve la propia app (`createServerReference("<id>", …, "<nombre>")`).
+ *
+ * Uso:
+ *   Docker (recomendado; parte de datos recién sembrados, por eso primero
+ *   se borra el volumen de la base simulada con `down -v`):
+ *     docker compose down -v && docker compose up -d
+ *     docker compose --profile test run --rm --build e2e
+ *   Local (desde frontend/, con la app en http://localhost:3000):
+ *     npm run test:flujos
+ * Variable opcional: E2E_BASE_URL (por defecto http://localhost:3000).
+ * Termina con código 1 si alguna comprobación falla.
+ */
+import { createRequire } from "node:module";
+
+// El serializador de argumentos de Server Actions que usa React en el cliente.
+const require = createRequire(import.meta.url);
+const { encodeReply } = require("next/dist/compiled/react-server-dom-webpack/client.node");
+
+const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+/** Cuentas de prueba (las mismas del panel del login). */
+const ACCOUNTS = {
+  ana: { code: "219345678", password: "Alumno2024", home: "/alumno" },
+  diego: { code: "220456789", password: "Alumno2024", home: "/alumno" },
+  vazquez: { code: "208765432", password: "Profesor2024", home: "/profesor" },
+  navarro: { code: "205123456", password: "Mixto2024", home: "/profesor" },
+  laura: { code: "201987654", password: "Admin2024", home: "/admin" },
+};
+
+// ============================================================ Utilidades
+
+let passed = 0;
+const failures = [];
+
+/** Registra una comprobación y la imprime. */
+function check(name, condition, detail = "") {
+  if (condition) passed++;
+  else failures.push(name);
+  console.log(`${condition ? "  ✓" : "  ✗"} ${name}${!condition && detail ? `  → ${String(detail).slice(0, 220)}` : ""}`);
+}
+
+/** Encabezado de sección en la salida. */
+const section = (title) => console.log(`\n${title}`);
+
+/** Cookies de sesión por usuario (se llenan al iniciar sesión). */
+const cookies = {};
+
+/** Ids de Server Actions por nombre, y chunks ya revisados. */
+const actionIds = {};
+const seenChunks = new Set();
+
+/**
+ * Busca en el HTML los chunks de JavaScript que aún no se revisaron y
+ * extrae de ellos los ids de las Server Actions que referencian.
+ */
+async function harvestActions(html) {
+  const chunks = [...new Set(html.match(/\/_next\/static\/chunks\/[\w\-./]+\.js/g) ?? [])].filter((c) => !seenChunks.has(c));
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      seenChunks.add(chunk);
+      const js = await (await fetch(BASE + chunk)).text();
+      for (const m of js.matchAll(/createServerReference\)?\("([0-9a-f]{20,})"([^;]{0,200})/g)) {
+        const name = m[2].match(/"(\w+)"\)/)?.[1];
+        if (name) actionIds[name] = m[1];
+      }
+    }),
+  );
+}
+
+/** GET de una página como `who` (o sin sesión); devuelve estado, HTML y texto visible. */
+async function get(who, path) {
+  const res = await fetch(BASE + path, { redirect: "manual", headers: who ? { Cookie: cookies[who] } : {} });
+  const isHtml = res.headers.get("content-type")?.includes("text/html");
+  const body = isHtml ? await res.text() : "";
+  if (isHtml) await harvestActions(body);
+  const text = body.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  return { status: res.status, html: body, text, location: res.headers.get("location"), res };
+}
+
+/**
+ * Invoca una Server Action como `who`. `page` es la ruta desde la que se
+ * llama (el proxy aplica sus reglas de acceso a esa ruta).
+ */
+async function action(who, name, args, page) {
+  const id = actionIds[name];
+  if (!id) throw new Error(`No se encontró el id de la acción "${name}" (visita primero una página que la use)`);
+  const res = await fetch(BASE + page, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Next-Action": id,
+      Accept: "text/x-component",
+      Origin: BASE,
+      ...(who ? { Cookie: cookies[who] } : {}),
+    },
+    body: await encodeReply(args),
+  });
+  return { status: res.status, redirect: res.headers.get("x-action-redirect"), text: await res.text(), res };
+}
+
+/** `FormData` a partir de un objeto; los arreglos generan un campo repetido. */
+function form(fields, files = []) {
+  const fd = new FormData();
+  for (const [key, value] of Object.entries(fields)) for (const v of [value].flat()) fd.append(key, v);
+  for (const [key, blob, name] of files) fd.append(key, blob, name);
+  return fd;
+}
+
+/** ¿La respuesta de la página es la 404? (con `loading.tsx` el estado HTTP es 200). */
+const is404 = (page) => page.html.includes("NEXT_HTTP_ERROR_FALLBACK;404");
+/** ¿La acción devolvió `ok: true`? */
+const ok = (result) => result.text.includes('"ok":true');
+/** Folio que aparece en la redirección de una acción. */
+const folioFrom = (result, pattern) => result.redirect?.match(pattern)?.[0];
+
+/** Inicia sesión con el formulario real y guarda la cookie. */
+async function login(who) {
+  const { code, password } = ACCOUNTS[who];
+  const result = await action(null, "login", [{}, form({ code, password, next: "" })], "/login");
+  const setCookie = result.res.headers.get("set-cookie") ?? "";
+  cookies[who] = setCookie.split(";")[0];
+  return result;
+}
+
+// ============================================================ 1. Salud y autenticación
+
+section("1. Salud del servicio y autenticación");
+const health = await (await fetch(`${BASE}/api/health`)).json().catch(() => ({}));
+check("GET /api/health responde ok con datos simulados", health.status === "ok" && health.dataSource === "mock", JSON.stringify(health));
+
+await get(null, "/login");
+let r = await action(null, "login", [{}, form({ code: "12345", password: "x", next: "" })], "/login");
+check("Login rechaza un código que no tiene 9 dígitos", r.text.includes("9 dígitos"), r.text);
+r = await action(null, "login", [{}, form({ code: "219345678", password: "incorrecta", next: "" })], "/login");
+check("Login rechaza una contraseña incorrecta con mensaje genérico", r.text.includes("Código o contraseña incorrectos"), r.text);
+
+for (const who of Object.keys(ACCOUNTS)) {
+  r = await login(who);
+  check(`${who} inicia sesión y llega a ${ACCOUNTS[who].home}`, r.redirect?.startsWith(ACCOUNTS[who].home) && cookies[who].startsWith("cuceicore_session="), `${r.status} ${r.redirect}`);
+}
+check("Rol mixto (Navarro) también entra a /admin", (await get("navarro", "/admin")).status === 200);
+check("Alumno no entra a /admin (redirige a su portal)", (await get("ana", "/admin")).location?.endsWith("/alumno"));
+check("Sin sesión se redirige al login", (await get(null, "/profesor")).location?.includes("/login"));
+
+// ============================================================ 2. Trámite de documento
+
+section("2. Trámite: el alumno solicita y el administrativo resuelve");
+await get("ana", "/alumno/tramites/nuevo?tipo=constancia");
+r = await action("ana", "createRequest", [{}, form({ type: "constancia", kind: "estudios", purpose: "Trámite de beca", copies: "1", format: "digital" })], "/alumno/tramites/nuevo");
+const constancia = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Ana crea una constancia y llega a su detalle", !!constancia, r.text);
+
+let adminInbox = await get("laura", "/admin/solicitudes");
+check("La solicitud aparece en la bandeja del administrativo", adminInbox.text.includes(constancia));
+let studentView = await get("ana", `/alumno/tramites/${constancia}`);
+check("Ana la ve como Enviada", studentView.text.includes("Enviada"));
+
+await get("laura", `/admin/solicitudes/${constancia}`);
+r = await action("laura", "takeRequest", [constancia], "/admin/solicitudes");
+check("Laura toma la solicitud", ok(r), r.text);
+studentView = await get("ana", `/alumno/tramites/${constancia}`);
+check("Ana la ve En revisión con el nombre de quien la atiende", studentView.text.includes("En revisión") && studentView.text.includes("Laura Patricia"));
+r = await action("laura", "resolveRequest", [{}, form({ id: constancia, decision: "aprobada", note: "Documento disponible en la plataforma." })], "/admin/solicitudes");
+check("Laura aprueba la constancia", ok(r), r.text);
+const documento = await get("ana", `/alumno/tramites/${constancia}/documento`);
+check("Ana ve su constancia imprimible", documento.status === 200 && !is404(documento) && documento.text.includes("Constancia de estudios"));
+
+r = await action("ana", "createRequest", [{}, form({ type: "kardex-certificado", purpose: "Solicitud de movilidad estudiantil", copies: "1", format: "impreso" })], "/alumno/tramites/nuevo");
+const kardex = folioFrom(r, /TR-\d{4}-\d{5}/);
+r = await action("laura", "resolveRequest", [{}, form({ id: kardex, decision: "rechazada", note: "Falta el comprobante de pago del arancel." })], "/admin/solicitudes");
+check("Laura rechaza un kardex directamente desde Enviada", ok(r), r.text);
+studentView = await get("ana", `/alumno/tramites/${kardex}`);
+check("Ana ve el rechazo con su motivo y el ciclo completo", studentView.text.includes("Rechazada") && studentView.text.includes("comprobante de pago") && studentView.text.includes("En revisión"));
+check("El documento de una solicitud rechazada no existe (404)", is404(await get("ana", `/alumno/tramites/${kardex}/documento`)));
+
+r = await action("ana", "createRequest", [{}, form({ type: "constancia", kind: "horario", purpose: "Trámite personal", copies: "1", format: "digital" })], "/alumno/tramites/nuevo");
+const cancelable = folioFrom(r, /TR-\d{4}-\d{5}/);
+await get("ana", `/alumno/tramites/${cancelable}`);
+r = await action("ana", "cancelRequest", [cancelable], "/alumno/tramites");
+check("Ana cancela una solicitud que aún no se toma", ok(r), r.text);
+r = await action("laura", "takeRequest", [cancelable], "/admin/solicitudes");
+check("El administrativo ya no puede tomar una solicitud cancelada", r.text.includes("resuelta o cancelada"), r.text);
+
+// ============================================================ 3. Alta y baja
+
+section("3. Alta y baja de materias");
+await get("diego", "/alumno/tramites/nuevo?tipo=alta-materia");
+r = await action("diego", "createRequest", [{}, form({ type: "alta-materia", courseKey: "FI200", groupId: "205023", reason: "Recursar la materia reprobada el calendario pasado." })], "/alumno/tramites/nuevo");
+const alta = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Diego solicita el alta de Electricidad y Magnetismo", !!alta, r.text);
+const altaAdmin = await get("laura", `/admin/solicitudes/${alta}`);
+check("El detalle valida cupo y traslapes", altaAdmin.text.includes("Validación del movimiento") && altaAdmin.text.includes("1 lugar disponible"));
+r = await action("laura", "resolveRequest", [{}, form({ id: alta, decision: "aprobada", note: "" })], "/admin/solicitudes");
+check("Laura aprueba el alta", ok(r), r.text);
+check("La materia aparece en el horario de Diego", (await get("diego", "/alumno/horario")).text.includes("Electricidad y Magnetismo"));
+
+check("Diego está en la lista del grupo 203435 de la Dra. Vázquez", (await get("vazquez", "/profesor/alumnos")).text.includes("Diego Hernández"));
+r = await action("diego", "createRequest", [{}, form({ type: "baja-materia", groupId: "203435", reason: "Baja por carga académica del calendario." })], "/alumno/tramites/nuevo");
+const baja = folioFrom(r, /TR-\d{4}-\d{5}/);
+r = await action("laura", "resolveRequest", [{}, form({ id: baja, decision: "aprobada", note: "" })], "/admin/solicitudes");
+check("Laura aprueba la baja", ok(r), r.text);
+check("Diego pierde acceso al aula del grupo (404)", is404(await get("diego", "/alumno/clases/203435")));
+check("La Dra. Vázquez ya no ve a Diego entre sus alumnos", !(await get("vazquez", "/profesor/alumnos")).text.includes("Diego Hernández"));
+
+// ============================================================ 4. Aula virtual → evaluación → detección temprana
+
+section("4. Aula virtual: clase, actividad, entrega, calificación y seguimiento");
+await get("vazquez", "/profesor/clases/nueva");
+r = await action("vazquez", "createClass", [{}, form({
+  courseKey: "CC605", section: "D09", color: "rose", description: "Grupo de la prueba de flujos.",
+  sessions: JSON.stringify([{ day: 6, start: "13:00", end: "14:55", room: "Módulo X · Aula 20" }]),
+  studentCodes: ["219345678"],
+})], "/profesor/clases/nueva");
+const classId = r.redirect?.match(/clases\/(\d+)/)?.[1];
+check("La Dra. Vázquez crea una clase con Ana", !!classId, r.text);
+check("Ana ve la clase nueva", (await get("ana", "/alumno/clases")).text.includes(`NRC ${classId}`));
+check("Diego no la ve (404 en el aula)", is404(await get("diego", `/alumno/clases/${classId}`)));
+
+await get("vazquez", `/profesor/tareas/nueva?grupo=${classId}`);
+r = await action("vazquez", "saveTask", [{}, form(
+  { classIds: [classId], title: "Proyecto integrador", description: "Entrega el reporte final.", mode: "online", category: "Proyecto", weight: "100", dueAt: "2030-06-30T23:59", announce: "on" },
+  [["files", new Blob(["Rúbrica del proyecto"], { type: "text/plain" }), "rubrica.txt"]],
+)], "/profesor/tareas/nueva");
+// La cabecera de redirección puede traer un sufijo como ";push": se toma solo el id.
+const taskId = r.redirect?.match(/tareas\/([\w-]+)/)?.[1];
+check("Publica una actividad en línea con material", !!taskId, `${r.redirect} ${r.text}`);
+
+let taskPage = await get("ana", `/alumno/clases/${classId}/tareas/${taskId}`);
+const materialId = taskPage.html.match(/\/api\/archivos\/(file-\d+)/)?.[1];
+const material = await fetch(`${BASE}/api/archivos/${materialId}`, { headers: { Cookie: cookies.ana } });
+check("Ana descarga el material", material.status === 200 && (await material.text()) === "Rúbrica del proyecto");
+check("Diego no puede descargar el material (404)", (await fetch(`${BASE}/api/archivos/${materialId}`, { headers: { Cookie: cookies.diego } })).status === 404);
+
+r = await action("ana", "submitTask", [{}, form({ classId, taskId, comment: "Adjunto mi reporte." }, [["files", new Blob(["%PDF reporte de Ana"], { type: "application/pdf" }), "reporte.pdf"]])], `/alumno/clases/${classId}/tareas/${taskId}`);
+check("Ana entrega su trabajo", ok(r), r.text);
+check("La entrega aparece en la bandeja de la profesora", (await get("vazquez", "/profesor")).text.includes("Proyecto integrador"));
+taskPage = await get("vazquez", `/profesor/clases/${classId}/tareas/${taskId}`);
+const deliveryId = [...taskPage.html.matchAll(/\/api\/archivos\/(file-\d+)/g)].map((m) => m[1]).find((id) => id !== materialId);
+check("La profesora descarga la entrega", (await fetch(`${BASE}/api/archivos/${deliveryId}`, { headers: { Cookie: cookies.vazquez } })).status === 200);
+check("Otro alumno no puede descargar la entrega (404)", (await fetch(`${BASE}/api/archivos/${deliveryId}`, { headers: { Cookie: cookies.diego } })).status === 404);
+
+r = await action("vazquez", "gradeTask", [{}, form({ classId, taskId, "grade-219345678": "35", "feedback-219345678": "Faltan secciones del reporte." })], `/profesor/clases/${classId}/tareas/${taskId}`);
+check("La profesora califica con 35", ok(r), r.text);
+const grades = await get("ana", "/alumno/calificaciones");
+check("Ana ve su calificación reprobatoria", grades.text.includes("35"));
+r = await action("ana", "unsubmitTask", [classId, taskId], `/alumno/clases/${classId}/tareas/${taskId}`).catch((e) => ({ text: String(e) }));
+check("Ana ya no puede anular una entrega calificada", !ok(r), r.text);
+
+const alerts = await get("laura", "/admin/problematicas");
+check("La detección temprana marca a Ana en riesgo", /Ana Sofía Ramírez Torres[^•]*• Promedio de 35\.0/.test(alerts.text), alerts.text.slice(alerts.text.indexOf("Detección temprana"), alerts.text.indexOf("Detección temprana") + 600));
+
+await get("laura", "/admin/problematicas/nuevo?alumno=219345678&area=tutorias&canal=deteccion");
+r = await action("laura", "createCase", [{}, form({
+  category: "tutorias", topic: "Riesgo académico", title: "Promedio reprobatorio en el proyecto integrador",
+  description: "La detección temprana reporta un promedio de 35 en el grupo de la prueba de flujos.",
+  studentCode: "219345678", reportedBy: "Detección temprana de CuceiCORE", channel: "deteccion",
+  priority: "alta", assigneeCode: "205123456", dueAt: "2030-01-31",
+})], "/admin/problematicas/nuevo");
+const caseId = folioFrom(r, /CS-\d{4}-\d{4}/);
+check("Laura abre un caso de tutoría asignado a Navarro", !!caseId, r.text);
+check("Navarro lo ve en 'Asignados a mí'", (await get("navarro", "/admin/problematicas?mios=1")).text.includes(caseId));
+await get("navarro", `/admin/problematicas/${caseId}`);
+r = await action("navarro", "addCaseNote", [{}, form({ id: caseId, body: "Se citó a la alumna con su tutor." })], "/admin/problematicas");
+check("Navarro registra una nota (el caso pasa a seguimiento)", ok(r), r.text);
+r = await action("navarro", "updateCase", [{}, form({ id: caseId, status: "resuelto", priority: "alta", assigneeCode: "205123456", dueAt: "2030-01-31", resolution: "Se acordó un plan de regularización con el tutor." })], "/admin/problematicas");
+check("Navarro resuelve el caso", ok(r), r.text);
+const casePage = await get("laura", `/admin/problematicas/${caseId}`);
+check("El caso muestra la solución y la bitácora completa", casePage.text.includes("plan de regularización") && casePage.text.includes("Abierto → En seguimiento"));
+// Con el caso resuelto, la alerta de Ana vuelve a ofrecer "Abrir caso" en lugar de enlazar al caso.
+check("Con el caso resuelto, la alerta vuelve a ofrecer 'Abrir caso'", (await get("laura", "/admin/problematicas")).html.includes("/admin/problematicas/nuevo?alumno=219345678"));
+
+// ============================================================ 5. Cierre de sesión
+
+section("5. Cierre de sesión");
+await get("ana", "/alumno");
+r = await action("ana", "logout", [], "/alumno");
+check("Logout redirige al login y borra la cookie", r.redirect?.includes("/login") && /cuceicore_session=;|Max-Age=0|Expires=Thu, 01 Jan 1970/.test(r.res.headers.get("set-cookie") ?? ""), `${r.redirect} ${r.res.headers.get("set-cookie")}`);
+
+// ============================================================ Resumen
+
+console.log(`\n${passed} comprobaciones correctas, ${failures.length} fallidas.`);
+if (failures.length) {
+  console.log("Fallaron:");
+  for (const f of failures) console.log(`  - ${f}`);
+  process.exit(1);
+}
