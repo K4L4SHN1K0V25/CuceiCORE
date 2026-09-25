@@ -69,10 +69,10 @@ Actualmente, la gestión de servicios académicos y administrativos de la instit
 - [x] Proveer comandos de Docker para probar el login.
 
 ### Fase 3: Dashboard de Alumnos
-- [ ] Desarrollar interfaz general del alumno (Sidebars/Navegación).
-- [ ] Desarrollar Módulo de Información Académica (Horarios, créditos, promedio, visualizador de malla curricular).
-- [ ] Desarrollar Módulo LMS del Alumno (Ver materias, tareas pendientes y entregas).
-- [ ] Desarrollar Módulo de Trámites (Formularios de solicitud de constancias y kardex).
+- [x] Desarrollar interfaz general del alumno (Sidebars/Navegación).
+- [x] Desarrollar Módulo de Información Académica (Horarios, créditos, promedio, visualizador de malla curricular).
+- [x] Desarrollar Módulo LMS del Alumno (Ver materias, tareas pendientes y entregas).
+- [x] Desarrollar Módulo de Trámites (Formularios de solicitud de constancias y kardex).
 
 ### Fase 4: Dashboard de Profesores
 - [ ] Desarrollar interfaz general del profesor.
