@@ -8,6 +8,16 @@ const nextConfig: NextConfig = {
   // con solo las dependencias necesarias. Así la imagen Docker de producción
   // no necesita copiar todo `node_modules` y resulta mucho más ligera.
   output: "standalone",
+
+  experimental: {
+    serverActions: {
+      // Tamaño máximo del cuerpo de una Server Action (por defecto 1 MB). La
+      // entrega de tareas acepta hasta 5 MB de archivos (ver
+      // `MAX_SUBMISSION_BYTES` en `config/lms.ts`); el margen extra
+      // cubre los demás campos del formulario.
+      bodySizeLimit: "6mb",
+    },
+  },
 };
 
 export default nextConfig;

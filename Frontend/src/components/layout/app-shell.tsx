@@ -39,8 +39,8 @@ export function AppShell({ role, user, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-svh">
-      {/* Sidebar fijo: solo visible en pantallas grandes (≥ 1024px) */}
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex">
+      {/* Sidebar fijo: solo visible en pantallas grandes (≥ 1024px); se oculta al imprimir */}
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex print:hidden">
         <div className="flex h-16 items-center border-b px-5">
           <BrandLogo showSubtitle />
         </div>
@@ -53,7 +53,7 @@ export function AppShell({ role, user, children }: AppShellProps) {
 
       {/* Columna principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6 print:hidden">
           {/* Botón de menú hamburguesa (solo móvil) */}
           <MobileNav role={role} />
           {/* Insignia que indica en qué portal (rol) se encuentra el usuario */}
@@ -64,7 +64,7 @@ export function AppShell({ role, user, children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 print:p-0">
           {/* Ancho máximo para que el contenido no se estire en monitores anchos */}
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>

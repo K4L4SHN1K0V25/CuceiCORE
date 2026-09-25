@@ -18,6 +18,9 @@
 # carpeta; ver `.env.example`):
 #   SESSION_SECRET     → clave para firmar la cookie de sesión (JWT).
 #   SHOW_DEMO_ACCOUNTS → "false" oculta el panel de cuentas de prueba del login.
+#
+# Datos simulados: se guardan en la memoria del contenedor. Reiniciarlo
+# (docker compose restart) los devuelve a su estado inicial.
 # =============================================================================
 
 services:
@@ -32,6 +35,9 @@ services:
     environment:
       # `${VAR:-valor}` usa el valor del archivo .env o, si no existe, el indicado.
       - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
+      # Zona horaria del proceso: los datos simulados (fechas límite a las 23:59)
+      # se generan en hora de Guadalajara y no en UTC.
+      - TZ=America/Mexico_City
       # La app se sirve por http://localhost (sin HTTPS), así que la cookie de
       # sesión no puede llevar el atributo Secure.
       - SESSION_COOKIE_SECURE=false
@@ -51,6 +57,7 @@ services:
       # En Windows/macOS los cambios en volúmenes montados no siempre generan
       # eventos del sistema de archivos; el polling garantiza el hot reload.
       - WATCHPACK_POLLING=true
+      - TZ=America/Mexico_City
       - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
       - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
     volumes:

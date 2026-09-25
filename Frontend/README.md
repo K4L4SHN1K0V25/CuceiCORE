@@ -11,6 +11,7 @@ Desde la raíz del repositorio:
 docker compose up --build -d                        # Producción → http://localhost:3000
 docker compose --profile dev up --build frontend-dev # Desarrollo con hot reload
 docker compose down                                  # Detener
+docker compose restart frontend                      # Reinicia los datos simulados a su estado inicial
 ```
 
 ## Cuentas de prueba
@@ -45,14 +46,21 @@ src/
 │   └── not-found.tsx        # 404 / módulo en desarrollo
 ├── components/
 │   ├── layout/              # AppShell, sidebar, encabezado, menú de usuario
+│   ├── shared/              # Indicadores, estados vacíos, insignias de estado
+│   ├── student/             # Componentes del portal del alumno
 │   └── ui/                  # Componentes de shadcn/ui
 ├── config/                  # Configuración del sitio y menús por rol
 ├── lib/
-│   ├── auth/                # Sesión (JWT/cookie), DAL y Server Actions
+│   ├── auth/                # Sesión (JWT/cookie), DAL y Server Actions de login
+│   ├── actions/             # Server Actions del portal (entregas, trámites)
+│   ├── mock-db/             # Base de datos simulada en memoria del servidor
+│   ├── academic.ts          # Cálculos académicos (promedios, estados, créditos)
+│   ├── format.ts            # Formatos de fecha/número (zona America/Mexico_City)
 │   └── routes.ts            # Rutas y reglas de acceso por rol
-├── mocks/                   # Datos simulados (credenciales)
+├── mocks/                   # Credenciales y semillas (malla, kardex, clases, LMS, trámites)
+├── services/                # Lecturas server-only que arman los datos de cada página
 ├── proxy.ts                 # Protección de rutas antes de renderizar
-└── types/                   # Tipos de dominio (roles, usuario)
+└── types/                   # Tipos de dominio (roles, usuario, académico, LMS, trámites)
 ```
 
 Los paréntesis en `(auth)` y `(dashboard)` son *route groups*: organizan carpetas sin afectar la URL.

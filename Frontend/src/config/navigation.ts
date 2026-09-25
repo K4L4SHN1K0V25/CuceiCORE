@@ -16,6 +16,7 @@ import {
   Inbox,
   LayoutDashboard,
   ListChecks,
+  Network,
   ShieldAlert,
   Users,
 } from "lucide-react";
@@ -47,13 +48,18 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
     },
     {
       label: "Aula virtual",
-      items: [{ title: "Mis clases", href: "/alumno/clases", icon: BookOpen }],
+      items: [
+        { title: "Mis clases", href: "/alumno/clases", icon: BookOpen },
+        { title: "Pendientes", href: "/alumno/pendientes", icon: ListChecks },
+        { title: "Calificaciones", href: "/alumno/calificaciones", icon: ClipboardCheck },
+      ],
     },
     {
       label: "Información académica",
       items: [
         { title: "Horario", href: "/alumno/horario", icon: CalendarDays },
         { title: "Kardex y promedios", href: "/alumno/kardex", icon: GraduationCap },
+        { title: "Malla curricular", href: "/alumno/malla", icon: Network },
       ],
     },
     {

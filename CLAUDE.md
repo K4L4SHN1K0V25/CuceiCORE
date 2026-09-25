@@ -63,10 +63,10 @@ Actualmente, la gestión de servicios académicos y administrativos de la instit
 - [x] Crear layout base y el enrutador inicial de la aplicación.
 
 ### Fase 2: Autenticación y Ruteo por Roles
-- [ ] Desarrollar la pantalla de Login.
-- [ ] Crear archivo de credenciales estáticas mockeadas (alumnos, profesores, administrativos, roles mixtos).
-- [ ] Implementar sistema de enrutamiento protegido (Middleware) que redirija al dashboard correcto según el rol.
-- [ ] Proveer comandos de Docker para probar el login.
+- [x] Desarrollar la pantalla de Login.
+- [x] Crear archivo de credenciales estáticas mockeadas (alumnos, profesores, administrativos, roles mixtos).
+- [x] Implementar sistema de enrutamiento protegido (Middleware) que redirija al dashboard correcto según el rol.
+- [x] Proveer comandos de Docker para probar el login.
 
 ### Fase 3: Dashboard de Alumnos
 - [ ] Desarrollar interfaz general del alumno (Sidebars/Navegación).
