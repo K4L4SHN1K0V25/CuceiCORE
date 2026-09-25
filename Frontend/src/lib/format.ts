@@ -81,3 +81,37 @@ export function formatGrade(value: number | null | undefined): string {
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat(LOCALE, { style: "currency", currency: "MXN" }).format(amount);
 }
+
+// ---------------------------------------------------------------- Campos <input type="datetime-local">
+
+/**
+ * Desfase fijo de Guadalajara respecto a UTC. México eliminó el horario de
+ * verano en 2022, por lo que la zona America/Mexico_City es siempre UTC−6.
+ */
+const TIME_ZONE_OFFSET = "-06:00";
+
+const partsFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+
+/**
+ * Convierte una fecha ISO al formato que espera un `<input type="datetime-local">`
+ * ("2026-09-30T23:59"), expresada en la hora de Guadalajara.
+ */
+export function toDateTimeLocal(iso: string): string {
+  const p = Object.fromEntries(partsFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  // Algunos motores devuelven "24" para la medianoche; se normaliza a "00".
+  const hour = p.hour === "24" ? "00" : p.hour;
+  return `${p.year}-${p.month}-${p.day}T${hour}:${p.minute}`;
+}
+
+/**
+ * Interpreta el valor de un `<input type="datetime-local">` como hora de
+ * Guadalajara (sin importar la zona del servidor) y devuelve la fecha ISO en
+ * UTC. Devuelve `null` si el texto no es una fecha válida.
+ */
+export function fromDateTimeLocal(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}:00${TIME_ZONE_OFFSET}`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

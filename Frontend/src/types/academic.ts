@@ -90,6 +90,13 @@ export interface ClassGroup {
   };
 }
 
+/** Una sesión del horario con los datos de su grupo y materia (alumno y profesor). */
+export interface ScheduleEntry {
+  session: ClassSession;
+  group: ClassGroup;
+  course: Course;
+}
+
 /** Colores disponibles para la portada de una clase. */
 export type ClassColor = "blue" | "emerald" | "violet" | "amber" | "rose" | "cyan";
 

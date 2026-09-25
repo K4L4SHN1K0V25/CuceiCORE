@@ -68,7 +68,7 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
     },
   ],
 
-  // --- Portal del profesor: clases, tareas y evaluación ---
+  // --- Portal del profesor: clases, tareas, horario y evaluación ---
   profesor: [
     {
       items: [{ title: "Inicio", href: "/profesor", icon: LayoutDashboard }],
@@ -78,6 +78,7 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
       items: [
         { title: "Mis clases", href: "/profesor/clases", icon: BookOpen },
         { title: "Tareas", href: "/profesor/tareas", icon: ListChecks },
+        { title: "Horario", href: "/profesor/horario", icon: CalendarDays },
       ],
     },
     {

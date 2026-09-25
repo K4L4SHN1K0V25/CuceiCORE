@@ -191,10 +191,17 @@ function SubmittedFiles({ submission }: { submission: Submission }) {
       <p className="text-sm text-muted-foreground">Entregado el {formatDateTime(submission.submittedAt)}</p>
       <ul className="flex flex-col gap-2">
         {submission.files.map((file) => (
-          <li key={file.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-            <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{file.name}</span>
-            <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+          <li key={file.id}>
+            {/* Descarga desde la ruta protegida; las entregas sembradas no tienen contenido y responden 404 */}
+            <a
+              href={`/api/archivos/${file.id}`}
+              download
+              className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+            >
+              <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{file.name}</span>
+              <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+            </a>
           </li>
         ))}
       </ul>

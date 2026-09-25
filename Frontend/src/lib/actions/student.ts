@@ -17,9 +17,8 @@ import * as z from "zod";
 
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
 import { requireRole } from "@/lib/auth/dal";
-import { getDb } from "@/lib/mock-db";
+import { deleteStoredFiles, getDb, storeUploadedFiles } from "@/lib/mock-db";
 import { getAltaOptions, getBajaOptions, getStudentTask } from "@/services/student";
-import type { FileAttachment } from "@/types/lms";
 import type { RequestDetails, StudentRequest } from "@/types/requests";
 
 /** Estado genérico que devuelven las acciones a sus formularios. */
@@ -28,13 +27,19 @@ export interface ActionState {
   ok?: boolean;
   /** Mensaje de error general. */
   error?: string;
+  /** Mensaje de éxito para mostrar en un toast. */
+  message?: string;
   /** Errores por campo. */
   fieldErrors?: Record<string, string[] | undefined>;
 }
 
-/** Refresca todas las páginas del portal del alumno. */
+/**
+ * Refresca las páginas del portal del alumno y del profesor (el profesor ve
+ * las entregas en su bandeja de revisión).
+ */
 function revalidateStudentPortal() {
   revalidatePath("/alumno", "layout");
+  revalidatePath("/profesor", "layout");
 }
 
 // ============================================================ Entregas de tareas
@@ -42,8 +47,9 @@ function revalidateStudentPortal() {
 /**
  * Entrega una tarea en línea.
  * Campos: `classId`, `taskId`, `comment` (opcional) y `files` (uno o varios archivos).
- * Solo se guardan los metadatos de los archivos (nombre, tamaño y tipo); su
- * contenido se descarta porque el mock no tiene almacenamiento de archivos.
+ * El contenido de los archivos se guarda en la memoria de la base simulada
+ * para que el profesor pueda descargarlos al calificar; la entrega solo
+ * guarda sus metadatos (nombre, tamaño y tipo).
  */
 export async function submitTask(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireRole("alumno");
@@ -71,12 +77,7 @@ export async function submitTask(_prev: ActionState, formData: FormData): Promis
     return { fieldErrors: { files: ["El tamaño total de los archivos no puede superar 5 MB."] } };
   }
 
-  const attachments: FileAttachment[] = files.map((f, i) => ({
-    id: `sub-${taskId}-${user.code}-${Date.now()}-${i}`,
-    name: f.name,
-    size: f.size,
-    mimeType: f.type || "application/octet-stream",
-  }));
+  const attachments = await storeUploadedFiles(files, { ownerCode: user.code, classId, kind: "entrega" });
 
   // Se sustituye cualquier registro previo del alumno para esta tarea.
   const db = getDb();
@@ -104,6 +105,8 @@ export async function unsubmitTask(classId: string, taskId: string): Promise<Act
   if (view.submission.grade !== undefined) return { error: "No puedes anular una entrega ya calificada." };
 
   const db = getDb();
+  // También se libera el contenido de los archivos que se habían subido.
+  deleteStoredFiles(view.submission.files);
   db.submissions = db.submissions.filter((s) => !(s.taskId === taskId && s.studentCode === user.code));
   revalidateStudentPortal();
   return { ok: true };

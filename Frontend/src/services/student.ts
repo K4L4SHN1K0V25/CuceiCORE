@@ -27,7 +27,7 @@ import { getDb } from "@/lib/mock-db";
 import { CURRICULUM, TOTAL_REQUIRED_CREDITS } from "@/mocks/data/curriculum";
 import { offeringFor, type OfferedGroup } from "@/mocks/data/offering";
 import { KARDEX, STUDENT_PROFILES } from "@/mocks/data/students";
-import type { ClassGroup, ClassSession, Course, KardexEntry, StudentProfile } from "@/types/academic";
+import type { ClassGroup, Course, KardexEntry, ScheduleEntry, StudentProfile } from "@/types/academic";
 import type { Announcement, StudentTaskStatus, Submission, Task } from "@/types/lms";
 import type { StudentRequest } from "@/types/requests";
 
@@ -225,13 +225,6 @@ export function getCurriculumView(code: string) {
 }
 
 // ============================================================ Horario
-
-/** Una sesión del horario con los datos de su grupo y materia. */
-export interface ScheduleEntry {
-  session: ClassSession;
-  group: ClassGroup;
-  course: Course;
-}
 
 /** Sesiones semanales del alumno ordenadas por día y hora. */
 export function getSchedule(code: string): ScheduleEntry[] {

@@ -10,7 +10,7 @@ import { CalendarDays } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { ScheduleGrid } from "@/components/student/schedule-grid";
+import { ScheduleGrid } from "@/components/shared/schedule-grid";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
 import { weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";

@@ -5,6 +5,9 @@
  * (lunes a viernes, más el sábado si hay clases ese día). Cada fila
  * representa 30 minutos. Cada sesión se coloca con `gridRow` calculado a
  * partir de su hora de inicio y fin, por eso ocupa exactamente su duración.
+ *
+ * Lo comparten el portal del alumno y el del profesor: `basePath` indica a
+ * qué ruta enlaza cada bloque de clase.
  */
 import Link from "next/link";
 
@@ -12,13 +15,21 @@ import { CLASS_COLORS } from "@/config/class-colors";
 import { toMinutes } from "@/lib/academic";
 import { WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ScheduleEntry } from "@/services/student";
+import type { ScheduleEntry } from "@/types/academic";
 
 /** Minutos que representa cada fila de la cuadrícula. */
 const SLOT_MINUTES = 30;
 
-/** Horario semanal; `today` (0-6) resalta la columna del día actual. */
-export function ScheduleGrid({ entries, today }: { entries: ScheduleEntry[]; today: number }) {
+interface ScheduleGridProps {
+  entries: ScheduleEntry[];
+  /** Día actual (0-6); resalta su columna. */
+  today: number;
+  /** Ruta base de las clases; cada bloque enlaza a `${basePath}/[NRC]`. */
+  basePath?: string;
+}
+
+/** Horario semanal con un bloque de color por sesión. */
+export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: ScheduleGridProps) {
   if (entries.length === 0) return null;
 
   // Rango visible: desde la hora en punto de la primera clase hasta la hora
@@ -87,7 +98,7 @@ export function ScheduleGrid({ entries, today }: { entries: ScheduleEntry[]; tod
           return (
             <Link
               key={`${group.id}-${session.day}`}
-              href={`/alumno/clases/${group.id}`}
+              href={`${basePath}/${group.id}`}
               className={cn(
                 "m-0.5 flex flex-col overflow-hidden rounded-md p-2 text-white shadow-sm transition-opacity hover:opacity-90",
                 CLASS_COLORS[group.lms.color].cover,
