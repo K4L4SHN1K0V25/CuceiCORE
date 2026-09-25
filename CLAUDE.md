@@ -75,10 +75,10 @@ Actualmente, la gestión de servicios académicos y administrativos de la instit
 - [x] Desarrollar Módulo de Trámites (Formularios de solicitud de constancias y kardex).
 
 ### Fase 4: Dashboard de Profesores
-- [ ] Desarrollar interfaz general del profesor.
-- [ ] Desarrollar módulo de creación y gestión de clases (Manejo de varias clases simultáneas).
-- [ ] Desarrollar sistema de creación de tareas (On-line y presenciales) y ponderaciones.
-- [ ] Desarrollar vista de evaluación (listas de alumnos, calificaciones y cálculo de promedios).
+- [x] Desarrollar interfaz general del profesor.
+- [x] Desarrollar módulo de creación y gestión de clases (Manejo de varias clases simultáneas).
+- [x] Desarrollar sistema de creación de tareas (On-line y presenciales) y ponderaciones.
+- [x] Desarrollar vista de evaluación (listas de alumnos, calificaciones y cálculo de promedios).
 
 ### Fase 5: Dashboard de Administrativos
 - [ ] Desarrollar panel principal de administrativos.
