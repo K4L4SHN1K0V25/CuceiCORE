@@ -1,6 +1,6 @@
 /**
  * Mapa de conexión con el backend: valida las etiquetas `@backend` del código
- * y genera la tabla "endpoint → funciones del frontend" de `PropuestaBACKEND.md`.
+ * y genera la tabla "endpoint → funciones del frontend" de `docs/PropuestaBACKEND.md`.
  *
  * Uso (desde `frontend/`, requiere Node ≥ 22.18 para cargar TypeScript):
  *   npm run backend:map        → resumen y validación (sale con código 1 si hay errores)

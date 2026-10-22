@@ -5,7 +5,7 @@
  * (`mocks/db`) y ninguna página ni acción llama a este cliente. Está listo
  * para usarse al conectar el backend: se configura `BACKEND_API_URL` y, en
  * cada función marcada con `@backend <id>`, el acceso a `getDb()` se sustituye
- * por `apiRequest(<id>, …)` (ejemplos en `PropuestaBACKEND.md`).
+ * por `apiRequest(<id>, …)` (ejemplos en `docs/PropuestaBACKEND.md`).
  *
  * Qué resuelve:
  *  - URL base desde `BACKEND_API_URL` y ruta desde el catálogo `API_ENDPOINTS`.

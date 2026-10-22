@@ -1,8 +1,8 @@
 # CuceiCORE · Frontend
 
 Frontend de CuceiCORE (Next.js 16 + App Router, TypeScript, Tailwind CSS v4, shadcn/ui sobre Base UI, íconos Lucide).
-Las especificaciones y el roadmap están en el `CLAUDE.md` de la raíz del repositorio; la bitácora técnica en `CONTEXTO.md`
-y el contrato para el backend en `PropuestaBACKEND.md`.
+Las especificaciones y el roadmap están en el `CLAUDE.md` de la raíz del repositorio; la bitácora técnica en `docs/CONTEXTO.md`
+y el contrato para el backend en `docs/PropuestaBACKEND.md`.
 
 ## Levantar con Docker (recomendado)
 
@@ -54,7 +54,7 @@ Definidas en `src/mocks/users.ts`. El login también las muestra en el panel "Cu
 
 Los datos salen hoy de la base simulada (`src/mocks/db`). Cada función que la usa lleva la etiqueta
 `@backend <endpoint>` con el endpoint equivalente del catálogo `src/lib/api/endpoints.ts`; el cliente HTTP listo para
-usarse está en `src/lib/api/client.ts`. Detalle completo en `PropuestaBACKEND.md`.
+usarse está en `src/lib/api/client.ts`. Detalle completo en `docs/PropuestaBACKEND.md`.
 
 ```bash
 npm run backend:map      # valida que todas las funciones de datos tengan su etiqueta @backend

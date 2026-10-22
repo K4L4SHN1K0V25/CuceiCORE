@@ -16,7 +16,7 @@
  * cualquier función que aún dependa de ellos deja de compilar. Solo la leen
  * y escriben funciones etiquetadas con `@backend <endpoint>` (servicios,
  * Server Actions y Route Handlers); el catálogo de endpoints está en
- * `lib/api/endpoints.ts` y el contrato completo en `PropuestaBACKEND.md`.
+ * `lib/api/endpoints.ts` y el contrato completo en `docs/PropuestaBACKEND.md`.
  *
  * La instancia se guarda en `globalThis` porque, en modo desarrollo, Next.js
  * recarga los módulos con cada cambio de código; `globalThis` sobrevive a

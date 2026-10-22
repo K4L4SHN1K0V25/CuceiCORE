@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.example
+
+# Instrucciones locales para el agente (Claude Code); no se versionan.
+/CLAUDE.md

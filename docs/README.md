@@ -140,12 +140,14 @@ La pantalla de inicio de sesión incluye un panel con estas cuentas para rellena
 
 ```
 CuceiCORE/
-├── README.md               Este documento
-├── CLAUDE.md               Especificación del proyecto, alcance y roadmap de desarrollo
-├── CONTEXTO.md             Bitácora técnica: cómo funciona el frontend por dentro
-├── PropuestaBACKEND.md     Contrato para el backend: endpoints, datos y reglas de negocio
-├── docker-compose.yml      Orquestación del entorno local
-├── backend/                Espacio reservado para el backend
+├── CLAUDE.md               Especificación del proyecto, alcance y roadmap (local, no se versiona)
+├── docs/
+│   ├── README.md           Este documento
+│   ├── CONTEXTO.md         Bitácora técnica: cómo funciona el frontend por dentro
+│   ├── PropuestaBACKEND.md Contrato para el backend: endpoints, datos y reglas de negocio
+│   └── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
+├── docker-compose.yml      Orquestación del entorno local (frontend, PostgreSQL y pgAdmin)
+├── backend/                Backend (en construcción) y scripts de inicialización de la base
 └── frontend/               Aplicación web (Next.js)
     └── src/
         ├── app/            Páginas de los tres portales
@@ -160,8 +162,9 @@ CuceiCORE/
 | Documento | Para quién | Contenido |
 |---|---|---|
 | `CLAUDE.md` | Todo el equipo | Descripción del problema, arquitectura de vistas por rol y roadmap por fases. |
-| `CONTEXTO.md` | Quien mantenga el frontend | Rutas, decisiones técnicas, datos de prueba, seguridad y comandos. |
-| `PropuestaBACKEND.md` | Quien construya el backend | Arquitectura objetivo, autenticación, modelo de datos, los 59 endpoints con sus reglas y el plan de conexión. |
+| `docs/CONTEXTO.md` | Quien mantenga el frontend | Rutas, decisiones técnicas, datos de prueba, seguridad y comandos. |
+| `docs/PropuestaBACKEND.md` | Quien construya el backend | Arquitectura objetivo, autenticación, modelo de datos, los 59 endpoints con sus reglas y el plan de conexión. |
+| `docs/PropuestaBASEDATOS.md` | Quien construya el backend | Modelo relacional propuesto: tablas, vistas y reglas de integridad. |
 | `frontend/README.md` | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |
 
 ---

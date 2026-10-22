@@ -37,7 +37,8 @@
 
 ```
 CuceiCORE/
-├── CLAUDE.md, CONTEXTO.md, PropuestaBACKEND.md
+├── CLAUDE.md                # local, ignorado por git
+├── docs/                    # README.md, CONTEXTO.md, PropuestaBACKEND.md, PropuestaBASEDATOS.md
 ├── docker-compose.yml       # servicios frontend, frontend-dev (perfil dev) y e2e (perfil test); volúmenes mock-data y mock-data-dev
 ├── .env.example             # SESSION_SECRET, SHOW_DEMO_ACCOUNTS, BACKEND_API_URL
 ├── backend/                 # vacía (fuera del alcance)

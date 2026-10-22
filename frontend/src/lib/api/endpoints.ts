@@ -9,9 +9,9 @@
  *  2. Se reemplaza el cuerpo de la función por `apiRequest("admin.cases", …)`
  *     (`lib/api/client.ts`), conservando su firma y el tipo que devuelve.
  * El script `npm run backend:map` valida que todas las funciones de datos
- * tengan su etiqueta y genera la tabla de correspondencias de `PropuestaBACKEND.md`.
+ * tengan su etiqueta y genera la tabla de correspondencias de `docs/PropuestaBACKEND.md`.
  *
- * Convenciones del contrato (detalle en `PropuestaBACKEND.md`):
+ * Convenciones del contrato (detalle en `docs/PropuestaBACKEND.md`):
  *  - Prefijo `/api/v1`, JSON en camelCase y fechas ISO 8601 en UTC.
  *  - Autenticación `Authorization: Bearer <token>`; `/me/*` y `/teaching/*`
  *    se resuelven con el usuario del token (nunca con un código enviado).
