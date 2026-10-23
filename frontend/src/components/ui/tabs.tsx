@@ -46,8 +46,9 @@ const tabsListVariants = cva(
         line: "gap-1 bg-transparent",
       },
     },
+    // "line" (subrayado) por defecto: más sobrio y de documento que el control segmentado gris
     defaultVariants: {
-      variant: "default",
+      variant: "line",
     },
   }
 )
@@ -57,7 +58,7 @@ const tabsListVariants = cva(
  */
 function TabsList({
   className,
-  variant = "default",
+  variant = "line",
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (

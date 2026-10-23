@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NAVIGATION } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/roles";
@@ -23,55 +24,73 @@ interface SidebarNavProps {
   role: Role;
   /** Callback opcional al hacer clic (el menú móvil lo usa para cerrarse). */
   onNavigate?: () => void;
+  /** Modo compacto del sidebar de escritorio: solo íconos, con el título en un tooltip. */
+  collapsed?: boolean;
+}
+
+/**
+ * Un enlace está activo si coincide exactamente con la ruta actual o si la
+ * ruta actual es una subruta suya. La raíz de cada rol (p. ej. "/alumno")
+ * solo se marca con coincidencia exacta; de lo contrario "Inicio" quedaría
+ * resaltado en todas las subpáginas. La comparte la barra inferior móvil.
+ */
+export function isNavActive(pathname: string, href: string) {
+  const isRoleRoot = href.split("/").filter(Boolean).length === 1;
+  return isRoleRoot ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /**
  * Pinta las secciones del menú del rol; cada enlace se resalta cuando
- * `isActive` detecta que corresponde a la ruta actual.
+ * `isNavActive` detecta que corresponde a la ruta actual.
  */
-export function SidebarNav({ role, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ role, onNavigate, collapsed = false }: SidebarNavProps) {
   const pathname = usePathname();
   const sections = NAVIGATION[role];
-
-  /**
-   * Un enlace está activo si coincide exactamente con la ruta actual o si la
-   * ruta actual es una subruta suya. La raíz de cada rol (p. ej. "/alumno")
-   * solo se marca con coincidencia exacta; de lo contrario "Inicio" quedaría
-   * resaltado en todas las subpáginas.
-   */
-  const isActive = (href: string) => {
-    const isRoleRoot = href.split("/").filter(Boolean).length === 1;
-    return isRoleRoot ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const isActive = (href: string) => isNavActive(pathname, href);
 
   return (
     <nav className="flex flex-col gap-5" aria-label="Navegación principal">
       {sections.map((section, index) => (
         <div key={section.label ?? index} className="flex flex-col gap-1">
-          {section.label && (
-            <p className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {section.label}
-            </p>
-          )}
+          {/* Compacto: el encabezado de sección se vuelve una línea divisoria */}
+          {section.label &&
+            (collapsed ? (
+              <hr className="mx-2 mb-1" />
+            ) : (
+              <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+                {section.label}
+              </p>
+            ))}
           {section.items.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
-            return (
+            const link = (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena
+                  "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                  collapsed && "justify-center px-0",
                   active
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    ? "bg-sidebar-accent font-semibold text-sidebar-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                {item.title}
+                {/* sr-only en modo compacto: el lector de pantalla sigue leyendo el nombre */}
+                <span className={cn(collapsed && "sr-only")}>{item.title}</span>
               </Link>
+            );
+            if (!collapsed) return link;
+            // `render` hace que el propio enlace sea el disparador del tooltip
+            return (
+              <Tooltip key={item.href}>
+                <TooltipTrigger render={link} />
+                <TooltipContent side="right">{item.title}</TooltipContent>
+              </Tooltip>
             );
           })}
         </div>

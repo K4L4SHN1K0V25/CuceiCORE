@@ -12,9 +12,9 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, FileCheck2, Inbox, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarClock, CalendarDays, FileCheck2 } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { WelcomeHero } from "@/components/brand/welcome-hero";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -80,33 +80,30 @@ export default async function ProfesorDashboardPage() {
 
   return (
     <>
-      <PageHeader
+      {/* Bienvenida de marca (banda azul marino con el león) */}
+      <WelcomeHero
         title={`Hola, ${shortName}`}
         description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
 
       {/* --- Indicadores --- */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          icon={BookOpen}
           label="Grupos a cargo"
           value={String(classes.length)}
           hint={`${distinctCourses} ${distinctCourses === 1 ? "materia" : "materias distintas"}`}
         />
         <StatCard
-          icon={Users}
           label="Alumnos"
           value={String(countDistinctStudents(classes))}
           hint="Sin contar repeticiones entre grupos"
         />
         <StatCard
-          icon={Inbox}
           label="Entregas por revisar"
           value={String(reviewQueue.length)}
           hint={`${lateCount} ${lateCount === 1 ? "entregada" : "entregadas"} fuera de tiempo`}
         />
         <StatCard
-          icon={ClipboardCheck}
           label="Presenciales por calificar"
           value={String(presencialPending)}
           hint="Calificaciones de actividades ya realizadas"

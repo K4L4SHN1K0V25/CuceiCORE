@@ -80,7 +80,7 @@ export default async function TeacherTasksPage({ searchParams }: PageProps) {
               href={chip.id ? `/profesor/tareas?grupo=${chip.id}` : "/profesor/tareas"}
               aria-current={selected === chip.id ? "page" : undefined}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs transition-colors",
+                "rounded-sm border px-3 py-1 text-xs transition-colors",
                 selected === chip.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >

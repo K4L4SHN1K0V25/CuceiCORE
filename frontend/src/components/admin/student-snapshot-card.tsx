@@ -61,15 +61,15 @@ export function StudentSnapshotCard({ snapshot: s, requests, cases }: StudentSna
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-muted/60 p-2">
             <p className="font-heading text-lg font-semibold tabular-nums">{formatGrade(s.generalAverage)}</p>
-            <p className="text-[11px] text-muted-foreground">Promedio general</p>
+            <p className="text-xs text-muted-foreground">Promedio general</p>
           </div>
           <div className="rounded-lg bg-muted/60 p-2">
             <p className="font-heading text-lg font-semibold tabular-nums">{formatGrade(s.semesterAverage)}</p>
-            <p className="text-[11px] text-muted-foreground">Semestre actual</p>
+            <p className="text-xs text-muted-foreground">Semestre actual</p>
           </div>
           <div className="rounded-lg bg-muted/60 p-2">
             <p className="font-heading text-lg font-semibold tabular-nums">{s.enrolledCount}</p>
-            <p className="text-[11px] text-muted-foreground">Grupos inscritos</p>
+            <p className="text-xs text-muted-foreground">Grupos inscritos</p>
           </div>
         </div>
 

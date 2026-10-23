@@ -50,12 +50,13 @@ export default async function StudentCurriculumPage() {
         ))}
       </ul>
 
-      {/* Columnas por semestre; en pantallas estrechas se desplaza horizontalmente */}
-      <div className="overflow-x-auto pb-2">
-        <div className="grid min-w-[1100px] grid-cols-8 gap-3">
+      {/* md+: 8 columnas (una por semestre) con scroll horizontal si no caben.
+          Móvil: semestres apilados, cada uno con sus materias en 2 columnas */}
+      <div className="pb-2 md:overflow-x-auto">
+        <div className="grid gap-6 md:min-w-[1100px] md:grid-cols-8 md:gap-3">
           {semesters.map(({ semester, courses }) => (
-            <section key={semester} aria-label={`Semestre ${semester}`} className="flex flex-col gap-2">
-              <h2 className="rounded-md bg-muted py-1.5 text-center text-sm font-medium">
+            <section key={semester} aria-label={`Semestre ${semester}`} className="grid grid-cols-2 gap-2 md:flex md:flex-col">
+              <h2 className="col-span-2 rounded-md bg-muted py-1.5 text-center text-sm font-medium">
                 Semestre {semester}
                 <span className="block text-xs font-normal text-muted-foreground">
                   {courses.reduce((s, c) => s + c.course.credits, 0)} créditos

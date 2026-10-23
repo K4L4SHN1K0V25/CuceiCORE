@@ -54,13 +54,14 @@ export default async function StudentPendingPage() {
     <>
       <PageHeader title="Pendientes" description="Actividades de todas tus clases, organizadas por estado." />
       <Tabs defaultValue="pendientes">
-        {/* En móviles la barra de pestañas puede desplazarse horizontalmente */}
-        <div className="mb-4 overflow-x-auto">
+        {/* En móviles la barra de pestañas puede desplazarse horizontalmente;
+            overflow-y-hidden evita una barra vertical fantasma por 1px de desborde */}
+        <div className="mb-4 overflow-x-auto overflow-y-hidden">
           <TabsList>
             {TABS.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>
                 {tab.label}
-                <span className="ml-1 rounded-full bg-background/80 px-1.5 text-xs tabular-nums">
+                <span className="ml-1 rounded-sm bg-muted px-1.5 text-xs tabular-nums">
                   {tasksFor(tab).length}
                 </span>
               </TabsTrigger>

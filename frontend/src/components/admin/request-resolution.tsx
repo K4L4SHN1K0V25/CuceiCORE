@@ -96,7 +96,7 @@ export function RequestResolution({ requestId, approveHint, effect, canApprove }
                 key={reason}
                 type="button"
                 onClick={() => setNote(reason)}
-                className="rounded-full border px-3 py-1 text-left text-xs transition-colors hover:bg-muted"
+                className="rounded-sm border px-3 py-1 text-left text-xs transition-colors hover:bg-muted"
               >
                 {reason.split(".")[0]}
               </button>

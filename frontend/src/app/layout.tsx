@@ -5,24 +5,32 @@
  * globales y los proveedores de contexto. Es un Server Component; la lógica
  * de cliente vive en `components/providers.tsx`.
  */
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono, Manrope, Space_Grotesk } from "next/font/google";
 
 import { Providers } from "@/components/providers";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
-// Fuente principal. Se expone como variable CSS `--font-sans`, que Tailwind
-// usa para la utilidad `font-sans` (ver `@theme` en globals.css).
-const geistSans = Geist({
+// Tipografía juvenil pero técnica (ver globals.css):
+// - Manrope: interfaz y texto. Geométrica y amable, muy legible en tamaños chicos.
+const manrope = Manrope({
   variable: "--font-sans",
   subsets: ["latin"],
 });
 
-// Fuente monoespaciada (códigos, matrículas, etc.).
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// - Space Grotesk: títulos y cifras. Grotesca con rasgos "de ingeniería"
+//   (terminales rectos, números con carácter) sin sentirse formal.
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-display",
   subsets: ["latin"],
+});
+
+// - IBM Plex Mono: códigos, NRC y folios (caracteres inequívocos: 0/O, 1/l).
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 // Metadatos: `template` agrega " | CuceiCORE" al título de cada página.
@@ -33,6 +41,10 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
 };
+
+// `viewportFit: "cover"` activa env(safe-area-inset-*) en iPhone con muesca;
+// la barra inferior móvil lo usa para no quedar bajo la barra de gestos.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 /**
  * Estructura HTML base de todas las páginas. Aplica las variables de las
@@ -46,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${spaceGrotesk.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>

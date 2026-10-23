@@ -7,7 +7,7 @@
  * reprobatorias se resaltan en rojo y los extraordinarios se etiquetan.
  */
 import type { Metadata } from "next";
-import { BookOpenCheck, CircleAlert, GraduationCap, ListChecks } from "lucide-react";
+
 
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -37,15 +37,14 @@ export default async function StudentKardexPage() {
         description={`${profile?.career ?? ""} (${profile?.careerKey ?? ""}) · Ingreso ${profile?.admissionCalendar ?? "—"} · Tutor: ${profile?.tutor ?? "—"}`}
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={GraduationCap} label="Promedio general" value={formatGrade(kardex.generalAverage)} />
-        <StatCard icon={BookOpenCheck} label="Créditos aprobados" value={`${kardex.approvedCredits}/${kardex.requiredCredits}`}>
+      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label="Promedio general" value={formatGrade(kardex.generalAverage)} />
+        <StatCard label="Créditos aprobados" value={`${kardex.approvedCredits}/${kardex.requiredCredits}`}>
           <Progress value={creditsPct} aria-label="Avance de créditos" />
           <p className="text-xs text-muted-foreground">{creditsPct.toFixed(1)} % del plan</p>
         </StatCard>
-        <StatCard icon={ListChecks} label="Materias aprobadas" value={String(kardex.approvedCount)} />
+        <StatCard label="Materias aprobadas" value={String(kardex.approvedCount)} />
         <StatCard
-          icon={CircleAlert}
           label="Materias por acreditar"
           value={String(kardex.pendingFailedCount)}
           hint="Cursadas sin calificación aprobatoria"

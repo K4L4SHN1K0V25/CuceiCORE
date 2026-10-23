@@ -56,9 +56,10 @@ export default async function TeacherTaskPage({ params }: PageProps) {
     <>
       <Link
         href={`/profesor/clases/${group.id}?tab=trabajo`}
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}
+        // max-w-full + truncate: un nombre de materia largo no debe desbordar la página en móvil
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2 max-w-full")}
       >
-        <ArrowLeft /> {course.name} · {group.section}
+        <ArrowLeft /> <span className="truncate">{course.name} · {group.section}</span>
       </Link>
 
       {/* --- Encabezado --- */}
@@ -87,17 +88,16 @@ export default async function TeacherTaskPage({ params }: PageProps) {
       {/* --- Indicadores --- */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {task.mode === "online" ? (
-          <StatCard icon={FileText} label="Entregas" value={`${submittedCount}/${studentCount}`} hint={`${toReviewCount} por revisar`} />
+          <StatCard label="Entregas" value={`${submittedCount}/${studentCount}`} hint={`${toReviewCount} por revisar`} />
         ) : (
-          <StatCard icon={FileText} label="Modalidad" value="Presencial" hint="Sin entrega de archivos" />
+          <StatCard label="Modalidad" value="Presencial" hint="Sin entrega de archivos" />
         )}
         <StatCard
-          icon={Pencil}
           label="Calificadas"
           value={`${gradedCount}/${studentCount}`}
           hint={`${studentCount - gradedCount} sin calificación`}
         />
-        <StatCard icon={CalendarClock} label="Promedio de la actividad" value={formatGrade(taskAverage)} hint="Solo alumnos calificados" />
+        <StatCard label="Promedio de la actividad" value={formatGrade(taskAverage)} hint="Solo alumnos calificados" />
       </div>
 
       {/* --- Instrucciones y material --- */}

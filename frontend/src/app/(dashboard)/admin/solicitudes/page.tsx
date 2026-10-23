@@ -92,7 +92,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps) {
                 href={inboxHref(chip.id, q)}
                 aria-current={type === chip.id ? "page" : undefined}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-xs transition-colors",
+                  "rounded-sm border px-3 py-1 text-xs transition-colors",
                   type === chip.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
                 )}
               >

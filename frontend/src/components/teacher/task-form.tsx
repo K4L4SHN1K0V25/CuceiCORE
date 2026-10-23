@@ -110,7 +110,7 @@ export function TaskForm({ groups, committedWeights, templates, preselected = []
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem]">
       {isEdit && <input type="hidden" name="taskId" value={task.id} />}
 
       <div className="flex flex-col gap-6">

@@ -32,12 +32,14 @@ export function TaskListItem({ view, now, showCourse = false }: TaskListItemProp
       href={`/alumno/clases/${group.id}/tareas/${task.id}`}
       className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full bg-muted", CLASS_COLORS[group.lms.color].accent)}>
+      {/* Ícono de la modalidad con el color de la materia, sin burbuja de fondo */}
+      <span className={cn("flex w-5 shrink-0 justify-center", CLASS_COLORS[group.lms.color].accent)}>
         <Icon className="size-4" aria-hidden />
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{task.title}</p>
+        {/* Hasta dos líneas: en móvil una sola cortaba casi todos los títulos */}
+        <p className="line-clamp-2 text-sm font-medium">{task.title}</p>
         <p className="truncate text-xs text-muted-foreground">
           {showCourse && <>{course.name} · </>}
           {task.category} · {task.weight}% · vence {formatDateTime(task.dueAt)}

@@ -44,8 +44,9 @@ export default async function StudentTaskPage({ params }: PageProps) {
 
   return (
     <>
-      <Link href={`/alumno/clases/${group.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> {course.name}
+      {/* max-w-full + truncate: un nombre de materia largo no debe desbordar la página en móvil */}
+      <Link href={`/alumno/clases/${group.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2 max-w-full")}>
+        <ArrowLeft /> <span className="truncate">{course.name}</span>
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-3">

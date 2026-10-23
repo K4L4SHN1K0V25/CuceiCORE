@@ -1,5 +1,10 @@
 /**
- * Paleta de portadas de las clases del aula virtual.
+ * Colores de identificación de cada clase (aula virtual, horario, listas).
+ *
+ * Sin degradados: el color identifica la materia con una franja, un punto o
+ * un tinte suave, y el texto va siempre en tinta (foreground) para leerse
+ * igual en todas las materias. Tonos 700 en claro / 400 en oscuro para que
+ * la franja contraste con el papel y con la pizarra.
  *
  * Las clases de Tailwind se escriben completas (no se construyen con
  * plantillas de texto) porque Tailwind solo genera el CSS de las clases que
@@ -8,18 +13,22 @@
 import type { ClassColor } from "@/types/academic";
 
 interface ClassColorStyle {
-  /** Fondo degradado de la portada. */
+  /** Relleno sólido: franjas, puntos y muestras de color. */
   cover: string;
-  /** Color de acento para íconos y bordes. */
+  /** Tinte de fondo suave para bloques (horario, portada del aula). */
+  tint: string;
+  /** Color de borde (franja izquierda o superior). */
+  border: string;
+  /** Color de texto/ícono de acento. */
   accent: string;
 }
 
-/** Estilos de cada color de portada, indexados por la clave guardada en `ClassGroup.lms.color`. */
+/** Estilos de cada color, indexados por la clave guardada en `ClassGroup.lms.color`. */
 export const CLASS_COLORS: Record<ClassColor, ClassColorStyle> = {
-  blue: { cover: "bg-gradient-to-br from-blue-600 to-indigo-700", accent: "text-blue-600 dark:text-blue-400" },
-  emerald: { cover: "bg-gradient-to-br from-emerald-600 to-teal-700", accent: "text-emerald-600 dark:text-emerald-400" },
-  violet: { cover: "bg-gradient-to-br from-violet-600 to-purple-700", accent: "text-violet-600 dark:text-violet-400" },
-  amber: { cover: "bg-gradient-to-br from-amber-500 to-orange-600", accent: "text-amber-600 dark:text-amber-400" },
-  rose: { cover: "bg-gradient-to-br from-rose-500 to-pink-700", accent: "text-rose-600 dark:text-rose-400" },
-  cyan: { cover: "bg-gradient-to-br from-cyan-600 to-sky-700", accent: "text-cyan-600 dark:text-cyan-400" },
+  blue: { cover: "bg-blue-700 dark:bg-blue-400", tint: "bg-blue-700/8 dark:bg-blue-400/12", border: "border-blue-700 dark:border-blue-400", accent: "text-blue-700 dark:text-blue-300" },
+  emerald: { cover: "bg-emerald-700 dark:bg-emerald-400", tint: "bg-emerald-700/8 dark:bg-emerald-400/12", border: "border-emerald-700 dark:border-emerald-400", accent: "text-emerald-700 dark:text-emerald-300" },
+  violet: { cover: "bg-violet-700 dark:bg-violet-400", tint: "bg-violet-700/8 dark:bg-violet-400/12", border: "border-violet-700 dark:border-violet-400", accent: "text-violet-700 dark:text-violet-300" },
+  amber: { cover: "bg-amber-600 dark:bg-amber-400", tint: "bg-amber-600/10 dark:bg-amber-400/12", border: "border-amber-600 dark:border-amber-400", accent: "text-amber-700 dark:text-amber-300" },
+  rose: { cover: "bg-rose-700 dark:bg-rose-400", tint: "bg-rose-700/8 dark:bg-rose-400/12", border: "border-rose-700 dark:border-rose-400", accent: "text-rose-700 dark:text-rose-300" },
+  cyan: { cover: "bg-cyan-700 dark:bg-cyan-400", tint: "bg-cyan-700/8 dark:bg-cyan-400/12", border: "border-cyan-700 dark:border-cyan-400", accent: "text-cyan-700 dark:text-cyan-300" },
 };

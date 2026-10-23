@@ -6,8 +6,11 @@
  *   (p. ej. `--color-primary` → `bg-primary`, `text-primary`).
  * - `:root` define la paleta del tema claro y `.dark` la del tema oscuro.
  *   next-themes agrega la clase `.dark` a <html> al activar el modo oscuro.
- * - Paleta base de shadcn/ui (neutral) con el color primario ajustado a un
- *   azul institucional.
+ * - Dirección visual "UdeG juvenil de ingeniería": azul UdeG vivo como
+ *   primario, dorado como acento y azul marino profundo para los bloques de
+ *   marca (sidebar, login, bienvenida), con una retícula tipo plano
+ *   (blueprint) que remite a la ingeniería. Animaciones al final del archivo.
+ *   Paleta INSPIRADA en la identidad UdeG (no son los Pantone oficiales).
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -19,8 +22,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-mono: var(--font-plex-mono);
+  /* Títulos y cifras en Space Grotesk; el resto en Manrope */
+  --font-heading: var(--font-display);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -59,75 +65,81 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Tema claro (por defecto) */
+/* Tema claro (por defecto): fondo claro azulado, azul UdeG y dorado */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.985 0.006 255);
+  --foreground: oklch(0.21 0.045 263); /* Azul marino casi negro */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.045 263);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.45 0.16 258); /* Azul institucional */
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.62 0.14 258);
+  --popover-foreground: oklch(0.21 0.045 263);
+  --primary: oklch(0.48 0.19 262); /* Azul UdeG vivo */
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.02 255);
+  --secondary-foreground: oklch(0.21 0.045 263);
+  --muted: oklch(0.955 0.012 255);
+  --muted-foreground: oklch(0.47 0.03 260); /* AA (≥4.5:1) sobre el fondo y sobre muted */
+  --accent: oklch(0.94 0.025 255); /* Hover de filas y menús */
+  --accent-foreground: oklch(0.21 0.045 263);
+  --highlight: oklch(0.83 0.165 85); /* Dorado UdeG: acentos, "hoy", el león */
+  --highlight-foreground: oklch(0.26 0.06 70); /* Texto sobre dorado (AA) */
+  --destructive: oklch(0.55 0.21 25);
+  --border: oklch(0.9 0.015 255);
+  --input: oklch(0.86 0.02 255);
+  --ring: oklch(0.6 0.17 262);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.45 0.16 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.62 0.14 258);
+  --radius: 0.625rem; /* 10px: amable sin llegar a "burbuja" */
+  /* El sidebar lleva la clase .dark (bloque de marca azul marino); estos valores
+     solo se usan si algún día se quita esa clase */
+  --sidebar: oklch(0.97 0.01 255);
+  --sidebar-foreground: oklch(0.21 0.045 263);
+  --sidebar-primary: oklch(0.48 0.19 262);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.93 0.03 255);
+  --sidebar-accent-foreground: oklch(0.21 0.045 263);
+  --sidebar-border: oklch(0.9 0.015 255);
+  --sidebar-ring: oklch(0.6 0.17 262);
 }
 
-/* Tema oscuro */
+/* Tema oscuro (y bloques de marca con class="dark"): azul marino profundo */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.68 0.15 258);
-  --primary-foreground: oklch(0.16 0.03 258);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.14 258);
+  --background: oklch(0.16 0.035 264);
+  --foreground: oklch(0.96 0.01 255);
+  --card: oklch(0.205 0.045 264);
+  --card-foreground: oklch(0.96 0.01 255);
+  --popover: oklch(0.22 0.045 264);
+  --popover-foreground: oklch(0.96 0.01 255);
+  --primary: oklch(0.72 0.15 258); /* Azul UdeG aclarado para fondo oscuro */
+  --primary-foreground: oklch(0.18 0.05 264);
+  --secondary: oklch(0.25 0.04 264);
+  --secondary-foreground: oklch(0.96 0.01 255);
+  --muted: oklch(0.25 0.04 264);
+  --muted-foreground: oklch(0.76 0.03 255);
+  --accent: oklch(0.27 0.05 264);
+  --accent-foreground: oklch(0.96 0.01 255);
+  --highlight: oklch(0.84 0.16 85);
+  --highlight-foreground: oklch(0.24 0.06 70);
+  --destructive: oklch(0.7 0.18 25);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.68 0.14 258);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.55 0.16 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar: oklch(0.22 0.075 264); /* Azul marino de marca */
+  --sidebar-foreground: oklch(0.95 0.015 255);
+  --sidebar-primary: oklch(0.84 0.16 85); /* Dorado: indicador del destino activo */
+  --sidebar-primary-foreground: oklch(0.24 0.06 70);
+  --sidebar-accent: oklch(0.29 0.085 264);
+  --sidebar-accent-foreground: oklch(0.97 0.01 255);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.68 0.14 258);
 }
 
 /* Estilos base aplicados a todos los elementos */
@@ -141,4 +153,74 @@
   html {
     @apply font-sans;
   }
+  /* Por defecto un fieldset mide lo que su contenido más largo (min-content);
+     con textos truncados eso desbordaba la página en móvil */
+  fieldset {
+    min-inline-size: 0;
+  }
 }
+
+/*
+ * Movimiento reducido: si el sistema operativo lo pide, se anulan animaciones
+ * y transiciones (diálogos, toasts, skeletons) para evitar mareos.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Identidad y animaciones
+ * Todas las animaciones se apagan con prefers-reduced-motion gracias al
+ * bloque global de arriba (duración ≈ 0 y una sola iteración).
+ * ------------------------------------------------------------------------- */
+
+/* Retícula tipo plano de ingeniería (blueprint): líneas finas cada 24px y
+   líneas mayores cada 120px. Se usa sobre los bloques azul marino. */
+.bg-blueprint {
+  background-color: var(--sidebar);
+  background-image:
+    linear-gradient(oklch(1 0 0 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 7%) 1px, transparent 1px),
+    linear-gradient(oklch(1 0 0 / 3.5%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 3.5%) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+/* León: halo dorado que "respira" (brillo que sube y baja) */
+@keyframes lion-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px oklch(0.84 0.16 85 / 35%)); }
+  50% { filter: drop-shadow(0 0 18px oklch(0.84 0.16 85 / 75%)); }
+}
+.animate-lion-glow {
+  animation: lion-glow 3.2s ease-in-out infinite;
+}
+
+/* León: destello diagonal que cruza la melena (se anima el rectángulo del SVG) */
+@keyframes lion-shine {
+  0%, 55% { transform: translateX(-80px); }
+  85%, 100% { transform: translateX(80px); }
+}
+.animate-lion-shine {
+  animation: lion-shine 4.5s ease-in-out infinite;
+}
+
+/* Entrada escalonada: cada hijo directo aparece y sube 10px, uno tras otro */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.stagger > * {
+  animation: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stagger > :nth-child(2) { animation-delay: 60ms; }
+.stagger > :nth-child(3) { animation-delay: 120ms; }
+.stagger > :nth-child(4) { animation-delay: 180ms; }
+.stagger > :nth-child(5) { animation-delay: 240ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 300ms; }

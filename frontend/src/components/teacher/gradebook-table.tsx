@@ -56,8 +56,9 @@ export function GradebookTable({ gradebook }: { gradebook: Gradebook }) {
         <Table>
           <TableHeader>
             <TableRow>
-              {/* Primera columna fija para no perder el nombre al desplazarse */}
-              <TableHead className="sticky left-0 z-10 min-w-52 bg-background">Alumno</TableHead>
+              {/* Primera columna fija para no perder el nombre al desplazarse; más angosta en
+                  móvil (el nombre pasa a dos líneas) para que se vean más actividades */}
+              <TableHead className="sticky left-0 z-10 min-w-36 bg-background sm:min-w-52">Alumno</TableHead>
               {tasks.map((t) => (
                 <TableHead key={t.id} className="min-w-20 text-center align-bottom">
                   <Link
@@ -79,7 +80,7 @@ export function GradebookTable({ gradebook }: { gradebook: Gradebook }) {
             {rows.map((row) => (
               <TableRow key={row.student.code}>
                 <TableCell className="sticky left-0 z-10 bg-background">
-                  <span className="block truncate font-medium">{row.student.name}</span>
+                  <span className="block font-medium whitespace-normal sm:truncate">{row.student.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{row.student.code}</span>
                 </TableCell>
                 {row.cells.map((cell, i) => (

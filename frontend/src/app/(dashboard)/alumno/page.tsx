@@ -1,7 +1,8 @@
 /**
  * Página principal del portal del alumno ("/alumno").
  *
- * Server Component que reúne en un solo vistazo:
+ * Server Component que reúne en un solo vistazo (diseño tipo "bento"):
+ *  - Bloque principal: clase en curso/siguiente y la entrega más urgente.
  *  - Indicadores: promedio general, promedio del semestre, créditos y pendientes.
  *  - Próximas entregas (pendientes y faltantes).
  *  - Clases de hoy según el horario.
@@ -10,12 +11,13 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, CalendarDays, FileText, GraduationCap, ListTodo, TrendingUp } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CalendarDays, FileText } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { WelcomeHero } from "@/components/brand/welcome-hero";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { RequestStatusBadge } from "@/components/shared/status-badges";
+import { NowNextCard } from "@/components/student/now-next-card";
 import { TaskListItem } from "@/components/student/task-list-item";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +26,7 @@ import { CLASS_COLORS } from "@/config/class-colors";
 import { REQUEST_TYPES } from "@/config/request-types";
 import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
-import { formatDate, formatGrade, formatLongDate, weekdayInTimeZone } from "@/lib/format";
+import { formatDate, formatGrade, formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   getKardexView,
@@ -67,22 +69,24 @@ export default async function AlumnoDashboardPage() {
 
   return (
     <>
-      <PageHeader
+      {/* Bienvenida de marca (banda azul marino con el león) */}
+      <WelcomeHero
         title={`Hola, ${firstName}`}
         description={`${formatLongDate(now)} · ${profile?.career ?? ""} · ${profile?.currentSemester ?? "—"}.º semestre`}
       />
 
+      {/* --- Bloque principal: ahora/siguiente + lo más urgente --- */}
+      <NowNextCard todaySessions={todaySessions} nowMinutes={minutesInTimeZone(now)} urgent={upcoming[0]} now={now} />
+
       {/* --- Indicadores --- */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={GraduationCap} label="Promedio general" value={formatGrade(kardex.generalAverage)} hint="Todas las materias del kardex" />
+      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label="Promedio general" value={formatGrade(kardex.generalAverage)} hint="Todas las materias del kardex" />
         <StatCard
-          icon={TrendingUp}
           label="Promedio del semestre"
           value={formatGrade(semesterAverage(classes))}
           hint="Sobre las actividades ya calificadas"
         />
         <StatCard
-          icon={BookOpenCheck}
           label="Créditos"
           value={`${kardex.approvedCredits}/${kardex.requiredCredits}`}
           hint={`${creditsPct.toFixed(0)} % del plan de estudios`}
@@ -90,7 +94,6 @@ export default async function AlumnoDashboardPage() {
           <Progress value={creditsPct} aria-label="Avance de créditos" />
         </StatCard>
         <StatCard
-          icon={ListTodo}
           label="Por entregar"
           value={String(actionable.length)}
           hint={`${actionable.filter((t) => t.status === "faltante").length} con fecha vencida`}

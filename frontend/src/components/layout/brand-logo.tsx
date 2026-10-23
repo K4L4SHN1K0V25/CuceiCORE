@@ -1,11 +1,10 @@
 /**
- * Logotipo textual de CuceiCORE.
+ * Logotipo de CuceiCORE: el león (LionMark) + el nombre.
  *
  * Componente de servidor (sin estado) que se reutiliza en el sidebar, el
  * menú móvil y la pantalla de login.
  */
-import { Cpu } from "lucide-react";
-
+import { LionMark } from "@/components/brand/lion-mark";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +22,8 @@ interface BrandLogoProps {
 export function BrandLogo({ className, showSubtitle = false }: BrandLogoProps) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      {/* Ícono cuadrado con el color primario institucional */}
-      <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Cpu className="size-5" aria-hidden />
-      </span>
+      {/* León de CuceiCORE (decorativo; el nombre va a un lado) */}
+      <LionMark className="size-9 shrink-0" />
       <span className="flex flex-col leading-tight">
         <span className="font-heading text-base font-semibold tracking-tight">
           {siteConfig.name}

@@ -28,7 +28,7 @@ export default async function StudentClassesPage() {
       {classes.length === 0 ? (
         <EmptyState icon={BookOpen} title="No tienes clases inscritas" />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {classes.map((view) => (
             <ClassCard key={view.group.id} view={view} now={now} />
           ))}

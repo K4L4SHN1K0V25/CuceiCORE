@@ -21,16 +21,16 @@ export function TeacherClassCard({ view }: { view: TeacherClassView }) {
 
   return (
     <Link href={`/profesor/clases/${group.id}`} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-      <Card className="h-full gap-0 py-0 transition-shadow group-hover:shadow-md">
-        <div className={cn("flex h-28 flex-col justify-between p-4 text-white", CLASS_COLORS[group.lms.color].cover)}>
-          <div>
-            <p className="line-clamp-2 font-heading text-lg leading-tight font-semibold group-hover:underline">{course.name}</p>
-            <p className="text-xs text-white/85">
-              {course.key} · {group.section} · NRC {group.id}
-            </p>
-          </div>
+      {/* Franja superior + encabezado teñido con el color de la materia; al pasar el cursor la
+          tarjeta se eleva 2px y el borde toma el azul primario */}
+      <Card className={cn("h-full gap-0 border-t-4 py-0 transition group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-primary/10 group-hover:ring-primary/40", CLASS_COLORS[group.lms.color].border)}>
+        <div className={cn("flex flex-col gap-1 border-b p-4", CLASS_COLORS[group.lms.color].tint)}>
+          <p className="line-clamp-2 font-heading text-lg leading-tight font-semibold group-hover:underline">{course.name}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {course.key} · {group.section} · NRC {group.id}
+          </p>
           {/* Días de clase abreviados: "Lun · Mié" */}
-          <p className="truncate text-sm text-white/90">
+          <p className="truncate text-sm">
             {group.sessions.map((s) => WEEKDAY_NAMES[s.day].slice(0, 3)).join(" · ")} · {group.sessions[0]?.start}
           </p>
         </div>

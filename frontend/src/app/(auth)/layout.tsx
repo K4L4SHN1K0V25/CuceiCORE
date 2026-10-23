@@ -8,51 +8,64 @@
  *  - Derecha: el contenido de la página (formulario de acceso), centrado.
  * En pantallas pequeñas solo se muestra la columna derecha.
  */
-import { BookOpen, FileText, GraduationCap } from "lucide-react";
-
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { siteConfig } from "@/config/site";
 
 /** Servicios destacados en el panel institucional. */
 const HIGHLIGHTS = [
-  { icon: BookOpen, title: "Aula virtual", text: "Clases, tareas y calificaciones en un solo lugar." },
-  { icon: FileText, title: "Trámites en línea", text: "Solicita constancias, kardex y altas/bajas." },
-  { icon: GraduationCap, title: "Información académica", text: "Horario, créditos, promedios y malla curricular." },
+  { title: "Aula virtual", text: "Clases, tareas y calificaciones en un solo lugar." },
+  { title: "Trámites en línea", text: "Solicita constancias, kardex y altas/bajas." },
+  { title: "Información académica", text: "Horario, créditos, promedios y malla curricular." },
 ];
 
 /** Estructura de dos columnas que envuelve la página de acceso (`children`). */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      {/* Panel institucional (oculto en móviles) */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
-        {/* Círculos decorativos semitransparentes de fondo */}
-        <div aria-hidden className="absolute -top-24 -right-24 size-80 rounded-full bg-white/10" />
-        <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-white/5" />
+      {/* Panel de marca (oculto en móviles): video del león en loop.
+          - `dark`: paleta oscura solo aquí (el panel se ve igual en ambos temas).
+          - El póster es también el fondo CSS: se ve mientras carga el video y es lo
+            único que aparece con prefers-reduced-motion (el video se oculta).
+          - object-[92%_center]: el video es horizontal y el panel vertical; se
+            recorta hacia la derecha para conservar la cara del león, que mira
+            hacia el formulario. */}
+      <aside className="dark relative hidden flex-col justify-between overflow-hidden bg-sidebar bg-[url(/brand/leon-login-poster.webp)] bg-cover bg-[position:92%_center] p-10 text-foreground lg:flex">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-hidden
+          poster="/brand/leon-login-poster.webp"
+          className="absolute inset-0 size-full object-cover object-[92%_center] motion-reduce:hidden"
+        >
+          {/* WebM ligero (≈1.4 MB) primero; MP4 original como respaldo (Safari antiguo) */}
+          <source src="/brand/leon-login.webm" type="video/webm" />
+          <source src="/brand/leon-login.mp4" type="video/mp4" />
+        </video>
+        {/* Velo para legibilidad: oscurece arriba (título) y abajo (lista) y deja libre al león */}
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--sidebar)_0%,transparent_38%,transparent_55%,var(--sidebar)_92%)] opacity-90" />
 
-        {/* Se invierten los colores del logo para que contraste sobre el fondo primario */}
-        <BrandLogo showSubtitle className="relative [&>span:first-child]:bg-primary-foreground [&>span:first-child]:text-primary [&_.text-muted-foreground]:text-primary-foreground/70" />
-
-        <div className="relative flex max-w-md flex-col gap-8">
-          <h2 className="font-heading text-3xl leading-tight font-semibold">
-            Todos tus servicios académicos, en un solo lugar.
+        <div className="stagger relative flex flex-col gap-8">
+          <BrandLogo showSubtitle />
+          <h2 className="max-w-md font-heading text-4xl leading-tight font-bold tracking-tight">
+            Todo tu semestre, <span className="text-highlight">en un solo lugar.</span>
           </h2>
-          <ul className="flex flex-col gap-5">
-            {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <p className="font-medium">{title}</p>
-                  <p className="text-sm text-primary-foreground/75">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
         </div>
 
-        <p className="relative text-xs text-primary-foreground/70">{siteConfig.institution}</p>
+        {/* Lista numerada en fila, sobre la parte baja oscurecida */}
+        <div className="relative flex flex-col gap-4">
+          <ol className="grid grid-cols-3 gap-4 border-t border-border pt-4">
+            {HIGHLIGHTS.map(({ title, text }, i) => (
+              <li key={title} className="flex flex-col gap-1">
+                <span className="font-mono text-sm text-highlight tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                <p className="font-semibold">{title}</p>
+                <p className="text-sm text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="text-xs text-muted-foreground">{siteConfig.institution}</p>
+        </div>
       </aside>
 
       {/* Columna del formulario */}

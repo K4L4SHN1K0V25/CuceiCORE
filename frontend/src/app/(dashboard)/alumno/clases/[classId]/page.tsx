@@ -12,7 +12,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Megaphone, Users } from "lucide-react";
+import { ArrowLeft, Megaphone } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { TaskStatusBadge } from "@/components/shared/status-badges";
@@ -60,26 +60,24 @@ export default async function StudentClassPage({ params }: PageProps) {
         <ArrowLeft /> Mis clases
       </Link>
 
-      {/* --- Portada --- */}
-      <div className={cn("mb-6 rounded-xl p-6 text-white", CLASS_COLORS[group.lms.color].cover)}>
-        <p className="text-sm text-white/85">
+      {/* --- Portada: encabezado tipográfico con franja del color de la materia (sin banner ni pastillas) --- */}
+      <header className={cn("mb-6 border-l-4 pl-4", CLASS_COLORS[group.lms.color].border)}>
+        <p className="font-mono text-xs text-muted-foreground">
           {course.key} · Sección {group.section} · NRC {group.id} · {course.credits} créditos
         </p>
-        <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">{course.name}</h1>
-        <p className="mt-1 text-white/90">{group.professorName}</p>
-        <p className="mt-4 max-w-2xl text-sm text-white/90">{group.lms.description}</p>
-        {/* Sesiones semanales de la clase */}
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{course.name}</h1>
+        <p className="mt-1">{group.professorName}</p>
+        {group.lms.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{group.lms.description}</p>}
+        {/* Sesiones semanales y tamaño del grupo, como texto corrido */}
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {group.sessions.map((s) => (
-            <span key={s.day} className="rounded-full bg-white/15 px-2.5 py-1">
+            <span key={s.day} className="tabular-nums">
               {WEEKDAY_NAMES[s.day]} {s.start}–{s.end} · {s.room}
             </span>
           ))}
-          <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
-            <Users className="size-3" aria-hidden /> {studentCount} alumnos
-          </span>
-        </div>
-      </div>
+          <span>{studentCount} alumnos</span>
+        </p>
+      </header>
 
       <Tabs defaultValue="tablon">
         {/* Base UI Tabs: cada TabsTrigger activa el TabsContent con el mismo `value` */}

@@ -39,6 +39,40 @@ export interface NavSection {
   items: NavItem[];
 }
 
+/**
+ * Cookie con la preferencia del sidebar de escritorio ("1" = colapsado).
+ * Vive aquí (módulo sin "use client") porque la leen tanto el servidor
+ * (AppShell) como el cliente (DesktopSidebar).
+ */
+export const SIDEBAR_COOKIE = "sidebar_collapsed";
+
+/**
+ * Destinos de la barra inferior en móvil (máximo 5, por ancho). `href` es una
+ * ruta del menú de abajo (de ahí se toma el ícono); `label` es una versión
+ * corta del título que cabe en ~78px. El resto queda en el menú hamburguesa.
+ */
+export const MOBILE_TABS: Record<Role, { href: string; label: string }[]> = {
+  alumno: [
+    { href: "/alumno", label: "Inicio" },
+    { href: "/alumno/clases", label: "Clases" },
+    { href: "/alumno/pendientes", label: "Pendientes" },
+    { href: "/alumno/horario", label: "Horario" },
+    { href: "/alumno/tramites", label: "Trámites" },
+  ],
+  profesor: [
+    { href: "/profesor", label: "Inicio" },
+    { href: "/profesor/clases", label: "Clases" },
+    { href: "/profesor/tareas", label: "Tareas" },
+    { href: "/profesor/calificaciones", label: "Notas" },
+    { href: "/profesor/horario", label: "Horario" },
+  ],
+  admin: [
+    { href: "/admin", label: "Inicio" },
+    { href: "/admin/solicitudes", label: "Solicitudes" },
+    { href: "/admin/problematicas", label: "Problemáticas" },
+  ],
+};
+
 /** Menú por rol. La clave coincide con el tipo `Role`. */
 export const NAVIGATION: Record<Role, NavSection[]> = {
   // --- Portal del alumno: aula virtual, información académica y trámites ---

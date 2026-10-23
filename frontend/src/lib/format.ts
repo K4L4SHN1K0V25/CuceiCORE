@@ -65,6 +65,17 @@ export function weekdayInTimeZone(date: Date): number {
   return WEEKDAY_INDEX[weekdayFmt.format(date)];
 }
 
+const hourMinuteFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/**
+ * Minutos transcurridos del día (0–1439) en la zona horaria institucional,
+ * comparables con `toMinutes("HH:MM")` de los horarios.
+ */
+export function minutesInTimeZone(date: Date): number {
+  const [h, m] = hourMinuteFmt.format(date).split(":").map(Number);
+  return h * 60 + m;
+}
+
 /** Tamaño de archivo legible: 1536 → "1.5 KB". */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

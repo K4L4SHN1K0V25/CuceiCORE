@@ -50,7 +50,7 @@ export function RequestsTable({ views, now }: { views: AdminRequestView[]; now: 
                 <span className="block max-w-64 truncate text-xs text-muted-foreground" title={v.summary}>
                   {v.summary}
                 </span>
-                <span className="block text-[11px] text-muted-foreground">{v.area}</span>
+                <span className="block text-xs text-muted-foreground">{v.area}</span>
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 {formatDate(v.request.createdAt)}

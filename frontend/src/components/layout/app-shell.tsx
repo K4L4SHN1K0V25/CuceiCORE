@@ -5,19 +5,29 @@
  *   ┌──────────┬──────────────────────────────┐
  *   │          │ Encabezado (título + usuario)│
  *   │ Sidebar  ├──────────────────────────────┤
- *   │ (lg+)    │ Contenido de la página       │
+ *   │ (lg+,    │ Contenido de la página       │
+ *   │ plegable)│                              │
  *   └──────────┴──────────────────────────────┘
+ *   En móvil (< lg) el sidebar se sustituye por el menú hamburguesa y la
+ *   barra inferior (BottomNav).
  *
  * Cada rol la usa desde su propio `layout.tsx`, pasando su `role`; los
  * componentes de navegación obtienen el menú de `config/navigation.ts`.
  */
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { cookies } from "next/headers";
+import Link from "next/link";
+
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { PageTransition } from "@/components/layout/page-transition";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { Badge } from "@/components/ui/badge";
-import { siteConfig } from "@/config/site";
+import { SIDEBAR_COOKIE } from "@/config/navigation";
+import { dashboardPathFor } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type Role } from "@/types/roles";
 import type { User } from "@/types/user";
 
@@ -34,40 +44,69 @@ interface AppShellProps {
  * (menú móvil, cambio de tema, menú de usuario, enlace activo) la delega a
  * sus componentes hijos de cliente.
  */
-export function AppShell({ role, user, children }: AppShellProps) {
+export async function AppShell({ role, user, children }: AppShellProps) {
   const roleLabel = ROLE_LABELS[role];
+  // Preferencia de sidebar colapsado (la escribe DesktopSidebar en una cookie)
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "1";
 
   return (
     <div className="flex min-h-svh">
-      {/* Sidebar fijo: solo visible en pantallas grandes (≥ 1024px); se oculta al imprimir */}
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-sidebar lg:flex print:hidden">
-        <div className="flex h-16 items-center border-b px-5">
-          <BrandLogo showSubtitle />
-        </div>
-        <div className="flex-1 overflow-y-auto px-3 py-5">
-          <SidebarNav role={role} />
-        </div>
-        {/* Pie del sidebar con el nombre de la institución */}
-        <p className="border-t px-5 py-3 text-xs text-muted-foreground">{siteConfig.institution}</p>
-      </aside>
+      {/* Enlace oculto que aparece al recibir foco con Tab: permite a usuarios
+          de teclado y lectores de pantalla saltarse el menú lateral. */}
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Saltar al contenido
+      </a>
+      {/* Sidebar fijo de escritorio (≥ 1024px), colapsable a solo íconos */}
+      <DesktopSidebar role={role} initialCollapsed={collapsed} />
 
       {/* Columna principal */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6 print:hidden">
           {/* Botón de menú hamburguesa (solo móvil) */}
           <MobileNav role={role} />
-          {/* Insignia que indica en qué portal (rol) se encuentra el usuario */}
-          <Badge variant="secondary">Portal {roleLabel}</Badge>
+          {/* Con varios roles (p. ej. profesor + admin) el portal se cambia aquí, a la vista;
+              con un solo rol basta una insignia que indica en qué portal está */}
+          {user.roles.length > 1 ? (
+            <nav aria-label="Cambiar de portal" className="flex rounded-lg bg-muted p-0.5 text-xs font-medium">
+              {user.roles.map((r) => (
+                <Link
+                  key={r}
+                  href={dashboardPathFor(r)}
+                  aria-current={r === role ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 transition-colors",
+                    r === role ? "bg-background text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {ROLE_LABELS[r]}
+                </Link>
+              ))}
+            </nav>
+          ) : (
+            <Badge variant="secondary">Portal {roleLabel}</Badge>
+          )}
           <div className="ml-auto flex items-center gap-1">
+            {/* Búsqueda rápida (Ctrl+K / ⌘K) sobre todos los portales del usuario */}
+            <CommandPalette roles={user.roles} />
             <ThemeToggle />
             <UserMenu user={user} activeRole={role} />
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 print:p-0">
+        {/* pb-28 en móvil: espacio para que la barra inferior no tape el final de la página */}
+        <main id="contenido" tabIndex={-1} className="flex-1 outline-none px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-6 print:p-0">
           {/* Ancho máximo para que el contenido no se estire en monitores anchos */}
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="mx-auto w-full max-w-6xl">
+            {/* Entrada suave del contenido en cada navegación */}
+            <PageTransition>{children}</PageTransition>
+          </div>
         </main>
+
+        {/* Barra inferior con los destinos principales (solo < lg) */}
+        <BottomNav role={role} />
       </div>
     </div>
   );

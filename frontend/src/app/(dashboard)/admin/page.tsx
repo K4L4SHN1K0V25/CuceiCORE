@@ -14,12 +14,12 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, History, Inbox, SearchCheck, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, History, ShieldCheck } from "lucide-react";
 
+import { WelcomeHero } from "@/components/brand/welcome-hero";
 import { CaseRow } from "@/components/admin/case-row";
 import { RequestDeadline } from "@/components/admin/request-deadline";
 import { RiskAlertList } from "@/components/admin/risk-alert-list";
-import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { RequestStatusBadge } from "@/components/shared/status-badges";
@@ -61,23 +61,22 @@ export default async function AdminDashboardPage() {
 
   return (
     <>
-      <PageHeader
+      {/* Bienvenida de marca (banda azul marino con el león) */}
+      <WelcomeHero
         title={`Hola, ${shortName}`}
         description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
 
       {/* --- Indicadores --- */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Inbox} label="Por atender" value={String(pendingCount)} hint="Solicitudes que nadie ha tomado" />
-        <StatCard icon={SearchCheck} label="En revisión" value={String(reviewCount)} hint="Esperan aprobación o rechazo" />
+      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label="Por atender" value={String(pendingCount)} hint="Solicitudes que nadie ha tomado" />
+        <StatCard label="En revisión" value={String(reviewCount)} hint="Esperan aprobación o rechazo" />
         <StatCard
-          icon={Clock}
           label="Fuera de plazo"
           value={String(overdueCount)}
           hint="Rebasaron los días hábiles del trámite"
         />
         <StatCard
-          icon={ShieldAlert}
           label="Casos activos"
           value={String(activeCases.length)}
           hint={`${urgentCount} ${urgentCount === 1 ? "urgente" : "urgentes"} · ${unassignedCount} sin asignar`}

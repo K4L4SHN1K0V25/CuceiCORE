@@ -209,8 +209,9 @@ export function ClassForm({ students, courses = [], group }: ClassFormProps) {
           <CardDescription>Entre 07:00 y 21:00. No puede chocar con tus otros grupos.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {/* Las columnas de hora miden 9rem para que quepa "07:00 a. m." más el ícono del reloj */}
           {sessions.map((s) => (
-            <div key={s.key} className="grid grid-cols-2 items-end gap-2 rounded-lg border p-3 sm:grid-cols-[9rem_7rem_7rem_1fr_auto]">
+            <div key={s.key} className="grid grid-cols-2 items-end gap-2 rounded-lg border p-3 sm:grid-cols-[9rem_9rem_9rem_1fr_auto]">
               <div className="flex flex-col gap-1">
                 <Label className="text-xs" htmlFor={`day-${s.key}`}>
                   Día

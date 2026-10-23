@@ -30,18 +30,15 @@ export function ClassCard({ view, now }: ClassCardProps) {
       href={`/alumno/clases/${group.id}`}
       className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <Card className="h-full gap-0 py-0 transition-shadow group-hover:shadow-md">
-        {/* Portada con el color de la clase */}
-        <div className={cn("flex h-28 flex-col justify-between p-4 text-white", colors.cover)}>
-          <div>
-            <p className="line-clamp-2 font-heading text-lg leading-tight font-semibold group-hover:underline">
-              {course.name}
-            </p>
-            <p className="text-xs text-white/85">
-              {course.key} · {group.section} · NRC {group.id}
-            </p>
-          </div>
-          <p className="truncate text-sm text-white/90">{group.professorName}</p>
+      {/* Franja superior + encabezado teñido con el color de la materia; al pasar el cursor la
+          tarjeta se eleva 2px y el borde toma el azul primario */}
+      <Card className={cn("h-full gap-0 border-t-4 py-0 transition group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-primary/10 group-hover:ring-primary/40", colors.border)}>
+        <div className={cn("flex flex-col gap-1 border-b p-4", colors.tint)}>
+          <p className="line-clamp-2 font-heading text-lg leading-tight font-semibold group-hover:underline">{course.name}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {course.key} · {group.section} · NRC {group.id}
+          </p>
+          <p className="truncate text-sm">{group.professorName}</p>
         </div>
 
         {/* Resumen del alumno en la clase */}

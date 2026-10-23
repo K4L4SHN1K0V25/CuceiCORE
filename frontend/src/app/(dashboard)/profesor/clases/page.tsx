@@ -45,7 +45,7 @@ export default async function TeacherClassesPage() {
           action={newClassButton}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {classes.map((view) => (
             <TeacherClassCard key={view.group.id} view={view} />
           ))}

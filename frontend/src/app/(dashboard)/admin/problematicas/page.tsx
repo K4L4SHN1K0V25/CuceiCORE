@@ -12,7 +12,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, CalendarX, Flame, Plus, Search, ShieldCheck, ShieldAlert, UserX } from "lucide-react";
+import { AlertTriangle, Plus, Search, ShieldCheck } from "lucide-react";
 
 import { CaseRow } from "@/components/admin/case-row";
 import { RiskAlertList } from "@/components/admin/risk-alert-list";
@@ -99,16 +99,14 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
       />
 
       {/* --- Indicadores --- */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={ShieldAlert} label="Casos activos" value={String(active.length)} hint="Abiertos y en seguimiento" />
+      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard label="Casos activos" value={String(active.length)} hint="Abiertos y en seguimiento" />
         <StatCard
-          icon={Flame}
           label="Urgentes o prioridad alta"
           value={String(active.filter((v) => v.case.priority === "urgente" || v.case.priority === "alta").length)}
         />
-        <StatCard icon={UserX} label="Sin asignar" value={String(active.filter((v) => !v.case.assigneeCode).length)} />
+        <StatCard label="Sin asignar" value={String(active.filter((v) => !v.case.assigneeCode).length)} />
         <StatCard
-          icon={CalendarX}
           label="Compromiso vencido"
           value={String(active.filter((v) => v.overdue).length)}
           hint="Pasó la fecha comprometida"
@@ -123,7 +121,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
               href={listHref({ area: chip.id, mine, q })}
               aria-current={category === chip.id ? "page" : undefined}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs transition-colors",
+                "rounded-sm border px-3 py-1 text-xs transition-colors",
                 category === chip.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >
@@ -135,7 +133,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
             href={listHref({ area: category, mine: !mine, q })}
             aria-pressed={mine}
             className={cn(
-              "rounded-full border border-dashed px-3 py-1 text-xs transition-colors",
+              "rounded-sm border border-dashed px-3 py-1 text-xs transition-colors",
               mine ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
             )}
           >

@@ -7,7 +7,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck, Percent, TrendingUp } from "lucide-react";
+
 
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -36,10 +36,9 @@ export default async function StudentGradesPage() {
       <PageHeader title="Calificaciones" description="Tu desempeño en las clases del semestre en curso." />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard icon={TrendingUp} label="Promedio del semestre" value={formatGrade(avg)} />
-        <StatCard icon={Percent} label="Curso evaluado (promedio)" value={`${evaluatedPct.toFixed(0)} %`} />
+        <StatCard label="Promedio del semestre" value={formatGrade(avg)} />
+        <StatCard label="Curso evaluado (promedio)" value={`${evaluatedPct.toFixed(0)} %`} />
         <StatCard
-          icon={ClipboardCheck}
           label="Clases en riesgo"
           value={String(classes.filter((c) => c.grades.currentAverage !== null && !isPassing(c.grades.currentAverage)).length)}
           hint="Promedio actual menor a 60"
