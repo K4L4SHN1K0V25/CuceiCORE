@@ -1,0 +1,8 @@
+# Exclusiones del build de backend/db/Dockerfile (tarea db-migrate).
+# Entorno virtual local y cachés de Python: no deben entrar a la imagen.
+.venv/
+**/__pycache__/
+**/*.pyc
+# Variables locales (pueden tener secretos); en Docker vienen de compose.
+.env
+.env.*

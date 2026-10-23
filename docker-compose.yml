@@ -7,6 +7,18 @@
 #                   levanta con el perfil "dev" (ver comandos abajo).
 #   e2e           → prueba de los flujos completos entre portales contra el
 #                   servicio `frontend`; solo con el perfil "test".
+#   db            → PostgreSQL 18 (base de datos del backend). Se levanta por defecto.
+#   db-migrate    → tarea de un solo uso: aplica las migraciones de Alembic y
+#                   carga el seed (idempotente). Corre cada vez que se levanta
+#                   la base y termina; los demás servicios esperan a que acabe.
+#   pgadmin       → pgAdmin 4 en http://localhost:5050 con el servidor `db`
+#                   ya registrado (backend/db/pgadmin-servers.json).
+#
+# Solo la base de datos, migrada y con datos de prueba (sin el frontend):
+#   docker compose up -d --build db pgadmin
+# Base desde cero (borra SOLO la base; conserva pgAdmin):
+#   docker compose rm -sf db && docker volume rm cuceicore_pg-data
+#   docker compose up -d --build db pgadmin
 #
 # Comandos:
 #   Producción       : docker compose up --build -d
@@ -101,7 +113,89 @@ services:
       frontend:
         condition: service_healthy   # Espera a que /api/health responda
 
+  db:
+    # Versión mayor fija: los archivos de datos de PostgreSQL no son compatibles
+    # entre versiones mayores; un salto (18 → 19) dejaría `pg-data` inutilizable
+    # y requiere pg_upgrade o dump/restore.
+    image: postgres:18
+    container_name: cuceicore-db
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-cuceicore}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-cuceicore-local}
+      # Base que se crea automáticamente al inicializar el volumen.
+      - POSTGRES_DB=${POSTGRES_DB:-cuceicore}
+      - TZ=America/Mexico_City
+      - PGTZ=America/Mexico_City
+    ports:
+      # Expuesto al host para conectarse desde herramientas locales (DBeaver,
+      # psql, el backend corriendo fuera de Docker...). Dentro de la red de
+      # compose se alcanza como `db:5432`.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18+ guarda sus datos bajo /var/lib/postgresql/<versión>, por
+      # eso se monta la carpeta padre y no /var/lib/postgresql/data.
+      - pg-data:/var/lib/postgresql
+      # Los .sql/.sh de esta carpeta se ejecutan en orden alfabético SOLO cuando
+      # el volumen está vacío (primer arranque o tras `down -v`).
+      # Solo crea extensiones; las tablas las crea `db-migrate` (Alembic).
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Lista para aceptar conexiones del usuario y base configurados.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  db-migrate:
+    # Imagen mínima de la base (backend/db/Dockerfile): Python + SQLAlchemy +
+    # Alembic + el código de app/db, app/models y migrations/.
+    build:
+      context: ./backend
+      dockerfile: db/Dockerfile
+    image: cuceicore-db-migrate:latest
+    container_name: cuceicore-db-migrate
+    environment:
+      # Dentro de la red de compose la base se alcanza como `db:5432`
+      # (desde el host sería localhost:${POSTGRES_PORT}).
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-cuceicore}:${POSTGRES_PASSWORD:-cuceicore-local}@db:5432/${POSTGRES_DB:-cuceicore}
+      # Fechas del seed (relativas a "hoy") en hora de Guadalajara, como el mock.
+      - TZ=America/Mexico_City
+    depends_on:
+      db:
+        condition: service_healthy
+    # Tarea de un solo uso: no se reinicia al terminar.
+    restart: "no"
+
+  pgadmin:
+    # Versión fija (pgAdmin 9.18) para que un `pull` no cambie la herramienta.
+    image: elestio/pgadmin:REL-9_18
+    container_name: cuceicore-pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@cuceicore.dev}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-cuceicore-local}
+      # Registra el servidor `db` al crear el usuario (solo la primera vez).
+      - PGADMIN_SERVER_JSON_FILE=/pgadmin4/servers.json
+      # Desactiva el aviso de "contraseña maestra" en el uso local.
+      - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+    ports:
+      # La imagen escucha en el puerto 80 del contenedor.
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - ./backend/db/pgadmin-servers.json:/pgadmin4/servers.json:ro
+      # Conserva usuarios, servidores guardados y preferencias de pgAdmin.
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+      # Al abrir pgAdmin la base ya está migrada y con datos de prueba.
+      db-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 # Volúmenes con nombre: Docker los conserva aunque se borren los contenedores.
 volumes:
   mock-data:
   mock-data-dev:
+  pg-data:
+  pgadmin-data:

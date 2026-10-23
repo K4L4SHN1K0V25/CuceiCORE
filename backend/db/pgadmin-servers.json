@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "CuceiCORE (Docker)",
+      "Group": "CuceiCORE",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "cuceicore",
+      "Username": "cuceicore",
+      "SSLMode": "prefer",
+      "Comment": "Servidor PostgreSQL del docker-compose (servicio `db`). JSON no admite comentarios: si cambias POSTGRES_USER/POSTGRES_DB en .env, actualiza Username/MaintenanceDB aquí. La contraseña se pide al conectar (por defecto: cuceicore-local)."
+    }
+  }
+}

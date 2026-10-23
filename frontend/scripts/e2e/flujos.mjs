@@ -248,7 +248,8 @@ const taskId = r.redirect?.match(/tareas\/([\w-]+)/)?.[1];
 check("Publica una actividad en línea con material", !!taskId, `${r.redirect} ${r.text}`);
 
 let taskPage = await get("ana", `/alumno/clases/${classId}/tareas/${taskId}`);
-const materialId = taskPage.html.match(/\/api\/archivos\/(file-\d+)/)?.[1];
+// Id del archivo: "file-7" con el mock o un UUID con la base real; [\w-]+ acepta ambos.
+const materialId = taskPage.html.match(/\/api\/archivos\/([\w-]+)/)?.[1];
 const material = await fetch(`${BASE}/api/archivos/${materialId}`, { headers: { Cookie: cookies.ana } });
 check("Ana descarga el material", material.status === 200 && (await material.text()) === "Rúbrica del proyecto");
 check("Diego no puede descargar el material (404)", (await fetch(`${BASE}/api/archivos/${materialId}`, { headers: { Cookie: cookies.diego } })).status === 404);
@@ -257,7 +258,7 @@ r = await action("ana", "submitTask", [{}, form({ classId, taskId, comment: "Adj
 check("Ana entrega su trabajo", ok(r), r.text);
 check("La entrega aparece en la bandeja de la profesora", (await get("vazquez", "/profesor")).text.includes("Proyecto integrador"));
 taskPage = await get("vazquez", `/profesor/clases/${classId}/tareas/${taskId}`);
-const deliveryId = [...taskPage.html.matchAll(/\/api\/archivos\/(file-\d+)/g)].map((m) => m[1]).find((id) => id !== materialId);
+const deliveryId = [...taskPage.html.matchAll(/\/api\/archivos\/([\w-]+)/g)].map((m) => m[1]).find((id) => id !== materialId);
 check("La profesora descarga la entrega", (await fetch(`${BASE}/api/archivos/${deliveryId}`, { headers: { Cookie: cookies.vazquez } })).status === 200);
 check("Otro alumno no puede descargar la entrega (404)", (await fetch(`${BASE}/api/archivos/${deliveryId}`, { headers: { Cookie: cookies.diego } })).status === 404);
 

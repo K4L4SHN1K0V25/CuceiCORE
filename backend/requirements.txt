@@ -1,0 +1,21 @@
+# Dependencias del backend de CuceiCORE.
+# Instalar con: python -m pip install -r requirements.txt
+
+# ORM y migraciones
+SQLAlchemy==2.1.6
+alembic==1.20.0
+
+# Driver de PostgreSQL (psycopg 3). El extra [binary] trae libpq incluida,
+# así no hace falta instalar PostgreSQL en la máquina ni en la imagen.
+psycopg[binary]==3.3.6
+
+# Lectura de backend/.env en desarrollo
+python-dotenv==1.2.4
+
+# Hash de contraseñas Argon2id en formato PHC ($argon2id$...). Lo usa el seed
+# de la base y la API para verificar el login.
+argon2-cffi==25.1.0
+
+# Base de zonas horarias IANA para zoneinfo (Windows y imágenes slim no la
+# traen); el seed calcula "hoy" en America/Mexico_City.
+tzdata==2026.5

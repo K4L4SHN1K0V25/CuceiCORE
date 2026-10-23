@@ -1,0 +1,9 @@
+Migraciones de la base de datos de CuceiCORE (Alembic).
+
+Comandos (desde backend/, con el entorno virtual activo):
+  alembic revision --autogenerate -m "descripcion"   # crea una migración comparando los modelos con la base
+  alembic upgrade head                                # aplica todas las migraciones pendientes
+  alembic downgrade -1                                # revierte la última
+  alembic upgrade head --sql                          # solo imprime el SQL, sin conectarse
+
+La conexión sale de DATABASE_URL (backend/.env). El diseño está en docs/PropuestaBASEDATOS.md.

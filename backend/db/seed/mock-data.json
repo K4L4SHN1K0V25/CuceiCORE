@@ -1,0 +1,7386 @@
+{
+  "referenceNow": "2026-10-01T06:00:00.000Z",
+  "timezone": "America/Mexico_City",
+  "currentCalendar": "2026B",
+  "totalRequiredCredits": 351,
+  "users": [
+    {
+      "code": "219345678",
+      "password": "Alumno2024",
+      "name": "Ana Sofía Ramírez Torres",
+      "email": "cuceicore.ana.ramirez@gmail.com",
+      "roles": [
+        "alumno"
+      ],
+      "department": "Ingeniería en Computación"
+    },
+    {
+      "code": "220456789",
+      "password": "Alumno2024",
+      "name": "Diego Hernández Castillo",
+      "email": "cuceicore.diego.hernandez@gmail.com",
+      "roles": [
+        "alumno"
+      ],
+      "department": "Ingeniería en Computación"
+    },
+    {
+      "code": "208765432",
+      "password": "Profesor2024",
+      "name": "Dra. María Elena Vázquez Ruiz",
+      "email": "cuceicore.maria.vazquez@gmail.com",
+      "roles": [
+        "profesor"
+      ],
+      "department": "Departamento de Ciencias Computacionales"
+    },
+    {
+      "code": "205123456",
+      "password": "Mixto2024",
+      "name": "Mtro. Jorge Luis Navarro Pérez",
+      "email": "cuceicore.jorge.navarro@gmail.com",
+      "roles": [
+        "profesor",
+        "admin"
+      ],
+      "department": "Coordinación de Ingeniería en Computación"
+    },
+    {
+      "code": "201987654",
+      "password": "Admin2024",
+      "name": "Lic. Laura Patricia Gómez Silva",
+      "email": "cuceicore.laura.gomez@gmail.com",
+      "roles": [
+        "admin"
+      ],
+      "department": "Control Escolar"
+    }
+  ],
+  "studentProfiles": [
+    {
+      "code": "219345678",
+      "career": "Ingeniería en Computación",
+      "careerKey": "INCO",
+      "admissionCalendar": "2024A",
+      "currentSemester": 6,
+      "status": "Activo",
+      "tutor": "Mtro. Jorge Luis Navarro Pérez"
+    },
+    {
+      "code": "220456789",
+      "career": "Ingeniería en Computación",
+      "careerKey": "INCO",
+      "admissionCalendar": "2025B",
+      "currentSemester": 3,
+      "status": "Activo",
+      "tutor": "Dra. María Elena Vázquez Ruiz"
+    }
+  ],
+  "kardex": {
+    "219345678": [
+      {
+        "courseKey": "MT100",
+        "calendar": "2024A",
+        "grade": 88,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT101",
+        "calendar": "2024A",
+        "grade": 92,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC100",
+        "calendar": "2024A",
+        "grade": 97,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC101",
+        "calendar": "2024A",
+        "grade": 100,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "FI100",
+        "calendar": "2024A",
+        "grade": 81,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "HU100",
+        "calendar": "2024A",
+        "grade": 95,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT200",
+        "calendar": "2024B",
+        "grade": 76,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT201",
+        "calendar": "2024B",
+        "grade": 85,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC200",
+        "calendar": "2024B",
+        "grade": 94,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC201",
+        "calendar": "2024B",
+        "grade": 98,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "FI200",
+        "calendar": "2024B",
+        "grade": 72,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "ET200",
+        "calendar": "2024B",
+        "grade": 89,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT300",
+        "calendar": "2025A",
+        "grade": 48,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT300",
+        "calendar": "2025A",
+        "grade": 70,
+        "type": "extraordinario"
+      },
+      {
+        "courseKey": "MT301",
+        "calendar": "2025A",
+        "grade": 83,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC300",
+        "calendar": "2025A",
+        "grade": 91,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC301",
+        "calendar": "2025A",
+        "grade": 96,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC302",
+        "calendar": "2025A",
+        "grade": 95,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "ET300",
+        "calendar": "2025A",
+        "grade": 86,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT400",
+        "calendar": "2025B",
+        "grade": 79,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC400",
+        "calendar": "2025B",
+        "grade": 93,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC401",
+        "calendar": "2025B",
+        "grade": 97,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC402",
+        "calendar": "2025B",
+        "grade": 84,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC403",
+        "calendar": "2025B",
+        "grade": 88,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC404",
+        "calendar": "2025B",
+        "grade": 92,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC500",
+        "calendar": "2026A",
+        "grade": 87,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC501",
+        "calendar": "2026A",
+        "grade": 94,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC502",
+        "calendar": "2026A",
+        "grade": 90,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC503",
+        "calendar": "2026A",
+        "grade": 82,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC505",
+        "calendar": "2026A",
+        "grade": 91,
+        "type": "ordinario"
+      }
+    ],
+    "220456789": [
+      {
+        "courseKey": "MT100",
+        "calendar": "2025B",
+        "grade": 74,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT101",
+        "calendar": "2025B",
+        "grade": 80,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC100",
+        "calendar": "2025B",
+        "grade": 86,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC101",
+        "calendar": "2025B",
+        "grade": 90,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "FI100",
+        "calendar": "2025B",
+        "grade": 68,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "HU100",
+        "calendar": "2025B",
+        "grade": 88,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT200",
+        "calendar": "2026A",
+        "grade": 71,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "MT201",
+        "calendar": "2026A",
+        "grade": 77,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC200",
+        "calendar": "2026A",
+        "grade": 84,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "CC201",
+        "calendar": "2026A",
+        "grade": 89,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "FI200",
+        "calendar": "2026A",
+        "grade": 41,
+        "type": "ordinario"
+      },
+      {
+        "courseKey": "ET200",
+        "calendar": "2026A",
+        "grade": 79,
+        "type": "ordinario"
+      }
+    ]
+  },
+  "classmates": [
+    {
+      "code": "219110234",
+      "name": "Carlos Eduardo Mejía Ríos"
+    },
+    {
+      "code": "219220871",
+      "name": "Fernanda Guadalupe Ochoa Lara"
+    },
+    {
+      "code": "219301456",
+      "name": "Luis Ángel Barragán Soto"
+    },
+    {
+      "code": "219412093",
+      "name": "Valeria Montserrat Íñiguez Paz"
+    },
+    {
+      "code": "219503318",
+      "name": "José Manuel Cortés Aguilar"
+    },
+    {
+      "code": "219614527",
+      "name": "Daniela Alejandra Pulido Vega"
+    },
+    {
+      "code": "219725640",
+      "name": "Emiliano Rafael Zúñiga León"
+    },
+    {
+      "code": "220110987",
+      "name": "Sofía Renata Villaseñor Cruz"
+    },
+    {
+      "code": "220221765",
+      "name": "Miguel Ángel Tapia Rosales"
+    },
+    {
+      "code": "220332541",
+      "name": "Ximena Paola Delgado Núñez"
+    },
+    {
+      "code": "220443329",
+      "name": "Iván Alejandro Robles Macías"
+    },
+    {
+      "code": "220554107",
+      "name": "Regina Itzel Cárdenas Solís"
+    },
+    {
+      "code": "220665983",
+      "name": "Andrés Sebastián Lomelí Haro"
+    },
+    {
+      "code": "220776452",
+      "name": "Camila Fernanda Estrada Gil"
+    }
+  ],
+  "curriculum": [
+    {
+      "key": "MT100",
+      "name": "Precálculo",
+      "credits": 8,
+      "semester": 1,
+      "area": "basica-comun",
+      "prerequisites": []
+    },
+    {
+      "key": "MT101",
+      "name": "Matemáticas Discretas",
+      "credits": 8,
+      "semester": 1,
+      "area": "basica-comun",
+      "prerequisites": []
+    },
+    {
+      "key": "CC100",
+      "name": "Introducción a la Programación",
+      "credits": 8,
+      "semester": 1,
+      "area": "basica-particular",
+      "prerequisites": []
+    },
+    {
+      "key": "CC101",
+      "name": "Seminario de Solución de Problemas de Programación",
+      "credits": 5,
+      "semester": 1,
+      "area": "basica-particular",
+      "prerequisites": []
+    },
+    {
+      "key": "FI100",
+      "name": "Física I",
+      "credits": 8,
+      "semester": 1,
+      "area": "basica-comun",
+      "prerequisites": []
+    },
+    {
+      "key": "HU100",
+      "name": "Comunicación Oral y Escrita",
+      "credits": 4,
+      "semester": 1,
+      "area": "basica-comun",
+      "prerequisites": []
+    },
+    {
+      "key": "MT200",
+      "name": "Cálculo Diferencial e Integral",
+      "credits": 8,
+      "semester": 2,
+      "area": "basica-comun",
+      "prerequisites": [
+        "MT100"
+      ]
+    },
+    {
+      "key": "MT201",
+      "name": "Álgebra Lineal",
+      "credits": 8,
+      "semester": 2,
+      "area": "basica-comun",
+      "prerequisites": [
+        "MT100"
+      ]
+    },
+    {
+      "key": "CC200",
+      "name": "Estructuras de Datos I",
+      "credits": 8,
+      "semester": 2,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC100"
+      ]
+    },
+    {
+      "key": "CC201",
+      "name": "Seminario de Solución de Problemas de Estructuras de Datos I",
+      "credits": 5,
+      "semester": 2,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC101"
+      ]
+    },
+    {
+      "key": "FI200",
+      "name": "Electricidad y Magnetismo",
+      "credits": 8,
+      "semester": 2,
+      "area": "basica-comun",
+      "prerequisites": [
+        "FI100"
+      ]
+    },
+    {
+      "key": "ET200",
+      "name": "Sistemas Digitales",
+      "credits": 8,
+      "semester": 2,
+      "area": "basica-particular",
+      "prerequisites": [
+        "MT101"
+      ]
+    },
+    {
+      "key": "MT300",
+      "name": "Ecuaciones Diferenciales",
+      "credits": 8,
+      "semester": 3,
+      "area": "basica-comun",
+      "prerequisites": [
+        "MT200"
+      ]
+    },
+    {
+      "key": "MT301",
+      "name": "Probabilidad y Estadística",
+      "credits": 8,
+      "semester": 3,
+      "area": "basica-comun",
+      "prerequisites": [
+        "MT200"
+      ]
+    },
+    {
+      "key": "CC300",
+      "name": "Estructuras de Datos II",
+      "credits": 8,
+      "semester": 3,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC200"
+      ]
+    },
+    {
+      "key": "CC301",
+      "name": "Seminario de Solución de Problemas de Estructuras de Datos II",
+      "credits": 5,
+      "semester": 3,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC201"
+      ]
+    },
+    {
+      "key": "CC302",
+      "name": "Programación Orientada a Objetos",
+      "credits": 8,
+      "semester": 3,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC200"
+      ]
+    },
+    {
+      "key": "ET300",
+      "name": "Arquitectura de Computadoras",
+      "credits": 8,
+      "semester": 3,
+      "area": "basica-particular",
+      "prerequisites": [
+        "ET200"
+      ]
+    },
+    {
+      "key": "MT400",
+      "name": "Métodos Numéricos",
+      "credits": 8,
+      "semester": 4,
+      "area": "basica-comun",
+      "prerequisites": [
+        "MT300"
+      ]
+    },
+    {
+      "key": "CC400",
+      "name": "Bases de Datos",
+      "credits": 8,
+      "semester": 4,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC300"
+      ]
+    },
+    {
+      "key": "CC401",
+      "name": "Seminario de Solución de Problemas de Bases de Datos",
+      "credits": 5,
+      "semester": 4,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC301"
+      ]
+    },
+    {
+      "key": "CC402",
+      "name": "Teoría de la Computación",
+      "credits": 8,
+      "semester": 4,
+      "area": "basica-particular",
+      "prerequisites": [
+        "MT101"
+      ]
+    },
+    {
+      "key": "CC403",
+      "name": "Sistemas Operativos",
+      "credits": 8,
+      "semester": 4,
+      "area": "basica-particular",
+      "prerequisites": [
+        "ET300",
+        "CC300"
+      ]
+    },
+    {
+      "key": "CC404",
+      "name": "Seminario de Solución de Problemas de Sistemas Operativos",
+      "credits": 5,
+      "semester": 4,
+      "area": "basica-particular",
+      "prerequisites": [
+        "CC301"
+      ]
+    },
+    {
+      "key": "CC500",
+      "name": "Redes de Computadoras",
+      "credits": 8,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC403"
+      ]
+    },
+    {
+      "key": "CC501",
+      "name": "Seminario de Solución de Problemas de Redes",
+      "credits": 5,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC404"
+      ]
+    },
+    {
+      "key": "CC502",
+      "name": "Ingeniería de Software I",
+      "credits": 8,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC302"
+      ]
+    },
+    {
+      "key": "CC503",
+      "name": "Traductores de Lenguajes I",
+      "credits": 8,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC402"
+      ]
+    },
+    {
+      "key": "CC504",
+      "name": "Tecnologías Web",
+      "credits": 8,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC302"
+      ]
+    },
+    {
+      "key": "CC505",
+      "name": "Algoritmia",
+      "credits": 8,
+      "semester": 5,
+      "area": "especializante",
+      "prerequisites": [
+        "CC300"
+      ]
+    },
+    {
+      "key": "CC600",
+      "name": "Ingeniería de Software II",
+      "credits": 8,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "CC502"
+      ]
+    },
+    {
+      "key": "CC601",
+      "name": "Traductores de Lenguajes II",
+      "credits": 8,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "CC503"
+      ]
+    },
+    {
+      "key": "CC602",
+      "name": "Sistemas Distribuidos",
+      "credits": 8,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "CC500"
+      ]
+    },
+    {
+      "key": "CC603",
+      "name": "Inteligencia Artificial",
+      "credits": 8,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "MT301",
+        "CC505"
+      ]
+    },
+    {
+      "key": "CC604",
+      "name": "Seminario de Solución de Problemas de Inteligencia Artificial",
+      "credits": 5,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "CC505"
+      ]
+    },
+    {
+      "key": "CC605",
+      "name": "Seguridad de la Información",
+      "credits": 8,
+      "semester": 6,
+      "area": "especializante",
+      "prerequisites": [
+        "CC500"
+      ]
+    },
+    {
+      "key": "CC700",
+      "name": "Computación en la Nube",
+      "credits": 8,
+      "semester": 7,
+      "area": "especializante",
+      "prerequisites": [
+        "CC602"
+      ]
+    },
+    {
+      "key": "CC701",
+      "name": "Aprendizaje Automático",
+      "credits": 8,
+      "semester": 7,
+      "area": "especializante",
+      "prerequisites": [
+        "CC603"
+      ]
+    },
+    {
+      "key": "CC702",
+      "name": "Proyecto Modular",
+      "credits": 10,
+      "semester": 7,
+      "area": "especializante",
+      "prerequisites": [
+        "CC600"
+      ]
+    },
+    {
+      "key": "CC703",
+      "name": "Optativa I",
+      "credits": 8,
+      "semester": 7,
+      "area": "optativa",
+      "prerequisites": []
+    },
+    {
+      "key": "CC704",
+      "name": "Administración de Proyectos de TI",
+      "credits": 6,
+      "semester": 7,
+      "area": "especializante",
+      "prerequisites": [
+        "CC502"
+      ]
+    },
+    {
+      "key": "HU700",
+      "name": "Ética Profesional",
+      "credits": 4,
+      "semester": 7,
+      "area": "basica-comun",
+      "prerequisites": []
+    },
+    {
+      "key": "CC800",
+      "name": "Optativa II",
+      "credits": 8,
+      "semester": 8,
+      "area": "optativa",
+      "prerequisites": []
+    },
+    {
+      "key": "CC801",
+      "name": "Minería de Datos",
+      "credits": 8,
+      "semester": 8,
+      "area": "especializante",
+      "prerequisites": [
+        "CC701"
+      ]
+    },
+    {
+      "key": "CC802",
+      "name": "Sistemas Embebidos",
+      "credits": 8,
+      "semester": 8,
+      "area": "especializante",
+      "prerequisites": [
+        "ET300"
+      ]
+    },
+    {
+      "key": "CC803",
+      "name": "Prácticas Profesionales",
+      "credits": 10,
+      "semester": 8,
+      "area": "especializante",
+      "prerequisites": [
+        "CC702"
+      ]
+    },
+    {
+      "key": "CC804",
+      "name": "Emprendimiento Tecnológico",
+      "credits": 6,
+      "semester": 8,
+      "area": "especializante",
+      "prerequisites": []
+    },
+    {
+      "key": "CC805",
+      "name": "Seminario de Titulación",
+      "credits": 4,
+      "semester": 8,
+      "area": "especializante",
+      "prerequisites": [
+        "CC702"
+      ]
+    }
+  ],
+  "classGroups": [
+    {
+      "id": "204511",
+      "courseKey": "CC600",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorCode": "208765432",
+      "professorName": "Dra. María Elena Vázquez Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 12"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 12"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "blue",
+        "description": "Procesos de desarrollo, pruebas de software y gestión de la calidad. Trabajaremos en equipos sobre un proyecto semestral."
+      }
+    },
+    {
+      "id": "204523",
+      "courseKey": "CC601",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorCode": "205123456",
+      "professorName": "Mtro. Jorge Luis Navarro Pérez",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "violet",
+        "description": "Análisis semántico, generación de código intermedio y optimización. Construiremos un compilador completo por fases."
+      }
+    },
+    {
+      "id": "204537",
+      "courseKey": "CC602",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorCode": null,
+      "professorName": "Dr. Ricardo Salcedo Ibarra",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Laboratorio 3"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Laboratorio 3"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "cyan",
+        "description": "Comunicación entre procesos, consenso, replicación y tolerancia a fallas."
+      }
+    },
+    {
+      "id": "204542",
+      "courseKey": "CC603",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorCode": "208765432",
+      "professorName": "Dra. María Elena Vázquez Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 15"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 15"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "emerald",
+        "description": "Búsqueda, representación del conocimiento, razonamiento probabilístico e introducción al aprendizaje automático."
+      }
+    },
+    {
+      "id": "204548",
+      "courseKey": "CC604",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorCode": "205123456",
+      "professorName": "Mtro. Jorge Luis Navarro Pérez",
+      "sessions": [
+        {
+          "day": 5,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Laboratorio 1"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "amber",
+        "description": "Seminario práctico: implementaremos los algoritmos vistos en Inteligencia Artificial."
+      }
+    },
+    {
+      "id": "204555",
+      "courseKey": "CC605",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorCode": null,
+      "professorName": "Mtra. Gabriela Ortiz Mendoza",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        }
+      ],
+      "studentCodes": [
+        "219345678",
+        "219110234",
+        "219220871",
+        "219301456",
+        "219412093",
+        "219503318",
+        "219614527",
+        "219725640"
+      ],
+      "lms": {
+        "color": "rose",
+        "description": "Criptografía, control de acceso, análisis de vulnerabilidades y hacking ético."
+      }
+    },
+    {
+      "id": "203410",
+      "courseKey": "MT300",
+      "section": "D05",
+      "calendar": "2026B",
+      "professorCode": null,
+      "professorName": "Dr. Alejandro Ruvalcaba Flores",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo S · Aula 21"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo S · Aula 21"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "amber",
+        "description": "Ecuaciones diferenciales ordinarias, transformada de Laplace y sistemas de ecuaciones."
+      }
+    },
+    {
+      "id": "203422",
+      "courseKey": "MT301",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorCode": null,
+      "professorName": "Mtra. Sandra Lizbeth Chávez Ramos",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo S · Aula 14"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo S · Aula 14"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "cyan",
+        "description": "Probabilidad, variables aleatorias, distribuciones e inferencia estadística."
+      }
+    },
+    {
+      "id": "203435",
+      "courseKey": "CC300",
+      "section": "D04",
+      "calendar": "2026B",
+      "professorCode": "208765432",
+      "professorName": "Dra. María Elena Vázquez Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Laboratorio 2"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Laboratorio 2"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "blue",
+        "description": "Árboles, grafos, tablas hash y análisis de complejidad."
+      }
+    },
+    {
+      "id": "203441",
+      "courseKey": "CC301",
+      "section": "D04",
+      "calendar": "2026B",
+      "professorCode": "205123456",
+      "professorName": "Mtro. Jorge Luis Navarro Pérez",
+      "sessions": [
+        {
+          "day": 5,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Laboratorio 1"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "violet",
+        "description": "Seminario práctico de Estructuras de Datos II."
+      }
+    },
+    {
+      "id": "203456",
+      "courseKey": "CC302",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorCode": "205123456",
+      "professorName": "Mtro. Jorge Luis Navarro Pérez",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Laboratorio 4"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Laboratorio 4"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "emerald",
+        "description": "Clases, herencia, polimorfismo, patrones de diseño y pruebas unitarias."
+      }
+    },
+    {
+      "id": "203468",
+      "courseKey": "ET300",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorCode": null,
+      "professorName": "Ing. Héctor Manuel Padilla Soto",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo O · Laboratorio de Electrónica"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo O · Laboratorio de Electrónica"
+        }
+      ],
+      "studentCodes": [
+        "220456789",
+        "220110987",
+        "220221765",
+        "220332541",
+        "220443329",
+        "220554107",
+        "220665983",
+        "220776452"
+      ],
+      "lms": {
+        "color": "rose",
+        "description": "Organización del procesador, memoria, entrada/salida y lenguaje ensamblador."
+      }
+    }
+  ],
+  "offering": [
+    {
+      "id": "205003",
+      "courseKey": "MT100",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205004",
+      "courseKey": "MT100",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205005",
+      "courseKey": "MT101",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205006",
+      "courseKey": "MT101",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205007",
+      "courseKey": "CC100",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 20"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 20"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205008",
+      "courseKey": "CC100",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 20"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 20"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205009",
+      "courseKey": "CC101",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 1"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 1"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205010",
+      "courseKey": "CC101",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 1"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 1"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205011",
+      "courseKey": "FI100",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205012",
+      "courseKey": "FI100",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205013",
+      "courseKey": "HU100",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 3"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 3"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205014",
+      "courseKey": "HU100",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 3"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 3"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205015",
+      "courseKey": "MT200",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205016",
+      "courseKey": "MT200",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205017",
+      "courseKey": "MT201",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205018",
+      "courseKey": "MT201",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205019",
+      "courseKey": "CC200",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 1"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 1"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205020",
+      "courseKey": "CC200",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 1"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 1"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205021",
+      "courseKey": "CC201",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 2"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 2"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205022",
+      "courseKey": "CC201",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 2"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 2"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205023",
+      "courseKey": "FI200",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205024",
+      "courseKey": "FI200",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205025",
+      "courseKey": "ET200",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 20"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 20"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205026",
+      "courseKey": "ET200",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 20"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 20"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205027",
+      "courseKey": "MT300",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205028",
+      "courseKey": "MT300",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205029",
+      "courseKey": "MT301",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205030",
+      "courseKey": "MT301",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205031",
+      "courseKey": "CC300",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 2"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 2"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205032",
+      "courseKey": "CC300",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 2"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 2"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205033",
+      "courseKey": "CC301",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 3"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 3"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205034",
+      "courseKey": "CC301",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205035",
+      "courseKey": "CC302",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205036",
+      "courseKey": "CC302",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205037",
+      "courseKey": "ET300",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 1"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 1"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205038",
+      "courseKey": "ET300",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 1"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 1"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205039",
+      "courseKey": "MT400",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205040",
+      "courseKey": "MT400",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205041",
+      "courseKey": "CC400",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 3"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 3"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205042",
+      "courseKey": "CC400",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 3"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205043",
+      "courseKey": "CC401",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205044",
+      "courseKey": "CC401",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205045",
+      "courseKey": "CC402",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205046",
+      "courseKey": "CC402",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205047",
+      "courseKey": "CC403",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205048",
+      "courseKey": "CC403",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205049",
+      "courseKey": "CC404",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205050",
+      "courseKey": "CC404",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205051",
+      "courseKey": "CC500",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 4"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205052",
+      "courseKey": "CC500",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 4"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205053",
+      "courseKey": "CC501",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205054",
+      "courseKey": "CC501",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205055",
+      "courseKey": "CC502",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205056",
+      "courseKey": "CC502",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205057",
+      "courseKey": "CC503",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205058",
+      "courseKey": "CC503",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205059",
+      "courseKey": "CC504",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205060",
+      "courseKey": "CC504",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205061",
+      "courseKey": "CC505",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205062",
+      "courseKey": "CC505",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205063",
+      "courseKey": "CC600",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 5"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205064",
+      "courseKey": "CC600",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 5"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205065",
+      "courseKey": "CC601",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205066",
+      "courseKey": "CC601",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205067",
+      "courseKey": "CC602",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205068",
+      "courseKey": "CC602",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205069",
+      "courseKey": "CC603",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205070",
+      "courseKey": "CC603",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205071",
+      "courseKey": "CC604",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205072",
+      "courseKey": "CC604",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205073",
+      "courseKey": "CC605",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205074",
+      "courseKey": "CC605",
+      "section": "D03",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205075",
+      "courseKey": "CC700",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 6"
+        }
+      ],
+      "seats": 9
+    },
+    {
+      "id": "205076",
+      "courseKey": "CC700",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 6"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205077",
+      "courseKey": "CC701",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205078",
+      "courseKey": "CC701",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205079",
+      "courseKey": "CC702",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205080",
+      "courseKey": "CC702",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205081",
+      "courseKey": "CC703",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205082",
+      "courseKey": "CC703",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205083",
+      "courseKey": "CC704",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205084",
+      "courseKey": "CC704",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205085",
+      "courseKey": "HU700",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 8
+    },
+    {
+      "id": "205086",
+      "courseKey": "HU700",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205087",
+      "courseKey": "CC800",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        },
+        {
+          "day": 3,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo X · Aula 7"
+        }
+      ],
+      "seats": 10
+    },
+    {
+      "id": "205088",
+      "courseKey": "CC800",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        },
+        {
+          "day": 4,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo V2 · Aula 7"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205089",
+      "courseKey": "CC801",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        },
+        {
+          "day": 3,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo X · Aula 8"
+        }
+      ],
+      "seats": 11
+    },
+    {
+      "id": "205090",
+      "courseKey": "CC801",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        },
+        {
+          "day": 4,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo V2 · Aula 8"
+        }
+      ],
+      "seats": 4
+    },
+    {
+      "id": "205091",
+      "courseKey": "CC802",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        },
+        {
+          "day": 3,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo X · Aula 9"
+        }
+      ],
+      "seats": 0
+    },
+    {
+      "id": "205092",
+      "courseKey": "CC802",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo V2 · Aula 9"
+        }
+      ],
+      "seats": 5
+    },
+    {
+      "id": "205093",
+      "courseKey": "CC803",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Mtra. Patricia Elizondo Ruiz",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        },
+        {
+          "day": 3,
+          "start": "09:00",
+          "end": "10:55",
+          "room": "Módulo X · Aula 10"
+        }
+      ],
+      "seats": 1
+    },
+    {
+      "id": "205094",
+      "courseKey": "CC803",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        },
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "16:55",
+          "room": "Módulo V2 · Aula 10"
+        }
+      ],
+      "seats": 6
+    },
+    {
+      "id": "205095",
+      "courseKey": "CC804",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Ing. Fernando Castañeda Lugo",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 11"
+        },
+        {
+          "day": 3,
+          "start": "11:00",
+          "end": "12:55",
+          "room": "Módulo X · Aula 11"
+        }
+      ],
+      "seats": 2
+    },
+    {
+      "id": "205096",
+      "courseKey": "CC804",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 11"
+        },
+        {
+          "day": 4,
+          "start": "17:00",
+          "end": "18:55",
+          "room": "Módulo V2 · Aula 11"
+        }
+      ],
+      "seats": 7
+    },
+    {
+      "id": "205097",
+      "courseKey": "CC805",
+      "section": "D01",
+      "calendar": "2026B",
+      "professorName": "Dra. Beatriz Anaya Montes",
+      "sessions": [
+        {
+          "day": 1,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 12"
+        },
+        {
+          "day": 3,
+          "start": "13:00",
+          "end": "14:55",
+          "room": "Módulo X · Aula 12"
+        }
+      ],
+      "seats": 3
+    },
+    {
+      "id": "205098",
+      "courseKey": "CC805",
+      "section": "D02",
+      "calendar": "2026B",
+      "professorName": "Dr. Arturo Villalobos Nava",
+      "sessions": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 12"
+        },
+        {
+          "day": 4,
+          "start": "07:00",
+          "end": "08:55",
+          "room": "Módulo V2 · Aula 12"
+        }
+      ],
+      "seats": 8
+    }
+  ],
+  "tasks": [
+    {
+      "id": "204511-t1",
+      "classId": "204511",
+      "title": "Propuesta de proyecto semestral",
+      "description": "Entreguen la propuesta de su proyecto en equipo usando la plantilla adjunta.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 10,
+      "dueAt": "2026-09-04T05:59:00.000Z",
+      "createdAt": "2026-08-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-propuesta-proyecto",
+          "name": "Plantilla_Propuesta_de_Proyecto.md",
+          "size": 316,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204511-t2",
+      "classId": "204511",
+      "title": "Plan de pruebas",
+      "description": "Elaboren el plan de pruebas (unitarias, integración y aceptación) de su proyecto.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-20T05:59:00.000Z",
+      "createdAt": "2026-09-05T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204511-t3",
+      "classId": "204511",
+      "title": "Examen parcial 1",
+      "description": "Examen escrito sobre modelos de proceso y pruebas de software. Traer calculadora.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-09-26T05:59:00.000Z",
+      "createdAt": "2026-09-11T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204511-t4",
+      "classId": "204511",
+      "title": "Revisión de código en pares",
+      "description": "Revisen el código de otro equipo y entreguen el reporte de hallazgos.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 10,
+      "dueAt": "2026-10-06T05:59:00.000Z",
+      "createdAt": "2026-09-21T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204511-t5",
+      "classId": "204511",
+      "title": "Examen parcial 2",
+      "description": "Examen escrito sobre calidad de software y métricas.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-11-09T05:59:00.000Z",
+      "createdAt": "2026-10-25T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204511-t6",
+      "classId": "204511",
+      "title": "Entrega final del proyecto",
+      "description": "Código fuente, manual técnico y presentación del proyecto.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 30,
+      "dueAt": "2026-12-11T05:59:00.000Z",
+      "createdAt": "2026-11-26T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204523-t1",
+      "classId": "204523",
+      "title": "Fase 1: Analizador semántico",
+      "description": "Implementen la tabla de símbolos y la verificación de tipos de su compilador.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 15,
+      "dueAt": "2026-09-11T05:59:00.000Z",
+      "createdAt": "2026-08-27T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204523-t2",
+      "classId": "204523",
+      "title": "Ejercicios de código intermedio",
+      "description": "Resuelvan los ejercicios de código de tres direcciones del documento de la clase.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-30T05:59:00.000Z",
+      "createdAt": "2026-09-15T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204523-t3",
+      "classId": "204523",
+      "title": "Participación en clase",
+      "description": "Resolución de ejercicios en el pizarrón durante el mes.",
+      "mode": "presencial",
+      "category": "Participación",
+      "weight": 10,
+      "dueAt": "2026-10-01T05:59:00.000Z",
+      "createdAt": "2026-09-16T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204523-t4",
+      "classId": "204523",
+      "title": "Fase 2: Generación de código",
+      "description": "Generen código intermedio a partir del árbol sintáctico.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 20,
+      "dueAt": "2026-10-18T05:59:00.000Z",
+      "createdAt": "2026-10-03T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204523-t5",
+      "classId": "204523",
+      "title": "Examen departamental",
+      "description": "Examen departamental de la academia de Traductores.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-11-16T05:59:00.000Z",
+      "createdAt": "2026-11-01T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204523-t6",
+      "classId": "204523",
+      "title": "Fase 3: Optimización y entrega final",
+      "description": "Compilador completo con optimizaciones de mirilla.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 25,
+      "dueAt": "2026-12-13T05:59:00.000Z",
+      "createdAt": "2026-11-28T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204537-t1",
+      "classId": "204537",
+      "title": "Práctica: sockets TCP",
+      "description": "Implementen un chat cliente-servidor con sockets TCP.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-07T05:59:00.000Z",
+      "createdAt": "2026-08-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204537-t2",
+      "classId": "204537",
+      "title": "Práctica: RPC",
+      "description": "Implementen un servicio de calculadora remota usando gRPC.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-23T05:59:00.000Z",
+      "createdAt": "2026-09-08T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204537-t3",
+      "classId": "204537",
+      "title": "Examen parcial",
+      "description": "Temas: modelos de sistemas distribuidos, comunicación y sincronización.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-10-12T05:59:00.000Z",
+      "createdAt": "2026-09-27T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204537-t4",
+      "classId": "204537",
+      "title": "Práctica: algoritmo de consenso",
+      "description": "Simulen el algoritmo Raft con tres nodos.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-11-01T05:59:00.000Z",
+      "createdAt": "2026-10-17T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204537-t5",
+      "classId": "204537",
+      "title": "Proyecto final",
+      "description": "Sistema distribuido con replicación y tolerancia a fallas.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 30,
+      "dueAt": "2026-12-09T05:59:00.000Z",
+      "createdAt": "2026-11-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204542-t1",
+      "classId": "204542",
+      "title": "Tarea 1: búsqueda no informada",
+      "description": "Resuelvan el problema del 8-puzzle con BFS y DFS y comparen resultados.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-06T05:59:00.000Z",
+      "createdAt": "2026-08-24T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204542-t2",
+      "classId": "204542",
+      "title": "Tarea 2: búsqueda heurística",
+      "description": "Implementen A* con dos heurísticas admisibles distintas.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-19T05:59:00.000Z",
+      "createdAt": "2026-09-04T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204542-t3",
+      "classId": "204542",
+      "title": "Examen parcial 1",
+      "description": "Búsqueda y representación del conocimiento.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-09-28T05:59:00.000Z",
+      "createdAt": "2026-09-13T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204542-t4",
+      "classId": "204542",
+      "title": "Tarea 3: redes bayesianas",
+      "description": "Modelen un problema de diagnóstico con una red bayesiana.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-10-05T05:59:00.000Z",
+      "createdAt": "2026-09-20T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204542-t5",
+      "classId": "204542",
+      "title": "Examen parcial 2",
+      "description": "Razonamiento probabilístico y aprendizaje.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-11-11T05:59:00.000Z",
+      "createdAt": "2026-10-27T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204542-t6",
+      "classId": "204542",
+      "title": "Proyecto: agente inteligente",
+      "description": "Diseñen un agente que juegue Conecta 4 usando minimax con poda alfa-beta.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 30,
+      "dueAt": "2026-12-07T05:59:00.000Z",
+      "createdAt": "2026-11-22T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-propuesta-proyecto",
+          "name": "Plantilla_Propuesta_de_Proyecto.md",
+          "size": 316,
+          "mimeType": "text/markdown"
+        },
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204548-t1",
+      "classId": "204548",
+      "title": "Práctica 1: A* en cuadrícula",
+      "description": "Visualicen A* en una cuadrícula con obstáculos.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 20,
+      "dueAt": "2026-09-15T05:59:00.000Z",
+      "createdAt": "2026-08-31T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204548-t2",
+      "classId": "204548",
+      "title": "Práctica 2: algoritmo genético",
+      "description": "Resuelvan el problema de la mochila con un algoritmo genético.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 20,
+      "dueAt": "2026-10-03T05:59:00.000Z",
+      "createdAt": "2026-09-18T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204548-t3",
+      "classId": "204548",
+      "title": "Práctica 3: perceptrón",
+      "description": "Implementen un perceptrón desde cero para compuertas lógicas.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 20,
+      "dueAt": "2026-10-26T05:59:00.000Z",
+      "createdAt": "2026-10-11T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204548-t4",
+      "classId": "204548",
+      "title": "Exposición final",
+      "description": "Presentación de un algoritmo de IA aplicado a un problema real.",
+      "mode": "presencial",
+      "category": "Proyecto",
+      "weight": 40,
+      "dueAt": "2026-12-01T05:59:00.000Z",
+      "createdAt": "2026-11-16T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204555-t1",
+      "classId": "204555",
+      "title": "Ensayo: principios de seguridad",
+      "description": "Ensayo de dos cuartillas sobre la tríada CIA con ejemplos reales.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-08T05:59:00.000Z",
+      "createdAt": "2026-08-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-portada",
+          "name": "Portada_CUCEI.md",
+          "size": 376,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204555-t2",
+      "classId": "204555",
+      "title": "Práctica: cifrado clásico",
+      "description": "Implementen los cifrados César y Vigenère y su criptoanálisis.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-22T05:59:00.000Z",
+      "createdAt": "2026-09-07T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204555-t3",
+      "classId": "204555",
+      "title": "Examen parcial",
+      "description": "Criptografía simétrica y asimétrica.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-09-29T05:59:00.000Z",
+      "createdAt": "2026-09-14T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "204555-t4",
+      "classId": "204555",
+      "title": "Práctica: análisis de vulnerabilidades",
+      "description": "Analicen una aplicación web vulnerable con OWASP ZAP.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 20,
+      "dueAt": "2026-10-22T05:59:00.000Z",
+      "createdAt": "2026-10-07T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "204555-t5",
+      "classId": "204555",
+      "title": "Proyecto final: auditoría",
+      "description": "Auditoría de seguridad de un sistema ficticio.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 30,
+      "dueAt": "2026-12-05T05:59:00.000Z",
+      "createdAt": "2026-11-20T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203410-t1",
+      "classId": "203410",
+      "title": "Serie 1: EDO de primer orden",
+      "description": "Resolver los ejercicios 1 a 20 del capítulo 2 del libro de texto.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 15,
+      "dueAt": "2026-09-12T05:59:00.000Z",
+      "createdAt": "2026-08-28T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203410-t2",
+      "classId": "203410",
+      "title": "Examen parcial 1",
+      "description": "EDO de primer orden y aplicaciones.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-09-27T05:59:00.000Z",
+      "createdAt": "2026-09-12T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203410-t3",
+      "classId": "203410",
+      "title": "Serie 2: EDO de orden superior",
+      "description": "Ejercicios del capítulo 4.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 15,
+      "dueAt": "2026-10-10T05:59:00.000Z",
+      "createdAt": "2026-09-25T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203410-t4",
+      "classId": "203410",
+      "title": "Examen parcial 2",
+      "description": "Transformada de Laplace.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-11-06T05:59:00.000Z",
+      "createdAt": "2026-10-22T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203410-t5",
+      "classId": "203410",
+      "title": "Serie 3: sistemas de ecuaciones",
+      "description": "Ejercicios del capítulo 8.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 20,
+      "dueAt": "2026-12-01T05:59:00.000Z",
+      "createdAt": "2026-11-16T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203422-t1",
+      "classId": "203422",
+      "title": "Tarea 1: probabilidad básica",
+      "description": "Problemas de conteo y probabilidad condicional.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 15,
+      "dueAt": "2026-09-14T05:59:00.000Z",
+      "createdAt": "2026-08-30T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203422-t2",
+      "classId": "203422",
+      "title": "Examen parcial 1",
+      "description": "Probabilidad y variables aleatorias discretas.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-09-29T05:59:00.000Z",
+      "createdAt": "2026-09-14T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203422-t3",
+      "classId": "203422",
+      "title": "Tarea 2: distribuciones",
+      "description": "Problemas de distribuciones binomial, Poisson y normal.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 15,
+      "dueAt": "2026-10-14T05:59:00.000Z",
+      "createdAt": "2026-09-29T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203422-t4",
+      "classId": "203422",
+      "title": "Proyecto: análisis de datos",
+      "description": "Análisis estadístico de un conjunto de datos público.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 20,
+      "dueAt": "2026-11-21T05:59:00.000Z",
+      "createdAt": "2026-11-06T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-portada",
+          "name": "Portada_CUCEI.md",
+          "size": 376,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203422-t5",
+      "classId": "203422",
+      "title": "Examen final",
+      "description": "Todos los temas del curso.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-12-15T05:59:00.000Z",
+      "createdAt": "2026-11-30T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203435-t1",
+      "classId": "203435",
+      "title": "Práctica 1: árbol AVL",
+      "description": "Implementen un árbol AVL con inserción, eliminación y recorridos.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-10T05:59:00.000Z",
+      "createdAt": "2026-08-26T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203435-t2",
+      "classId": "203435",
+      "title": "Práctica 2: tabla hash",
+      "description": "Tabla hash con encadenamiento y direccionamiento abierto.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-24T05:59:00.000Z",
+      "createdAt": "2026-09-09T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203435-t3",
+      "classId": "203435",
+      "title": "Examen parcial 1",
+      "description": "Árboles balanceados y tablas hash.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 20,
+      "dueAt": "2026-09-30T05:59:00.000Z",
+      "createdAt": "2026-09-15T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203435-t4",
+      "classId": "203435",
+      "title": "Práctica 3: grafos",
+      "description": "Implementen BFS, DFS y Dijkstra sobre un grafo leído de archivo.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-10-07T05:59:00.000Z",
+      "createdAt": "2026-09-22T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203435-t5",
+      "classId": "203435",
+      "title": "Proyecto final",
+      "description": "Aplicación que use al menos tres estructuras de datos vistas en clase.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 35,
+      "dueAt": "2026-12-06T05:59:00.000Z",
+      "createdAt": "2026-11-21T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-propuesta-proyecto",
+          "name": "Plantilla_Propuesta_de_Proyecto.md",
+          "size": 316,
+          "mimeType": "text/markdown"
+        },
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203441-t1",
+      "classId": "203441",
+      "title": "Actividad 1: árboles",
+      "description": "Problemas de programación competitiva sobre árboles.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 25,
+      "dueAt": "2026-09-17T05:59:00.000Z",
+      "createdAt": "2026-09-02T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203441-t2",
+      "classId": "203441",
+      "title": "Actividad 2: hashing",
+      "description": "Problemas de programación competitiva sobre hashing.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 25,
+      "dueAt": "2026-10-04T05:59:00.000Z",
+      "createdAt": "2026-09-19T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203441-t3",
+      "classId": "203441",
+      "title": "Actividad 3: grafos",
+      "description": "Problemas de programación competitiva sobre grafos.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 25,
+      "dueAt": "2026-10-28T05:59:00.000Z",
+      "createdAt": "2026-10-13T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203441-t4",
+      "classId": "203441",
+      "title": "Concurso interno",
+      "description": "Concurso de programación por equipos en el laboratorio.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-11-26T05:59:00.000Z",
+      "createdAt": "2026-11-11T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203456-t1",
+      "classId": "203456",
+      "title": "Tarea 1: clases y objetos",
+      "description": "Modelen un sistema de biblioteca con clases en C++.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-09T05:59:00.000Z",
+      "createdAt": "2026-08-25T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203456-t2",
+      "classId": "203456",
+      "title": "Tarea 2: herencia y polimorfismo",
+      "description": "Jerarquía de figuras geométricas con métodos virtuales.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 10,
+      "dueAt": "2026-09-25T05:59:00.000Z",
+      "createdAt": "2026-09-10T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203456-t3",
+      "classId": "203456",
+      "title": "Examen parcial",
+      "description": "Conceptos de POO y diagramas UML.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-10-08T05:59:00.000Z",
+      "createdAt": "2026-09-23T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203456-t4",
+      "classId": "203456",
+      "title": "Tarea 3: patrones de diseño",
+      "description": "Apliquen los patrones Strategy y Observer.",
+      "mode": "online",
+      "category": "Tarea",
+      "weight": 15,
+      "dueAt": "2026-10-24T05:59:00.000Z",
+      "createdAt": "2026-10-09T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203456-t5",
+      "classId": "203456",
+      "title": "Proyecto final",
+      "description": "Videojuego sencillo aplicando POO.",
+      "mode": "online",
+      "category": "Proyecto",
+      "weight": 40,
+      "dueAt": "2026-12-10T05:59:00.000Z",
+      "createdAt": "2026-11-25T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-propuesta-proyecto",
+          "name": "Plantilla_Propuesta_de_Proyecto.md",
+          "size": 316,
+          "mimeType": "text/markdown"
+        },
+        {
+          "id": "tpl-rubrica",
+          "name": "Rubrica_de_Evaluacion.md",
+          "size": 417,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203468-t1",
+      "classId": "203468",
+      "title": "Práctica 1: ALU en simulador",
+      "description": "Diseñen una ALU de 4 bits en Logisim.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-09-13T05:59:00.000Z",
+      "createdAt": "2026-08-29T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203468-t2",
+      "classId": "203468",
+      "title": "Examen parcial 1",
+      "description": "Representación de datos y diseño de la ALU.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 25,
+      "dueAt": "2026-09-28T05:59:00.000Z",
+      "createdAt": "2026-09-13T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203468-t3",
+      "classId": "203468",
+      "title": "Práctica 2: ensamblador",
+      "description": "Programas en ensamblador x86 para operaciones aritméticas.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-10-11T05:59:00.000Z",
+      "createdAt": "2026-09-26T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "tpl-reporte-practica",
+          "name": "Plantilla_Reporte_de_Practica.md",
+          "size": 650,
+          "mimeType": "text/markdown"
+        }
+      ]
+    },
+    {
+      "id": "203468-t4",
+      "classId": "203468",
+      "title": "Práctica 3: memoria caché",
+      "description": "Simulación de políticas de reemplazo de caché.",
+      "mode": "online",
+      "category": "Práctica",
+      "weight": 15,
+      "dueAt": "2026-11-04T05:59:00.000Z",
+      "createdAt": "2026-10-20T15:00:00.000Z",
+      "attachments": []
+    },
+    {
+      "id": "203468-t5",
+      "classId": "203468",
+      "title": "Examen final",
+      "description": "Todos los temas del curso.",
+      "mode": "presencial",
+      "category": "Examen",
+      "weight": 30,
+      "dueAt": "2026-12-12T05:59:00.000Z",
+      "createdAt": "2026-11-27T15:00:00.000Z",
+      "attachments": []
+    }
+  ],
+  "submissions": [
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204511-t1:219345678",
+          "name": "Propuesta_de_proyecto_semestral_219345678.pdf",
+          "size": 188879,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-02T12:59:00.000Z",
+      "grade": 88,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204511-t1:219110234",
+          "name": "Propuesta_de_proyecto_semestral_219110234.pdf",
+          "size": 908399,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-02T12:59:00.000Z",
+      "grade": 76,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204511-t1:219220871",
+          "name": "Propuesta_de_proyecto_semestral_219220871.pdf",
+          "size": 733760,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-04T03:59:00.000Z",
+      "grade": 73,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204511-t1:219301456",
+          "name": "Propuesta_de_proyecto_semestral_219301456.pdf",
+          "size": 365357,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-02T14:59:00.000Z",
+      "grade": 94,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204511-t1:219412093",
+          "name": "Propuesta_de_proyecto_semestral_219412093.pdf",
+          "size": 382245,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-03T22:59:00.000Z",
+      "grade": 98,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204511-t1:219503318",
+          "name": "Propuesta_de_proyecto_semestral_219503318.pdf",
+          "size": 904762,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-04T01:59:00.000Z",
+      "grade": 75,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204511-t1:219614527",
+          "name": "Propuesta_de_proyecto_semestral_219614527.pdf",
+          "size": 641577,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-03T10:59:00.000Z",
+      "grade": 86,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204511-t1:219725640",
+          "name": "Propuesta_de_proyecto_semestral_219725640.pdf",
+          "size": 917486,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-03T21:59:00.000Z",
+      "grade": 91,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204511-t2:219345678",
+          "name": "Plan_de_pruebas_219345678.pdf",
+          "size": 738446,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T21:59:00.000Z",
+      "grade": 79,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204511-t2:219110234",
+          "name": "Plan_de_pruebas_219110234.pdf",
+          "size": 1052986,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T01:59:00.000Z",
+      "grade": 87,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204511-t2:219220871",
+          "name": "Plan_de_pruebas_219220871.pdf",
+          "size": 971533,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T14:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204511-t2:219412093",
+          "name": "Plan_de_pruebas_219412093.pdf",
+          "size": 555140,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T07:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204511-t2:219503318",
+          "name": "Plan_de_pruebas_219503318.pdf",
+          "size": 252871,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-18T20:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204511-t2:219614527",
+          "name": "Plan_de_pruebas_219614527.pdf",
+          "size": 804532,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T15:59:00.000Z",
+      "grade": 69,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t2",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204511-t2:219725640",
+          "name": "Plan_de_pruebas_219725640.pdf",
+          "size": 321651,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T16:59:00.000Z",
+      "grade": 92,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219345678",
+      "files": [],
+      "grade": 86,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219110234",
+      "files": [],
+      "grade": 74,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219220871",
+      "files": [],
+      "grade": 75,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219301456",
+      "files": [],
+      "grade": 72,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219412093",
+      "files": [],
+      "grade": 100,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219503318",
+      "files": [],
+      "grade": 77,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219614527",
+      "files": [],
+      "grade": 80,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204511-t3",
+      "studentCode": "219725640",
+      "files": [],
+      "grade": 69,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204523-t1:219345678",
+          "name": "Fase_1_Analizador_semántico_219345678.pdf",
+          "size": 597296,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T11:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204523-t1:219110234",
+          "name": "Fase_1_Analizador_semántico_219110234.pdf",
+          "size": 434416,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T11:59:00.000Z",
+      "grade": 69,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204523-t1:219220871",
+          "name": "Fase_1_Analizador_semántico_219220871.pdf",
+          "size": 296287,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T20:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204523-t1:219301456",
+          "name": "Fase_1_Analizador_semántico_219301456.pdf",
+          "size": 550394,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-09T17:59:00.000Z",
+      "grade": 91,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204523-t1:219503318",
+          "name": "Fase_1_Analizador_semántico_219503318.pdf",
+          "size": 732285,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T22:59:00.000Z",
+      "grade": 74,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204523-t1:219614527",
+          "name": "Fase_1_Analizador_semántico_219614527.pdf",
+          "size": 206566,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T21:59:00.000Z",
+      "grade": 99,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204523-t1:219725640",
+          "name": "Fase_1_Analizador_semántico_219725640.pdf",
+          "size": 194437,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-09T14:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204523-t2:219345678",
+          "name": "Ejercicios_de_código_intermedio_219345678.pdf",
+          "size": 768453,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-29T14:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204523-t2:219110234",
+          "name": "Ejercicios_de_código_intermedio_219110234.pdf",
+          "size": 230649,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-29T18:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204523-t2:219220871",
+          "name": "Ejercicios_de_código_intermedio_219220871.pdf",
+          "size": 1006382,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-29T05:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204523-t2:219412093",
+          "name": "Ejercicios_de_código_intermedio_219412093.pdf",
+          "size": 493111,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-30T10:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204523-t2:219503318",
+          "name": "Ejercicios_de_código_intermedio_219503318.pdf",
+          "size": 679436,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-28T15:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204523-t2:219614527",
+          "name": "Ejercicios_de_código_intermedio_219614527.pdf",
+          "size": 305247,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-29T20:59:00.000Z"
+    },
+    {
+      "taskId": "204523-t2",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204523-t2:219725640",
+          "name": "Ejercicios_de_código_intermedio_219725640.pdf",
+          "size": 1064052,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-29T15:59:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204537-t1:219345678",
+          "name": "Práctica_sockets_TCP_219345678.pdf",
+          "size": 472787,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T00:59:00.000Z",
+      "grade": 100,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204537-t1:219110234",
+          "name": "Práctica_sockets_TCP_219110234.pdf",
+          "size": 484027,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T00:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204537-t1:219301456",
+          "name": "Práctica_sockets_TCP_219301456.pdf",
+          "size": 335417,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T10:59:00.000Z",
+      "grade": 70,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204537-t1:219412093",
+          "name": "Práctica_sockets_TCP_219412093.pdf",
+          "size": 203617,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T10:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204537-t1:219503318",
+          "name": "Práctica_sockets_TCP_219503318.pdf",
+          "size": 339174,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T13:59:00.000Z",
+      "grade": 83,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204537-t1:219725640",
+          "name": "Práctica_sockets_TCP_219725640.pdf",
+          "size": 698770,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T17:59:00.000Z",
+      "grade": 75,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204537-t2:219345678",
+          "name": "Práctica_RPC_219345678.pdf",
+          "size": 216850,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T10:59:00.000Z",
+      "grade": 77,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204537-t2:219110234",
+          "name": "Práctica_RPC_219110234.pdf",
+          "size": 184326,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-22T21:59:00.000Z",
+      "grade": 71,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204537-t2:219220871",
+          "name": "Práctica_RPC_219220871.pdf",
+          "size": 260441,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T02:59:00.000Z",
+      "grade": 82,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204537-t2:219301456",
+          "name": "Práctica_RPC_219301456.pdf",
+          "size": 638112,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T10:59:00.000Z",
+      "grade": 67,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204537-t2:219412093",
+          "name": "Práctica_RPC_219412093.pdf",
+          "size": 360592,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T19:59:00.000Z",
+      "grade": 81,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204537-t2:219503318",
+          "name": "Práctica_RPC_219503318.pdf",
+          "size": 834915,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T16:59:00.000Z",
+      "grade": 68,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204537-t2:219614527",
+          "name": "Práctica_RPC_219614527.pdf",
+          "size": 502072,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T19:59:00.000Z",
+      "grade": 81,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204537-t2",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204537-t2:219725640",
+          "name": "Práctica_RPC_219725640.pdf",
+          "size": 680279,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T12:59:00.000Z",
+      "grade": 88,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204542-t1:219345678",
+          "name": "Tarea_1_búsqueda_no_informada_219345678.pdf",
+          "size": 483603,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T00:59:00.000Z",
+      "grade": 80,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204542-t1:219110234",
+          "name": "Tarea_1_búsqueda_no_informada_219110234.pdf",
+          "size": 662139,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-05T08:59:00.000Z",
+      "grade": 92,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204542-t1:219220871",
+          "name": "Tarea_1_búsqueda_no_informada_219220871.pdf",
+          "size": 470316,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-04T15:59:00.000Z",
+      "grade": 77,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204542-t1:219301456",
+          "name": "Tarea_1_búsqueda_no_informada_219301456.pdf",
+          "size": 346233,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-04T18:59:00.000Z",
+      "grade": 86,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204542-t1:219412093",
+          "name": "Tarea_1_búsqueda_no_informada_219412093.pdf",
+          "size": 381729,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-05T18:59:00.000Z",
+      "grade": 86,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204542-t1:219503318",
+          "name": "Tarea_1_búsqueda_no_informada_219503318.pdf",
+          "size": 349990,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-04T21:59:00.000Z",
+      "grade": 99,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204542-t1:219614527",
+          "name": "Tarea_1_búsqueda_no_informada_219614527.pdf",
+          "size": 467213,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T10:59:00.000Z",
+      "grade": 60,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204542-t1:219725640",
+          "name": "Tarea_1_búsqueda_no_informada_219725640.pdf",
+          "size": 709586,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-05T01:59:00.000Z",
+      "grade": 91,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204542-t2:219345678",
+          "name": "Tarea_2_búsqueda_heurística_219345678.pdf",
+          "size": 394962,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-19T01:59:00.000Z",
+      "grade": 71,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204542-t2:219110234",
+          "name": "Tarea_2_búsqueda_heurística_219110234.pdf",
+          "size": 362438,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-17T13:59:00.000Z",
+      "grade": 91,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204542-t2:219220871",
+          "name": "Tarea_2_búsqueda_heurística_219220871.pdf",
+          "size": 271257,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-18T10:59:00.000Z",
+      "grade": 98,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204542-t2:219301456",
+          "name": "Tarea_2_búsqueda_heurística_219301456.pdf",
+          "size": 648928,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-18T19:59:00.000Z",
+      "grade": 93,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204542-t2:219503318",
+          "name": "Tarea_2_búsqueda_heurística_219503318.pdf",
+          "size": 845731,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-18T16:59:00.000Z",
+      "grade": 84,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204542-t2:219614527",
+          "name": "Tarea_2_búsqueda_heurística_219614527.pdf",
+          "size": 512888,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-18T19:59:00.000Z",
+      "grade": 97,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t2",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204542-t2:219725640",
+          "name": "Tarea_2_búsqueda_heurística_219725640.pdf",
+          "size": 858391,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-17T20:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219345678",
+      "files": [],
+      "grade": 70,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219110234",
+      "files": [],
+      "grade": 78,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219220871",
+      "files": [],
+      "grade": 87,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219301456",
+      "files": [],
+      "grade": 100,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219412093",
+      "files": [],
+      "grade": 88,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219503318",
+      "files": [],
+      "grade": 73,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219614527",
+      "files": [],
+      "grade": 100,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204542-t3",
+      "studentCode": "219725640",
+      "files": [],
+      "grade": 65,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204548-t1:219345678",
+          "name": "Práctica_1_A_en_cuadrícula_219345678.pdf",
+          "size": 509085,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-14T22:59:00.000Z",
+      "grade": 74,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204548-t1:219110234",
+          "name": "Práctica_1_A_en_cuadrícula_219110234.pdf",
+          "size": 717441,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-15T02:59:00.000Z",
+      "grade": 98,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204548-t1:219220871",
+          "name": "Práctica_1_A_en_cuadrícula_219220871.pdf",
+          "size": 1028262,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-14T05:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204548-t1:219301456",
+          "name": "Práctica_1_A_en_cuadrícula_219301456.pdf",
+          "size": 715927,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-14T20:59:00.000Z",
+      "grade": 96,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204548-t1:219412093",
+          "name": "Práctica_1_A_en_cuadrícula_219412093.pdf",
+          "size": 594671,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-13T20:59:00.000Z",
+      "grade": 88,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204548-t1:219503318",
+          "name": "Práctica_1_A_en_cuadrícula_219503318.pdf",
+          "size": 882756,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-13T15:59:00.000Z",
+      "grade": 65,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204548-t1:219614527",
+          "name": "Práctica_1_A_en_cuadrícula_219614527.pdf",
+          "size": 271911,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-15T10:59:00.000Z",
+      "grade": 58,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204548-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204548-t1:219725640",
+          "name": "Práctica_1_A_en_cuadrícula_219725640.pdf",
+          "size": 629020,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-14T07:59:00.000Z",
+      "grade": 93,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204555-t1:219220871",
+          "name": "Ensayo_principios_de_seguridad_219220871.pdf",
+          "size": 290264,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T03:59:00.000Z",
+      "grade": 97,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204555-t1:219301456",
+          "name": "Ensayo_principios_de_seguridad_219301456.pdf",
+          "size": 818069,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T22:59:00.000Z",
+      "grade": 70,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204555-t1:219412093",
+          "name": "Ensayo_principios_de_seguridad_219412093.pdf",
+          "size": 200541,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T06:59:00.000Z",
+      "grade": 86,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204555-t1:219503318",
+          "name": "Ensayo_principios_de_seguridad_219503318.pdf",
+          "size": 866674,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-06T17:59:00.000Z",
+      "grade": 75,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204555-t1:219614527",
+          "name": "Ensayo_principios_de_seguridad_219614527.pdf",
+          "size": 679345,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T02:59:00.000Z",
+      "grade": 90,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t1",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204555-t1:219725640",
+          "name": "Ensayo_principios_de_seguridad_219725640.pdf",
+          "size": 744374,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T13:59:00.000Z",
+      "grade": 67,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219345678",
+      "files": [
+        {
+          "id": "sub-204555-t2:219345678",
+          "name": "Práctica_cifrado_clásico_219345678.pdf",
+          "size": 180678,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-20T13:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219110234",
+      "files": [
+        {
+          "id": "sub-204555-t2:219110234",
+          "name": "Práctica_cifrado_clásico_219110234.pdf",
+          "size": 966146,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T01:59:00.000Z",
+      "grade": 79,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219220871",
+      "files": [
+        {
+          "id": "sub-204555-t2:219220871",
+          "name": "Práctica_cifrado_clásico_219220871.pdf",
+          "size": 718117,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-20T14:59:00.000Z",
+      "grade": 90,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219301456",
+      "files": [
+        {
+          "id": "sub-204555-t2:219301456",
+          "name": "Práctica_cifrado_clásico_219301456.pdf",
+          "size": 1025388,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-20T23:59:00.000Z",
+      "grade": 65,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219412093",
+      "files": [
+        {
+          "id": "sub-204555-t2:219412093",
+          "name": "Práctica_cifrado_clásico_219412093.pdf",
+          "size": 324764,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T23:59:00.000Z",
+      "grade": 73,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219503318",
+      "files": [
+        {
+          "id": "sub-204555-t2:219503318",
+          "name": "Práctica_cifrado_clásico_219503318.pdf",
+          "size": 570591,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-20T20:59:00.000Z",
+      "grade": 92,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219614527",
+      "files": [
+        {
+          "id": "sub-204555-t2:219614527",
+          "name": "Práctica_cifrado_clásico_219614527.pdf",
+          "size": 194332,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-21T15:59:00.000Z",
+      "grade": 69,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "204555-t2",
+      "studentCode": "219725640",
+      "files": [
+        {
+          "id": "sub-204555-t2:219725640",
+          "name": "Práctica_cifrado_clásico_219725640.pdf",
+          "size": 535035,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-20T16:59:00.000Z",
+      "grade": 68,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203410-t1:220456789",
+          "name": "Serie_1_EDO_de_primer_orden_220456789.pdf",
+          "size": 1036330,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T17:59:00.000Z",
+      "grade": 99,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203410-t1:220110987",
+          "name": "Serie_1_EDO_de_primer_orden_220110987.pdf",
+          "size": 642325,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T22:59:00.000Z",
+      "grade": 78,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203410-t1:220221765",
+          "name": "Serie_1_EDO_de_primer_orden_220221765.pdf",
+          "size": 647516,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T15:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203410-t1:220332541",
+          "name": "Serie_1_EDO_de_primer_orden_220332541.pdf",
+          "size": 562573,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T14:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203410-t1:220443329",
+          "name": "Serie_1_EDO_de_primer_orden_220443329.pdf",
+          "size": 462786,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T01:59:00.000Z",
+      "grade": 71,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203410-t1:220554107",
+          "name": "Serie_1_EDO_de_primer_orden_220554107.pdf",
+          "size": 536713,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T10:59:00.000Z",
+      "grade": 80,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203410-t1:220665983",
+          "name": "Serie_1_EDO_de_primer_orden_220665983.pdf",
+          "size": 481986,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T01:59:00.000Z",
+      "grade": 83,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203410-t1:220776452",
+          "name": "Serie_1_EDO_de_primer_orden_220776452.pdf",
+          "size": 893478,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-10T13:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220456789",
+      "files": [],
+      "grade": 100,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220110987",
+      "files": [],
+      "grade": 89,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220221765",
+      "files": [],
+      "grade": 98,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220332541",
+      "files": [],
+      "grade": 65,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220443329",
+      "files": [],
+      "grade": 76,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220554107",
+      "files": [],
+      "grade": 85,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220665983",
+      "files": [],
+      "grade": 96,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203410-t2",
+      "studentCode": "220776452",
+      "files": [],
+      "grade": 80,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203422-t1:220456789",
+          "name": "Tarea_1_probabilidad_básica_220456789.pdf",
+          "size": 1050973,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-13T14:59:00.000Z",
+      "grade": 90,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203422-t1:220110987",
+          "name": "Tarea_1_probabilidad_básica_220110987.pdf",
+          "size": 842274,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T17:59:00.000Z",
+      "grade": 83,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203422-t1:220221765",
+          "name": "Tarea_1_probabilidad_básica_220221765.pdf",
+          "size": 434783,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-13T04:59:00.000Z",
+      "grade": 76,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203422-t1:220332541",
+          "name": "Tarea_1_probabilidad_básica_220332541.pdf",
+          "size": 1044994,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T17:59:00.000Z",
+      "grade": 87,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203422-t1:220443329",
+          "name": "Tarea_1_probabilidad_básica_220443329.pdf",
+          "size": 344077,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T14:59:00.000Z",
+      "grade": 90,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203422-t1:220554107",
+          "name": "Tarea_1_probabilidad_básica_220554107.pdf",
+          "size": 316598,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T13:59:00.000Z",
+      "grade": 79,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203422-t1:220665983",
+          "name": "Tarea_1_probabilidad_básica_220665983.pdf",
+          "size": 821321,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-14T02:59:00.000Z",
+      "grade": 82,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203422-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203422-t1:220776452",
+          "name": "Tarea_1_probabilidad_básica_220776452.pdf",
+          "size": 947949,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T22:59:00.000Z",
+      "grade": 98,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203435-t1:220456789",
+          "name": "Práctica_1_árbol_AVL_220456789.pdf",
+          "size": 417877,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T14:59:00.000Z",
+      "grade": 90,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203435-t1:220110987",
+          "name": "Práctica_1_árbol_AVL_220110987.pdf",
+          "size": 403194,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T17:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203435-t1:220221765",
+          "name": "Práctica_1_árbol_AVL_220221765.pdf",
+          "size": 510231,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T20:59:00.000Z",
+      "grade": 68,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203435-t1:220332541",
+          "name": "Práctica_1_árbol_AVL_220332541.pdf",
+          "size": 248538,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-09T09:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203435-t1:220443329",
+          "name": "Práctica_1_árbol_AVL_220443329.pdf",
+          "size": 942389,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T22:59:00.000Z",
+      "grade": 82,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203435-t1:220554107",
+          "name": "Práctica_1_árbol_AVL_220554107.pdf",
+          "size": 965038,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T13:59:00.000Z",
+      "grade": 87,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203435-t1:220776452",
+          "name": "Práctica_1_árbol_AVL_220776452.pdf",
+          "size": 249733,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-09T14:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203435-t2:220456789",
+          "name": "Práctica_2_tabla_hash_220456789.pdf",
+          "size": 825952,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-22T19:59:00.000Z",
+      "grade": 69,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203435-t2:220110987",
+          "name": "Práctica_2_tabla_hash_220110987.pdf",
+          "size": 948495,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T12:59:00.000Z",
+      "grade": 68,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203435-t2:220221765",
+          "name": "Práctica_2_tabla_hash_220221765.pdf",
+          "size": 902242,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-24T01:59:00.000Z",
+      "grade": 75,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203435-t2:220443329",
+          "name": "Práctica_2_tabla_hash_220443329.pdf",
+          "size": 890356,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-22T15:59:00.000Z",
+      "grade": 69,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203435-t2:220554107",
+          "name": "Práctica_2_tabla_hash_220554107.pdf",
+          "size": 1047547,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T00:59:00.000Z",
+      "grade": 84,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203435-t2",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203435-t2:220665983",
+          "name": "Práctica_2_tabla_hash_220665983.pdf",
+          "size": 490628,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-22T23:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203441-t1:220456789",
+          "name": "Actividad_1_árboles_220456789.pdf",
+          "size": 611504,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T03:59:00.000Z",
+      "grade": 73,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203441-t1:220110987",
+          "name": "Actividad_1_árboles_220110987.pdf",
+          "size": 734047,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T20:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203441-t1:220221765",
+          "name": "Actividad_1_árboles_220221765.pdf",
+          "size": 669522,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-17T01:59:00.000Z",
+      "grade": 95,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203441-t1:220332541",
+          "name": "Actividad_1_árboles_220332541.pdf",
+          "size": 209271,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-15T20:59:00.000Z",
+      "grade": 68,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203441-t1:220443329",
+          "name": "Actividad_1_árboles_220443329.pdf",
+          "size": 229572,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T15:59:00.000Z",
+      "grade": 65,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203441-t1:220554107",
+          "name": "Actividad_1_árboles_220554107.pdf",
+          "size": 1069739,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T08:59:00.000Z",
+      "grade": 100,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203441-t1:220665983",
+          "name": "Actividad_1_árboles_220665983.pdf",
+          "size": 364532,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T15:59:00.000Z",
+      "grade": 97,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203441-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203441-t1:220776452",
+          "name": "Actividad_1_árboles_220776452.pdf",
+          "size": 822452,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-16T15:59:00.000Z",
+      "grade": 97,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203456-t1:220456789",
+          "name": "Tarea_1_clases_y_objetos_220456789.pdf",
+          "size": 507468,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T23:59:00.000Z",
+      "grade": 77,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203456-t1:220110987",
+          "name": "Tarea_1_clases_y_objetos_220110987.pdf",
+          "size": 904867,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T00:59:00.000Z",
+      "grade": 72,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203456-t1:220221765",
+          "name": "Tarea_1_clases_y_objetos_220221765.pdf",
+          "size": 496358,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T13:59:00.000Z",
+      "grade": 91,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203456-t1:220332541",
+          "name": "Tarea_1_clases_y_objetos_220332541.pdf",
+          "size": 717219,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T08:59:00.000Z",
+      "grade": 92,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203456-t1:220443329",
+          "name": "Tarea_1_clases_y_objetos_220443329.pdf",
+          "size": 1056736,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T11:59:00.000Z",
+      "grade": 93,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203456-t1:220554107",
+          "name": "Tarea_1_clases_y_objetos_220554107.pdf",
+          "size": 487863,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T04:59:00.000Z",
+      "grade": 92,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203456-t1:220665983",
+          "name": "Tarea_1_clases_y_objetos_220665983.pdf",
+          "size": 675992,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-07T19:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203456-t1:220776452",
+          "name": "Tarea_1_clases_y_objetos_220776452.pdf",
+          "size": 861336,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-08T11:59:00.000Z",
+      "grade": 65,
+      "feedback": "Buen trabajo, cumple con todos los requisitos.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203456-t2:220456789",
+          "name": "Tarea_2_herencia_y_polimorfismo_220456789.pdf",
+          "size": 842001,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-25T10:59:00.000Z",
+      "grade": 88,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203456-t2:220110987",
+          "name": "Tarea_2_herencia_y_polimorfismo_220110987.pdf",
+          "size": 197822,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-24T05:59:00.000Z",
+      "grade": 67,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203456-t2:220332541",
+          "name": "Tarea_2_herencia_y_polimorfismo_220332541.pdf",
+          "size": 686678,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-23T13:59:00.000Z",
+      "grade": 79,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203456-t2:220443329",
+          "name": "Tarea_2_herencia_y_polimorfismo_220443329.pdf",
+          "size": 853489,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-24T18:59:00.000Z",
+      "grade": 66,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203456-t2:220554107",
+          "name": "Tarea_2_herencia_y_polimorfismo_220554107.pdf",
+          "size": 337978,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-24T09:59:00.000Z",
+      "grade": 75,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203456-t2:220665983",
+          "name": "Tarea_2_herencia_y_polimorfismo_220665983.pdf",
+          "size": 636885,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-24T22:59:00.000Z",
+      "grade": 74,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203456-t2",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203456-t2:220776452",
+          "name": "Tarea_2_herencia_y_polimorfismo_220776452.pdf",
+          "size": 222041,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-25T02:59:00.000Z",
+      "grade": 94,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220456789",
+      "files": [
+        {
+          "id": "sub-203468-t1:220456789",
+          "name": "Práctica_1_ALU_en_simulador_220456789.pdf",
+          "size": 251727,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T20:59:00.000Z",
+      "grade": 80,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220110987",
+      "files": [
+        {
+          "id": "sub-203468-t1:220110987",
+          "name": "Práctica_1_ALU_en_simulador_220110987.pdf",
+          "size": 1073624,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T03:59:00.000Z",
+      "grade": 97,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220221765",
+      "files": [
+        {
+          "id": "sub-203468-t1:220221765",
+          "name": "Práctica_1_ALU_en_simulador_220221765.pdf",
+          "size": 891625,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T02:59:00.000Z",
+      "grade": 78,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220332541",
+      "files": [
+        {
+          "id": "sub-203468-t1:220332541",
+          "name": "Práctica_1_ALU_en_simulador_220332541.pdf",
+          "size": 895736,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T11:59:00.000Z",
+      "grade": 85,
+      "feedback": "Correcto, pero faltó profundizar en las conclusiones.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220443329",
+      "files": [
+        {
+          "id": "sub-203468-t1:220443329",
+          "name": "Práctica_1_ALU_en_simulador_220443329.pdf",
+          "size": 704971,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T16:59:00.000Z",
+      "grade": 84,
+      "feedback": "Excelente desarrollo y documentación.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220554107",
+      "files": [
+        {
+          "id": "sub-203468-t1:220554107",
+          "name": "Práctica_1_ALU_en_simulador_220554107.pdf",
+          "size": 849292,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T15:59:00.000Z",
+      "grade": 81,
+      "feedback": "Buen análisis; cuida la ortografía.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220665983",
+      "files": [
+        {
+          "id": "sub-203468-t1:220665983",
+          "name": "Práctica_1_ALU_en_simulador_220665983.pdf",
+          "size": 458223,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-12T04:59:00.000Z",
+      "grade": 80,
+      "feedback": "Revisa el formato de las referencias.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t1",
+      "studentCode": "220776452",
+      "files": [
+        {
+          "id": "sub-203468-t1:220776452",
+          "name": "Práctica_1_ALU_en_simulador_220776452.pdf",
+          "size": 520799,
+          "mimeType": "application/pdf"
+        }
+      ],
+      "submittedAt": "2026-09-11T12:59:00.000Z",
+      "grade": 88,
+      "feedback": "Cumple, aunque el código necesita más comentarios.",
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220456789",
+      "files": [],
+      "grade": 83,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220110987",
+      "files": [],
+      "grade": 90,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220221765",
+      "files": [],
+      "grade": 73,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220332541",
+      "files": [],
+      "grade": 82,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220443329",
+      "files": [],
+      "grade": 71,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220554107",
+      "files": [],
+      "grade": 70,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220665983",
+      "files": [],
+      "grade": 91,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "taskId": "203468-t2",
+      "studentCode": "220776452",
+      "files": [],
+      "grade": 99,
+      "gradedAt": "2026-10-01T00:00:00.000Z"
+    }
+  ],
+  "announcements": [
+    {
+      "id": "204511-a1",
+      "classId": "204511",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "¡Bienvenidos al curso! Formen equipos de 3 personas antes de la segunda semana.",
+      "createdAt": "2026-08-27T16:15:00.000Z"
+    },
+    {
+      "id": "204511-a2",
+      "classId": "204511",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "El examen parcial 1 será en el aula habitual. Estudien los capítulos 1 a 4.",
+      "createdAt": "2026-09-24T16:15:00.000Z"
+    },
+    {
+      "id": "204523-a1",
+      "classId": "204523",
+      "authorName": "Mtro. Jorge Luis Navarro Pérez",
+      "body": "Bienvenidos. El proyecto del compilador es acumulativo: no se atrasen en ninguna fase.",
+      "createdAt": "2026-08-28T16:15:00.000Z"
+    },
+    {
+      "id": "204523-a2",
+      "classId": "204523",
+      "authorName": "Mtro. Jorge Luis Navarro Pérez",
+      "body": "Recuerden que los ejercicios de código intermedio vencen esta semana.",
+      "createdAt": "2026-09-28T16:15:00.000Z"
+    },
+    {
+      "id": "204537-a1",
+      "classId": "204537",
+      "authorName": "Dr. Ricardo Salcedo Ibarra",
+      "body": "Instalen Docker y Python 3.12 para las prácticas del curso.",
+      "createdAt": "2026-08-29T16:15:00.000Z"
+    },
+    {
+      "id": "204542-a1",
+      "classId": "204542",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "Bienvenidos. El material del curso está basado en Russell & Norvig, 4.ª edición.",
+      "createdAt": "2026-08-26T16:15:00.000Z"
+    },
+    {
+      "id": "204542-a2",
+      "classId": "204542",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "Las calificaciones del examen se publicarán la próxima semana.",
+      "createdAt": "2026-09-26T16:15:00.000Z"
+    },
+    {
+      "id": "204548-a1",
+      "classId": "204548",
+      "authorName": "Mtro. Jorge Luis Navarro Pérez",
+      "body": "Las prácticas se realizan en Python con Jupyter Notebook.",
+      "createdAt": "2026-09-01T16:15:00.000Z"
+    },
+    {
+      "id": "204555-a1",
+      "classId": "204555",
+      "authorName": "Mtra. Gabriela Ortiz Mendoza",
+      "body": "Bienvenidos. Traigan laptop a todas las sesiones de laboratorio.",
+      "createdAt": "2026-08-30T16:15:00.000Z"
+    },
+    {
+      "id": "203410-a1",
+      "classId": "203410",
+      "authorName": "Dr. Alejandro Ruvalcaba Flores",
+      "body": "El libro de texto es Zill, Ecuaciones diferenciales con aplicaciones de modelado.",
+      "createdAt": "2026-08-28T16:15:00.000Z"
+    },
+    {
+      "id": "203422-a1",
+      "classId": "203422",
+      "authorName": "Mtra. Sandra Lizbeth Chávez Ramos",
+      "body": "Asesorías los viernes de 12:00 a 13:00 en el cubículo 14 del Módulo S.",
+      "createdAt": "2026-08-29T16:15:00.000Z"
+    },
+    {
+      "id": "203435-a1",
+      "classId": "203435",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "¡Bienvenidos! Las prácticas se entregan en C++17.",
+      "createdAt": "2026-08-27T16:15:00.000Z"
+    },
+    {
+      "id": "203435-a2",
+      "classId": "203435",
+      "authorName": "Dra. María Elena Vázquez Ruiz",
+      "body": "El examen parcial incluye árboles AVL y tablas hash.",
+      "createdAt": "2026-09-27T16:15:00.000Z"
+    },
+    {
+      "id": "203441-a1",
+      "classId": "203441",
+      "authorName": "Mtro. Jorge Luis Navarro Pérez",
+      "body": "Regístrense en la plataforma de jueces en línea con su código de alumno.",
+      "createdAt": "2026-09-01T16:15:00.000Z"
+    },
+    {
+      "id": "203456-a1",
+      "classId": "203456",
+      "authorName": "Mtro. Jorge Luis Navarro Pérez",
+      "body": "Usaremos C++ y diagramas UML con PlantUML.",
+      "createdAt": "2026-08-28T16:15:00.000Z"
+    },
+    {
+      "id": "203468-a1",
+      "classId": "203468",
+      "authorName": "Ing. Héctor Manuel Padilla Soto",
+      "body": "Descarguen Logisim Evolution para las prácticas.",
+      "createdAt": "2026-08-29T16:15:00.000Z"
+    }
+  ],
+  "templates": [
+    {
+      "id": "tpl-reporte-practica",
+      "name": "Plantilla_Reporte_de_Practica.md",
+      "mimeType": "text/markdown",
+      "size": 650,
+      "sha256": "edbde22cca71cd3dda984c23e70e451a95c37a49b7d944d3a48300166da3b7f9"
+    },
+    {
+      "id": "tpl-propuesta-proyecto",
+      "name": "Plantilla_Propuesta_de_Proyecto.md",
+      "mimeType": "text/markdown",
+      "size": 316,
+      "sha256": "338cc2c28abe09ecaa2a51f4c2222b465ca53509ecfc1e0a131b673a1f82306f"
+    },
+    {
+      "id": "tpl-rubrica",
+      "name": "Rubrica_de_Evaluacion.md",
+      "mimeType": "text/markdown",
+      "size": 417,
+      "sha256": "4f1c03bf500209fe4a909f990075ff63d149dae8a4a65bfb114aa7fc45a34de4"
+    },
+    {
+      "id": "tpl-portada",
+      "name": "Portada_CUCEI.md",
+      "mimeType": "text/markdown",
+      "size": 376,
+      "sha256": "a470a57ecc61e3ac1fcab9d2c90aed65ca709abcb4728437227f3d34dad75e7d"
+    }
+  ],
+  "requests": [
+    {
+      "id": "TR-2026-00007",
+      "studentCode": "219345678",
+      "details": {
+        "type": "constancia",
+        "kind": "estudios",
+        "purpose": "Trámite de beca",
+        "copies": 1,
+        "format": "digital"
+      },
+      "status": "aprobada",
+      "createdAt": "2026-09-11T16:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-11T16:00:00.000Z",
+          "by": "Ana Sofía Ramírez Torres"
+        },
+        {
+          "status": "en-revision",
+          "at": "2026-09-12T15:00:00.000Z",
+          "by": "Control Escolar"
+        },
+        {
+          "status": "aprobada",
+          "at": "2026-09-13T18:00:00.000Z",
+          "by": "Control Escolar",
+          "note": "Documento disponible para descarga."
+        }
+      ]
+    },
+    {
+      "id": "TR-2026-00011",
+      "studentCode": "219345678",
+      "details": {
+        "type": "constancia",
+        "kind": "calificaciones",
+        "purpose": "Solicitud de empleo",
+        "copies": 2,
+        "format": "impreso"
+      },
+      "status": "rechazada",
+      "createdAt": "2026-09-21T22:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-21T22:00:00.000Z",
+          "by": "Ana Sofía Ramírez Torres"
+        },
+        {
+          "status": "en-revision",
+          "at": "2026-09-22T16:00:00.000Z",
+          "by": "Control Escolar"
+        },
+        {
+          "status": "rechazada",
+          "at": "2026-09-23T19:00:00.000Z",
+          "by": "Control Escolar",
+          "note": "Tienes un adeudo pendiente en la Biblioteca. Regulariza tu situación y vuelve a solicitar."
+        }
+      ]
+    },
+    {
+      "id": "TR-2026-00015",
+      "studentCode": "219345678",
+      "details": {
+        "type": "kardex-certificado",
+        "purpose": "Solicitud de movilidad estudiantil",
+        "copies": 1,
+        "format": "impreso"
+      },
+      "status": "en-revision",
+      "createdAt": "2026-09-28T17:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-28T17:00:00.000Z",
+          "by": "Ana Sofía Ramírez Torres"
+        },
+        {
+          "status": "en-revision",
+          "at": "2026-09-29T15:00:00.000Z",
+          "by": "Control Escolar"
+        }
+      ]
+    },
+    {
+      "id": "TR-2026-00018",
+      "studentCode": "220456789",
+      "details": {
+        "type": "constancia",
+        "kind": "horario",
+        "purpose": "Descuento en transporte público",
+        "copies": 1,
+        "format": "digital"
+      },
+      "status": "enviada",
+      "createdAt": "2026-09-30T23:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-30T23:00:00.000Z",
+          "by": "Diego Hernández Castillo"
+        }
+      ]
+    }
+  ],
+  "nextRequestNumber": 19,
+  "cases": [
+    {
+      "id": "CS-2026-0028",
+      "title": "Adeudo en biblioteca bloquea la emisión de constancias",
+      "category": "control-escolar",
+      "topic": "Adeudo o bloqueo",
+      "priority": "media",
+      "status": "resuelto",
+      "studentCode": "219345678",
+      "reportedBy": "Ana Sofía Ramírez Torres",
+      "channel": "ventanilla",
+      "description": "La alumna indica que ya devolvió el libro pendiente, pero el sistema de biblioteca mantiene el adeudo y su constancia de calificaciones fue rechazada.",
+      "assigneeCode": "201987654",
+      "createdAt": "2026-09-23T16:00:00.000Z",
+      "dueAt": "2026-09-27T05:59:00.000Z",
+      "resolution": "Biblioteca confirmó la devolución del ejemplar y liberó el adeudo. La alumna ya puede solicitar la constancia de nuevo.",
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-23T16:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Caso registrado en ventanilla."
+        },
+        {
+          "kind": "nota",
+          "at": "2026-09-24T18:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Se envió oficio a la Biblioteca Central para validar la devolución."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-26T15:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Resuelto: Biblioteca confirmó la devolución y liberó el adeudo."
+        }
+      ],
+      "updatedAt": "2026-09-26T15:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0029",
+      "title": "Corrección de CURP en el expediente",
+      "category": "control-escolar",
+      "topic": "Actualización de datos personales",
+      "priority": "baja",
+      "status": "resuelto",
+      "studentCode": "220554107",
+      "reportedBy": "Regina Itzel Cárdenas Solís",
+      "channel": "correo",
+      "description": "La CURP registrada tiene un error en la homoclave. La alumna adjuntó su CURP certificada.",
+      "assigneeCode": "201987654",
+      "createdAt": "2026-09-19T15:00:00.000Z",
+      "dueAt": null,
+      "resolution": "Se actualizó la CURP en el expediente con base en el documento certificado.",
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-19T15:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Caso registrado a partir de un correo de la alumna."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-25T17:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Resuelto: se actualizó la CURP en el expediente."
+        }
+      ],
+      "updatedAt": "2026-09-25T17:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0030",
+      "title": "Reposición de clases por ausencias del profesor",
+      "category": "coordinacion",
+      "topic": "Queja sobre un curso",
+      "priority": "media",
+      "status": "en-seguimiento",
+      "studentCode": null,
+      "reportedBy": "Representantes del grupo D01 de Sistemas Distribuidos",
+      "channel": "correo",
+      "description": "El grupo reporta tres sesiones sin clase en las últimas dos semanas y solicita un plan de reposición antes del primer examen parcial.",
+      "assigneeCode": "205123456",
+      "createdAt": "2026-09-25T19:00:00.000Z",
+      "dueAt": "2026-10-01T05:59:00.000Z",
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-25T19:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Caso registrado a partir del correo de los representantes del grupo."
+        },
+        {
+          "kind": "asignacion",
+          "at": "2026-09-25T19:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Asignado a Mtro. Jorge Luis Navarro Pérez."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-26T16:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Abierto → En seguimiento."
+        },
+        {
+          "kind": "nota",
+          "at": "2026-09-27T23:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Se citó al profesor para acordar un calendario de reposición."
+        }
+      ],
+      "updatedAt": "2026-09-27T23:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0031",
+      "title": "Calificación de Métodos Numéricos capturada incorrectamente",
+      "category": "control-escolar",
+      "topic": "Corrección de calificación",
+      "priority": "alta",
+      "status": "en-seguimiento",
+      "studentCode": "219110234",
+      "reportedBy": "Dr. Ricardo Salcedo Ibarra",
+      "channel": "profesor",
+      "description": "El profesor reporta que la calificación final del alumno se capturó como 58 en lugar de 85 (dígitos invertidos). El error aparece como materia reprobada en el kardex.",
+      "assigneeCode": "201987654",
+      "createdAt": "2026-09-28T17:00:00.000Z",
+      "dueAt": "2026-10-04T05:59:00.000Z",
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-28T17:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Caso registrado por reporte del profesor."
+        },
+        {
+          "kind": "asignacion",
+          "at": "2026-09-28T17:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Asignado a Lic. Laura Patricia Gómez Silva."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-29T15:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Abierto → En seguimiento."
+        },
+        {
+          "kind": "nota",
+          "at": "2026-09-29T15:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Se solicitó al profesor el acta de calificaciones firmada para respaldar la corrección."
+        }
+      ],
+      "updatedAt": "2026-09-29T15:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0032",
+      "title": "Seguimiento por materia reprobada (Electricidad y Magnetismo)",
+      "category": "tutorias",
+      "topic": "Riesgo académico",
+      "priority": "media",
+      "status": "abierto",
+      "studentCode": "220456789",
+      "reportedBy": "Dra. María Elena Vázquez Ruiz",
+      "channel": "tutor",
+      "description": "El alumno reprobó FI200 con 41 en el calendario anterior y aún no la recursa. Su tutora solicita una reunión con coordinación para planear el alta de la materia.",
+      "assigneeCode": "205123456",
+      "createdAt": "2026-09-29T22:00:00.000Z",
+      "dueAt": "2026-10-07T05:59:00.000Z",
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-29T22:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Caso registrado por reporte de la tutora."
+        },
+        {
+          "kind": "asignacion",
+          "at": "2026-09-29T22:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Asignado a Mtro. Jorge Luis Navarro Pérez."
+        }
+      ],
+      "updatedAt": "2026-09-29T22:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0033",
+      "title": "Traslape de horario tras cambio de aula",
+      "category": "coordinacion",
+      "topic": "Choque de horario",
+      "priority": "alta",
+      "status": "abierto",
+      "studentCode": "220332541",
+      "reportedBy": "Ximena Paola Delgado Núñez",
+      "channel": "correo",
+      "description": "Tras el cambio de aula de uno de sus grupos, dos de sus materias quedaron a la misma hora los jueves. Solicita cambio de grupo en una de ellas.",
+      "assigneeCode": null,
+      "createdAt": "2026-09-30T18:00:00.000Z",
+      "dueAt": null,
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-30T18:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Caso registrado a partir de un correo de la alumna."
+        }
+      ],
+      "updatedAt": "2026-09-30T18:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0034",
+      "title": "Solicitud de carga académica de 8 materias",
+      "category": "coordinacion",
+      "topic": "Carga académica excepcional",
+      "priority": "baja",
+      "status": "en-seguimiento",
+      "studentCode": "219614527",
+      "reportedBy": "Daniela Alejandra Pulido Vega",
+      "channel": "ventanilla",
+      "description": "La alumna desea cursar 8 materias este calendario para regularizar su avance. Requiere visto bueno de la coordinación.",
+      "assigneeCode": "205123456",
+      "createdAt": "2026-09-27T16:00:00.000Z",
+      "dueAt": "2026-10-05T05:59:00.000Z",
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-27T16:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Caso registrado en ventanilla."
+        },
+        {
+          "kind": "asignacion",
+          "at": "2026-09-27T16:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Asignado a Mtro. Jorge Luis Navarro Pérez."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-28T19:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Abierto → En seguimiento."
+        },
+        {
+          "kind": "nota",
+          "at": "2026-09-28T19:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Se revisó el kardex: promedio de 91 y sin reprobadas. Pendiente validar traslapes."
+        }
+      ],
+      "updatedAt": "2026-09-28T19:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0035",
+      "title": "Inasistencias por incapacidad médica",
+      "category": "tutorias",
+      "topic": "Situación personal o de salud",
+      "priority": "urgente",
+      "status": "abierto",
+      "studentCode": "219725640",
+      "reportedBy": "Emiliano Rafael Zúñiga León",
+      "channel": "ventanilla",
+      "description": "El alumno presentó una incapacidad médica de tres semanas. Necesita que se notifique a sus profesores y un plan para ponerse al corriente con las actividades.",
+      "assigneeCode": null,
+      "createdAt": "2026-10-01T03:00:00.000Z",
+      "dueAt": "2026-10-03T05:59:00.000Z",
+      "resolution": null,
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-10-01T03:00:00.000Z",
+          "by": "Lic. Laura Patricia Gómez Silva",
+          "text": "Caso registrado en ventanilla con la incapacidad médica adjunta al expediente."
+        }
+      ],
+      "updatedAt": "2026-10-01T03:00:00.000Z"
+    }
+  ],
+  "nextCaseNumber": 36,
+  "requestTypes": [
+    {
+      "type": "constancia",
+      "title": "Constancia",
+      "description": "Constancia de estudios, de calificaciones o de horario, en formato digital o impreso.",
+      "cost": 85,
+      "processingDays": 2,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "kardex-certificado",
+      "title": "Kardex certificado",
+      "description": "Historial académico oficial con firma y sello de Control Escolar.",
+      "cost": 180,
+      "processingDays": 5,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "alta-materia",
+      "title": "Alta de materia",
+      "description": "Inscripción extemporánea a un grupo con cupo disponible.",
+      "cost": 0,
+      "processingDays": 3,
+      "area": "Coordinación de carrera"
+    },
+    {
+      "type": "baja-materia",
+      "title": "Baja de materia",
+      "description": "Baja de una materia inscrita en el calendario en curso.",
+      "cost": 0,
+      "processingDays": 3,
+      "area": "Coordinación de carrera"
+    }
+  ],
+  "caseTopics": [
+    {
+      "category": "control-escolar",
+      "name": "Corrección de calificación"
+    },
+    {
+      "category": "control-escolar",
+      "name": "Error en kardex"
+    },
+    {
+      "category": "control-escolar",
+      "name": "Actualización de datos personales"
+    },
+    {
+      "category": "control-escolar",
+      "name": "Adeudo o bloqueo"
+    },
+    {
+      "category": "control-escolar",
+      "name": "Revalidación o equivalencia"
+    },
+    {
+      "category": "coordinacion",
+      "name": "Choque de horario"
+    },
+    {
+      "category": "coordinacion",
+      "name": "Cambio de grupo"
+    },
+    {
+      "category": "coordinacion",
+      "name": "Carga académica excepcional"
+    },
+    {
+      "category": "coordinacion",
+      "name": "Queja sobre un curso"
+    },
+    {
+      "category": "coordinacion",
+      "name": "Riesgo de baja por reglamento"
+    },
+    {
+      "category": "tutorias",
+      "name": "Riesgo académico"
+    },
+    {
+      "category": "tutorias",
+      "name": "Seguimiento de tutoría"
+    },
+    {
+      "category": "tutorias",
+      "name": "Situación personal o de salud"
+    },
+    {
+      "category": "tutorias",
+      "name": "Orientación de trayectoria"
+    }
+  ]
+}
