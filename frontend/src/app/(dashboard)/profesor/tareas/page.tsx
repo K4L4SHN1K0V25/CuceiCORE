@@ -39,12 +39,12 @@ function needsGrading(v: TeacherTaskView, now: Date): boolean {
 /** Listado de actividades con filtros por grupo y estado. */
 export default async function TeacherTasksPage({ searchParams }: PageProps) {
   const { grupo } = await searchParams;
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const now = new Date();
-  const groups = getTaughtGroupOptions(user.code);
+  const groups = await getTaughtGroupOptions();
   const selected = groups.find((g) => g.group.id === grupo)?.group.id;
 
-  const all = getAllTeacherTasks(user.code).filter((v) => !selected || v.group.id === selected);
+  const all = (await getAllTeacherTasks()).filter((v) => !selected || v.group.id === selected);
   const views = {
     calificar: all.filter((v) => needsGrading(v, now)),
     proximas: all.filter((v) => new Date(v.task.dueAt) >= now),

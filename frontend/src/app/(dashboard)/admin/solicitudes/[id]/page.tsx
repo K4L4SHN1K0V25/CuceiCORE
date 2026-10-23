@@ -77,12 +77,12 @@ function approveEffect(studentName: string, check: EnrollmentCheck | null): stri
 export default async function AdminRequestDetailPage({ params }: PageProps) {
   const { id } = await params;
   await requireRole("admin");
-  const view = getAdminRequest(id);
+  const view = await getAdminRequest(id);
   if (!view) notFound();
 
   const { request } = view;
-  const check = getEnrollmentCheck(request);
-  const snapshot = getStudentSnapshot(request.studentCode);
+  const check = await getEnrollmentCheck(request.id);
+  const snapshot = await getStudentSnapshot(request.studentCode);
   const lastEvent = request.history.at(-1)!;
 
   return (
@@ -224,8 +224,8 @@ export default async function AdminRequestDetailPage({ params }: PageProps) {
           {snapshot && (
             <StudentSnapshotCard
               snapshot={snapshot}
-              requests={getRequestsOfStudent(request.studentCode).filter((v) => v.request.id !== request.id)}
-              cases={getCasesOfStudent(request.studentCode)}
+              requests={(await getRequestsOfStudent(request.studentCode)).filter((v) => v.request.id !== request.id)}
+              cases={await getCasesOfStudent(request.studentCode)}
             />
           )}
           <Link

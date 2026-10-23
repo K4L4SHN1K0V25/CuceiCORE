@@ -28,15 +28,15 @@ interface PageProps {
 /** Título dinámico: nombre de la tarea. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { classId, taskId } = await params;
-  const user = await requireRole("alumno");
-  return { title: getStudentTask(user.code, classId, taskId)?.task.title ?? "Tarea" };
+  await requireRole("alumno");
+  return { title: (await getStudentTask(classId, taskId))?.task.title ?? "Tarea" };
 }
 
 /** Renderiza instrucciones y el panel de entrega o calificación. */
 export default async function StudentTaskPage({ params }: PageProps) {
   const { classId, taskId } = await params;
-  const user = await requireRole("alumno");
-  const view = getStudentTask(user.code, classId, taskId);
+  await requireRole("alumno");
+  const view = await getStudentTask(classId, taskId);
   if (!view) notFound();
 
   const { task, course, group, submission, status } = view;

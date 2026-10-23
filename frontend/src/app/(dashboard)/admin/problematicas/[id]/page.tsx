@@ -54,12 +54,12 @@ const EVENT_ICONS: Record<CaseEventKind, LucideIcon> = {
 export default async function AdminCaseDetailPage({ params }: PageProps) {
   const { id } = await params;
   await requireRole("admin");
-  const view = getCase(id);
+  const view = await getCase(id);
   if (!view) notFound();
 
   const { case: c, studentName, assigneeName, overdue } = view;
   const category = CASE_CATEGORIES[c.category];
-  const snapshot = c.studentCode ? getStudentSnapshot(c.studentCode) : null;
+  const snapshot = c.studentCode ? await getStudentSnapshot(c.studentCode) : null;
   // La bitácora se muestra de lo más reciente a lo más antiguo.
   const log = [...c.log].reverse();
 
@@ -175,7 +175,7 @@ export default async function AdminCaseDetailPage({ params }: PageProps) {
                 assigneeCode={c.assigneeCode}
                 dueDate={c.dueAt ? toDateInput(c.dueAt) : ""}
                 resolution={c.resolution}
-                staff={getStaffOptions()}
+                staff={await getStaffOptions()}
               />
             </CardContent>
           </Card>
@@ -184,8 +184,8 @@ export default async function AdminCaseDetailPage({ params }: PageProps) {
           {snapshot && c.studentCode && (
             <StudentSnapshotCard
               snapshot={snapshot}
-              requests={getRequestsOfStudent(c.studentCode)}
-              cases={getCasesOfStudent(c.studentCode).filter((v) => v.case.id !== c.id)}
+              requests={await getRequestsOfStudent(c.studentCode)}
+              cases={(await getCasesOfStudent(c.studentCode)).filter((v) => v.case.id !== c.id)}
             />
           )}
         </div>

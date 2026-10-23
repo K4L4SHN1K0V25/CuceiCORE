@@ -14,24 +14,23 @@ import { ScheduleGrid } from "@/components/shared/schedule-grid";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
 import { weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
-import { getSchedule, getStudentClasses } from "@/services/student";
+import { getSchedule, getStudentClasses, getCurrentCalendar } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Horario" };
 
 /** Cuadrícula semanal + tabla de materias inscritas. */
 export default async function StudentSchedulePage() {
-  const user = await requireRole("alumno");
-  const entries = getSchedule(user.code);
-  const classes = getStudentClasses(user.code);
+  await requireRole("alumno");
+  const entries = await getSchedule();
+  const classes = await getStudentClasses();
   const totalCredits = classes.reduce((s, c) => s + c.course.credits, 0);
 
   return (
     <>
       <PageHeader
         title="Horario"
-        description={`Calendario ${CURRENT_CALENDAR} · ${classes.length} materias · ${totalCredits} créditos inscritos`}
+        description={`Calendario ${(await getCurrentCalendar())} · ${classes.length} materias · ${totalCredits} créditos inscritos`}
       />
 
       {entries.length === 0 ? (

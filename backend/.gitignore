@@ -3,3 +3,5 @@
 # Bytecode de Python
 __pycache__/
 *.pyc
+# Archivos subidos en desarrollo local (FILES_DIR por defecto)
+data/

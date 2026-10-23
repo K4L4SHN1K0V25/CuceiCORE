@@ -1,11 +1,10 @@
 /**
  * Cliente HTTP del servidor de Next.js hacia la API del backend (FastAPI).
  *
- * Estado actual: la aplicación funciona con la base simulada
- * (`mocks/db`) y ninguna página ni acción llama a este cliente. Está listo
- * para usarse al conectar el backend: se configura `BACKEND_API_URL` y, en
- * cada función marcada con `@backend <id>`, el acceso a `getDb()` se sustituye
- * por `apiRequest(<id>, …)` (ejemplos en `docs/PropuestaBACKEND.md`).
+ * Todos los datos de la aplicación pasan por aquí: cada servicio, Server
+ * Action y Route Handler marcado con `@backend <id>` llama a
+ * `apiRequest(<id>, …)`. La URL de la API sale de `BACKEND_API_URL`
+ * (en Docker, http://backend:8000).
  *
  * Qué resuelve:
  *  - URL base desde `BACKEND_API_URL` y ruta desde el catálogo `API_ENDPOINTS`.
@@ -27,9 +26,9 @@ import { API_ENDPOINTS, buildPath, type EndpointId } from "@/lib/api/endpoints";
 /** Tiempo máximo de espera de una petición al backend. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/** URL base del backend, o `null` si no está configurada (modo simulado). */
-export function backendBaseUrl(): string | null {
-  return process.env.BACKEND_API_URL?.replace(/\/$/, "") || null;
+/** URL base del backend; sin `BACKEND_API_URL`, la API local de `uvicorn` (desarrollo). */
+export function backendBaseUrl(): string {
+  return process.env.BACKEND_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
 }
 
 /**
@@ -68,7 +67,6 @@ export async function apiRequest(id: EndpointId, options: ApiRequestOptions & { 
 export async function apiRequest<T>(id: EndpointId, options?: ApiRequestOptions): Promise<T>;
 export async function apiRequest<T>(id: EndpointId, options: ApiRequestOptions & { raw?: boolean } = {}): Promise<T | Response> {
   const base = backendBaseUrl();
-  if (!base) throw new ApiError(503, "El backend no está configurado (falta BACKEND_API_URL).");
 
   const url = new URL(base + buildPath(id, options.params));
   for (const [key, value] of Object.entries(options.query ?? {})) {
@@ -104,6 +102,19 @@ export async function apiRequest<T>(id: EndpointId, options: ApiRequestOptions &
   if (options.raw) return response;
   if (response.status === 204) return null as T;
   return (await response.json()) as T;
+}
+
+/**
+ * Devuelve `null` si la API responde 404 (no existe o no le pertenece al
+ * usuario); cualquier otro error se propaga. Las páginas lo convierten en `notFound()`.
+ */
+export async function orNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /**

@@ -1,9 +1,8 @@
 /**
  * Tipos del usuario autenticado.
  *
- * `User` es el objeto "seguro" (DTO) que se entrega a los componentes: nunca
- * incluye la contraseña. La versión con contraseña solo existe en el archivo
- * de credenciales mock, que se ejecuta exclusivamente en el servidor.
+ * `User` es el objeto "seguro" (DTO) que devuelve la API (`GET /auth/me`) y se
+ * entrega a los componentes: nunca incluye la contraseña (la API solo guarda su hash).
  */
 import type { Role } from "@/types/roles";
 

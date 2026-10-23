@@ -1,0 +1,34 @@
+"""
+Punto de entrada de la API de CuceiCORE (FastAPI).
+
+    Local:  uvicorn app.main:app --reload        (desde backend/)
+    Docker: servicio `backend` de docker-compose (puerto 8000)
+
+Todas las rutas cuelgan de `/api/v1` (docs/PropuestaBACKEND.md §3). La
+documentación interactiva queda en /docs mientras APP_ENV no sea production.
+El contrato de endpoints es `frontend/src/lib/api/endpoints.ts`.
+"""
+from fastapi import APIRouter, FastAPI
+
+from app.api import admin, auth, catalog, health, me, teaching
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+
+settings = get_settings()
+
+app = FastAPI(
+    title="CuceiCORE API",
+    version="0.1.0",
+    # En producción no se publica la documentación interactiva.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None,
+    openapi_url=None if settings.is_production else "/openapi.json",
+)
+register_error_handlers(app)
+
+# Router raíz de la versión 1; cada módulo (auth, me, teaching, admin...) se
+# agrega aquí con `api_v1.include_router(...)`.
+api_v1 = APIRouter(prefix="/api/v1")
+for module in (health, auth, catalog, me, teaching, admin):
+    api_v1.include_router(module.router)
+app.include_router(api_v1)

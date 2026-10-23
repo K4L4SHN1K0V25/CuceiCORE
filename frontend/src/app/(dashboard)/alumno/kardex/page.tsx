@@ -25,9 +25,9 @@ export const metadata: Metadata = { title: "Kardex y promedios" };
 
 /** Resumen académico e historial por calendario (el más reciente primero). */
 export default async function StudentKardexPage() {
-  const user = await requireRole("alumno");
-  const profile = getStudentProfile(user.code);
-  const kardex = getKardexView(user.code);
+  await requireRole("alumno");
+  const profile = await getStudentProfile();
+  const kardex = await getKardexView();
   const creditsPct = (kardex.approvedCredits / kardex.requiredCredits) * 100;
 
   return (

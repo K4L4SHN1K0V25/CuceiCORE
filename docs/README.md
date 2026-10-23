@@ -73,12 +73,12 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 
 | Componente | Estado |
 |---|---|
-| **Frontend** (los tres portales) | Completo y funcional con datos simulados. |
-| **Datos simulados** | Persistentes en Docker: lo que se crea durante las pruebas se conserva entre reinicios. |
-| **Contrato con el backend** | Documentado: 59 endpoints, payloads, reglas de negocio y un modelo de datos propuesto para SQL Server. |
-| **Backend** (FastAPI + SQL Server) | Pendiente de construcción, siguiendo la propuesta documentada. |
+| **Frontend** (los tres portales) | Completo y conectado a la API: ya no usa datos simulados. |
+| **Backend** (FastAPI) | Completo: los 59 endpoints del contrato (`PropuestaBACKEND.md`) con sus reglas de negocio, sesión con revocación y límite de intentos. |
+| **Base de datos** (PostgreSQL) | 31 tablas en 4 esquemas, migraciones con Alembic y seed con los datos de prueba (`PropuestaBASEDATOS.md`). |
+| **Pruebas** | Prueba de flujos de punta a punta por la interfaz (52 comprobaciones) y pruebas de la API con pytest. |
 
-El frontend se construyó para simular con fidelidad el funcionamiento en producción. Las entregas, los trámites, las calificaciones y los casos funcionan de punta a punta. Cada punto del código que hoy usa datos simulados está marcado e identificado con el endpoint real que lo va a sustituir, de modo que conectar el backend no requiera rehacer la interfaz.
+Las entregas, los trámites, las calificaciones y los casos funcionan de punta a punta y se guardan en PostgreSQL; los archivos (material, entregas y documentos emitidos) en un volumen de Docker.
 
 ---
 
@@ -89,8 +89,8 @@ El frontend se construyó para simular con fidelidad el funcionamiento en produc
 | Frontend | Next.js 16 (App Router) con TypeScript |
 | Interfaz | Tailwind CSS 4, shadcn/ui sobre Base UI, íconos Lucide |
 | Validación y sesión | Zod, JWT (jose) en cookie `httpOnly` |
-| Backend propuesto | FastAPI, desplegable como funciones serverless |
-| Base de datos propuesta | SQL Server |
+| Backend | FastAPI + Pydantic, JWT HS256 (PyJWT), contraseñas Argon2id |
+| Base de datos | PostgreSQL 18 (SQLAlchemy 2 + Alembic) |
 | Entorno local | Docker y Docker Compose |
 
 ---
@@ -105,19 +105,26 @@ Desde la raíz del repositorio:
 docker compose up --build -d
 ```
 
-La aplicación queda disponible en **http://localhost:3000**.
+Se levantan PostgreSQL (con migraciones y datos de prueba), la API y el frontend:
+
+| Servicio | URL |
+|---|---|
+| Aplicación | **http://localhost:3000** |
+| API (documentación interactiva) | http://localhost:8000/docs |
+| pgAdmin | http://localhost:5050 |
 
 | Acción | Comando |
 |---|---|
-| Ver los registros | `docker compose logs -f frontend` |
+| Ver los registros | `docker compose logs -f frontend backend` |
 | Detener (los datos se conservan) | `docker compose down` |
-| Volver a los datos iniciales | `docker compose down -v && docker compose up -d` |
+| Volver a los datos iniciales | `docker compose run --rm db-migrate python -m app.db.seed --reset` |
 | Modo desarrollo con recarga en caliente | `docker compose --profile dev up --build frontend-dev` |
-| Prueba automática de los flujos completos | `docker compose --profile test run --rm --build e2e` |
+| Prueba automática de los flujos completos (con datos recién sembrados) | `docker compose --profile test run --rm --build e2e` y después `docker rmi cuceicore-frontend:e2e` |
+| Pruebas de la API (desde `backend/`, con la base levantada y recién sembrada) | `python -m pip install -r requirements-dev.txt && python -m pytest` |
 
 ### Cuentas de prueba
 
-La pantalla de inicio de sesión incluye un panel con estas cuentas para rellenar el formulario con un clic.
+Las crea el seed de la base (`backend/db/seed/mock-data.json`); sus contraseñas se guardan cifradas con Argon2id.
 
 | Rol | Código | Contraseña | Nombre |
 |---|---|---|---|
@@ -146,15 +153,19 @@ CuceiCORE/
 │   ├── CONTEXTO.md         Bitácora técnica: cómo funciona el frontend por dentro
 │   ├── PropuestaBACKEND.md Contrato para el backend: endpoints, datos y reglas de negocio
 │   └── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
-├── docker-compose.yml      Orquestación del entorno local (frontend, PostgreSQL y pgAdmin)
-├── backend/                Backend (en construcción) y scripts de inicialización de la base
+├── docker-compose.yml      Orquestación del entorno local (frontend, API, PostgreSQL y pgAdmin)
+├── backend/                API (FastAPI) y base de datos (modelos, migraciones y seed)
+│   ├── app/api/            Endpoints por portal (auth, catálogos, alumno, profesor, admin)
+│   ├── app/services/       Reglas de negocio y cálculos académicos
+│   ├── app/core/           Configuración, seguridad, errores, fechas y archivos
+│   ├── app/models/, migrations/, db/   Base de datos (ver PropuestaBASEDATOS.md)
+│   └── tests/              Pruebas de la API (pytest)
 └── frontend/               Aplicación web (Next.js)
     └── src/
         ├── app/            Páginas de los tres portales
         ├── components/     Componentes de interfaz
-        ├── services/       Lectura de datos por portal
-        ├── lib/            Autenticación, acciones, cálculos académicos y cliente de la API
-        └── mocks/          Todos los datos de prueba (se elimina al conectar el backend)
+        ├── services/       Lectura de datos por portal (llamadas a la API)
+        └── lib/            Autenticación, acciones, cálculos académicos y cliente de la API
 ```
 
 ## Documentación
@@ -163,15 +174,13 @@ CuceiCORE/
 |---|---|---|
 | `CLAUDE.md` | Todo el equipo | Descripción del problema, arquitectura de vistas por rol y roadmap por fases. |
 | `docs/CONTEXTO.md` | Quien mantenga el frontend | Rutas, decisiones técnicas, datos de prueba, seguridad y comandos. |
-| `docs/PropuestaBACKEND.md` | Quien construya el backend | Arquitectura objetivo, autenticación, modelo de datos, los 59 endpoints con sus reglas y el plan de conexión. |
-| `docs/PropuestaBASEDATOS.md` | Quien construya el backend | Modelo relacional propuesto: tablas, vistas y reglas de integridad. |
+| `docs/PropuestaBACKEND.md` | Quien mantenga la API | Arquitectura, autenticación, los 59 endpoints con sus reglas y las fórmulas de cálculo. |
+| `docs/PropuestaBASEDATOS.md` | Quien mantenga la base | Modelo relacional: tablas, vistas y reglas de integridad. |
 | `frontend/README.md` | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |
 
 ---
 
 ## Próximos pasos
 
-1. Construir el backend en FastAPI con SQL Server a partir de `PropuestaBACKEND.md`.
-2. Sustituir, módulo por módulo, los datos simulados por peticiones reales, validando cada paso con la prueba automática de flujos.
-3. Retirar los datos de prueba y preparar el despliegue a producción: HTTPS, contraseñas cifradas y credenciales reales.
-4. Extender la plataforma a otras carreras una vez validado el piloto de Ingeniería en Computación.
+1. Preparar el despliegue a producción: HTTPS, secretos reales (`SESSION_SECRET`), almacenamiento de objetos para los archivos (si se despliega en serverless) y análisis antivirus de los archivos subidos.
+2. Extender la plataforma a otras carreras una vez validado el piloto de Ingeniería en Computación.

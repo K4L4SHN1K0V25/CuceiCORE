@@ -1,0 +1,114 @@
+"""
+Catálogos, directorio y archivos (docs/PropuestaBACKEND.md §6.2 y §6.3).
+
+  GET /catalog/calendar/current   calendario en curso
+  GET /catalog/curriculum         malla con créditos requeridos
+  GET /catalog/offering           grupos ofertados con lugares restantes
+  GET /catalog/templates          plantillas institucionales
+  GET /catalog/staff              personal administrativo (admin)
+  GET /students                   directorio de alumnos (profesor y admin)
+  GET /files/{fileId}             descarga con control de acceso
+"""
+import uuid
+from typing import Annotated
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, Response
+from sqlalchemy import select
+
+from app.core import storage
+from app.core.deps import DB, Admin, AuthUser, CurrentUser
+from app.core.errors import ApiError
+from app.models import ClassGroup, Enrollment, File
+from app.services.data import Data, file_json, matches
+
+router = APIRouter(tags=["catálogos"])
+
+
+@router.get("/catalog/calendar/current")
+def calendar(_: CurrentUser, db: DB):
+    """`{ calendar }`, p. ej. `{ "calendar": "2026B" }`."""
+    return {"calendar": Data(db).calendar}
+
+
+@router.get("/catalog/curriculum")
+def curriculum(_: CurrentUser, db: DB):
+    """`{ courses: Course[], totalRequiredCredits }`."""
+    data = Data(db)
+    return {"courses": data.curriculum, "totalRequiredCredits": data.total_credits}
+
+
+@router.get("/catalog/offering")
+def offering(_: CurrentUser, db: DB, courseKey: str | None = None):
+    """`OfferedGroup[]`; `seats` = lugares restantes."""
+    return Data(db).offering(courseKey)
+
+
+@router.get("/catalog/templates")
+def templates(_: CurrentUser, db: DB):
+    """`FileAttachment[]` de las plantillas institucionales."""
+    return [file_json(f) for f in db.scalars(select(File).where(File.kind == "plantilla").order_by(File.name))]
+
+
+@router.get("/catalog/staff")
+def staff(_: Admin, db: DB):
+    """`StaffMember[]`: usuarios con rol administrativo."""
+    return Data(db).staff
+
+
+def _teacher_or_admin(user: CurrentUser) -> AuthUser:
+    """El directorio de alumnos es para profesores y administrativos."""
+    if not {"profesor", "admin"} & set(user.roles):
+        raise ApiError(403, "No tienes permiso para realizar esta acción.")
+    return user
+
+
+@router.get("/students")
+def students(_: Annotated[AuthUser, Depends(_teacher_or_admin)], db: DB, q: str | None = None):
+    """`StudentSummary[]` ordenado por nombre; `q` filtra por nombre o código sin acentos."""
+    return [s for s in Data(db).directory if matches(q, s["name"], s["code"])]
+
+
+def _can_download(db: DB, f: File, user: AuthUser) -> bool:
+    """
+    Reglas de descarga (404 si no se cumplen, para no revelar que existe):
+      - plantilla: cualquiera con sesión.
+      - documento: el alumno dueño y el personal administrativo.
+      - material: quien lo subió, el profesor del grupo y los alumnos inscritos.
+      - entrega: quien la subió y el profesor del grupo.
+    """
+    if f.kind == "plantilla" or f.owner_code == user.code:
+        return True
+    if f.kind == "documento":
+        return "admin" in user.roles
+    group = db.get(ClassGroup, f.nrc) if f.nrc else None
+    if group is None:
+        return False
+    if group.professor_code == user.code:
+        return True
+    if f.kind != "material":
+        return False
+    enrollment = db.get(Enrollment, (f.nrc, user.code))
+    return enrollment is not None and enrollment.status == "inscrito"
+
+
+def file_response(f: File, content: bytes) -> Response:
+    """Respuesta de descarga privada con el nombre original (acentos incluidos)."""
+    media = f"{f.mime_type}; charset=utf-8" if f.mime_type.startswith("text/") else f.mime_type
+    return Response(content, media_type=media, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(f.name)}",
+        "Cache-Control": "private, no-store",
+    })
+
+
+@router.get("/files/{file_id}")
+def download(file_id: str, user: CurrentUser, db: DB):
+    """Binario del archivo; 404 si no existe, no hay permiso o no tiene contenido guardado."""
+    try:
+        f = db.get(File, uuid.UUID(file_id))
+    except ValueError:
+        f = None
+    content = storage.read(f.storage_key) if f is not None and _can_download(db, f, user) else None
+    if content is None:
+        raise ApiError(404, "Archivo no encontrado.")
+    return file_response(f, content)

@@ -27,8 +27,8 @@ interface PageProps {
 /** Formulario de edición precargado con la actividad. */
 export default async function EditTaskPage({ params }: PageProps) {
   const { classId, taskId } = await params;
-  const user = await requireRole("profesor");
-  const data = getTeacherTask(user.code, classId, taskId);
+  await requireRole("profesor");
+  const data = await getTeacherTask(classId, taskId);
   if (!data) notFound();
   const { task, group, course } = data;
 
@@ -44,8 +44,8 @@ export default async function EditTaskPage({ params }: PageProps) {
       <TaskForm
         task={task}
         groups={[{ id: group.id, label: `${course.name} · ${group.section}` }]}
-        committedWeights={getCommittedWeights(user.code, task.id)}
-        templates={getTemplateOptions()}
+        committedWeights={await getCommittedWeights(task.id)}
+        templates={await getTemplateOptions()}
         defaultDueAt={toDateTimeLocal(task.dueAt)}
       />
     </>

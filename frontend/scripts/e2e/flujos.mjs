@@ -148,7 +148,7 @@ async function login(who) {
 
 section("1. Salud del servicio y autenticación");
 const health = await (await fetch(`${BASE}/api/health`)).json().catch(() => ({}));
-check("GET /api/health responde ok con datos simulados", health.status === "ok" && health.dataSource === "mock", JSON.stringify(health));
+check("GET /api/health responde ok con datos de la API", health.status === "ok" && health.dataSource === "api", JSON.stringify(health));
 
 await get(null, "/login");
 let r = await action(null, "login", [{}, form({ code: "12345", password: "x", next: "" })], "/login");

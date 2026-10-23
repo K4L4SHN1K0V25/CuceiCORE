@@ -13,7 +13,7 @@ import { getCourse } from "@/services/student";
 import type { RequestDetails, StudentRequest } from "@/types/requests";
 
 /** Convierte los detalles de la solicitud en pares etiqueta/valor para mostrarlos. */
-function detailRows(details: RequestDetails): [string, string][] {
+async function detailRows(details: RequestDetails): Promise<[string, string][]> {
   switch (details.type) {
     case "constancia":
       return [
@@ -31,7 +31,7 @@ function detailRows(details: RequestDetails): [string, string][] {
     case "alta-materia":
     case "baja-materia":
       return [
-        ["Materia", `${details.courseKey} · ${getCourse(details.courseKey).name}`],
+        ["Materia", `${details.courseKey} · ${(await getCourse(details.courseKey)).name}`],
         ["NRC", details.groupId],
         ["Motivo", details.reason],
       ];
@@ -39,11 +39,11 @@ function detailRows(details: RequestDetails): [string, string][] {
 }
 
 /** Datos de la solicitud, su costo y la fecha en que se envió. */
-export function RequestDetailsList({ request }: { request: StudentRequest }) {
+export async function RequestDetailsList({ request }: { request: StudentRequest }) {
   const info = REQUEST_TYPES[request.details.type];
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
-      {detailRows(request.details).map(([label, value]) => (
+      {(await detailRows(request.details)).map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
           <dd className="break-words">{value}</dd>

@@ -13,6 +13,12 @@
 #                   la base y termina; los demás servicios esperan a que acabe.
 #   pgadmin       → pgAdmin 4 en http://localhost:5050 con el servidor `db`
 #                   ya registrado (backend/db/pgadmin-servers.json).
+#   backend       → API FastAPI en http://localhost:8000/api/v1 (documentación
+#                   en /docs). Arranca cuando `db-migrate` terminó; el frontend
+#                   espera a que esté sana y le pide todos los datos.
+#
+# Solo la API y su base (sin el frontend):
+#   docker compose up -d --build backend
 #
 # Solo la base de datos, migrada y con datos de prueba (sin el frontend):
 #   docker compose up -d --build db pgadmin
@@ -24,24 +30,33 @@
 #   Producción       : docker compose up --build -d
 #   Desarrollo       : docker compose --profile dev up --build frontend-dev
 #   Detener          : docker compose down          (los datos se conservan)
-#   Reiniciar datos  : docker compose down -v && docker compose up -d
-#   Flujos E2E       : docker compose down -v && docker compose up -d
+#   Reiniciar datos  : docker compose run --rm db-migrate python -m app.db.seed --reset
+#                      (vuelve a sembrar los datos de prueba; `down -v` además
+#                      borra TODOS los volúmenes, incluida la base PostgreSQL)
+#   Flujos E2E       : docker compose run --rm db-migrate python -m app.db.seed --reset
 #                      docker compose --profile test run --rm --build e2e
+#                      docker rmi cuceicore-frontend:e2e   (la imagen de prueba no se conserva)
 #
 # `frontend` y `frontend-dev` publican la app en http://localhost:3000, así
 # que no deben correr a la vez.
 #
 # Variables de entorno (se pueden sobrescribir con un archivo `.env` en esta
 # carpeta; ver `.env.example`):
-#   SESSION_SECRET     → clave para firmar la cookie de sesión (JWT).
-#   SHOW_DEMO_ACCOUNTS → "false" oculta el panel de cuentas de prueba del login.
-#   BACKEND_API_URL    → URL de la API del backend. Vacía = datos simulados.
+#   SESSION_SECRET     → clave HS256 del token de sesión; la comparten la API
+#                        (que lo firma) y el frontend (que lo verifica).
+#   BACKEND_API_URL    → URL de la API para el frontend (por defecto http://backend:8000).
+#   POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB / POSTGRES_PORT
+#                      → credenciales, base y puerto local de PostgreSQL.
+#   PGADMIN_EMAIL / PGADMIN_PASSWORD / PGADMIN_PORT
+#                      → acceso a pgAdmin y su puerto local.
+#   BACKEND_PORT       → puerto local de la API (por defecto 8000).
 #
-# Datos simulados persistentes: la base simulada se guarda en el volumen
-# `mock-data` (archivo /app/data/mock-db.json). Sobrevive a `restart`,
-# `down`/`up` y a reconstruir la imagen (`up --build`). Solo `down -v` (o
-# borrar el volumen) la elimina; al volver a arrancar se siembra de nuevo con
-# los datos de frontend/src/mocks.
+# Las credenciales de PostgreSQL y pgAdmin solo se aplican la PRIMERA vez que
+# se crean sus volúmenes; para cambiarlas después hay que borrar los volúmenes
+# `pg-data` / `pgadmin-data` (se pierden los datos de la base).
+#
+# Datos: viven en PostgreSQL (volumen `pg-data`) y los archivos subidos en
+# `backend-files`. Sobreviven a `restart`, `down`/`up` y `up --build`.
 # =============================================================================
 
 services:
@@ -56,19 +71,16 @@ services:
     environment:
       # `${VAR:-valor}` usa el valor del archivo .env o, si no existe, el indicado.
       - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
-      # Zona horaria del proceso: los datos simulados (fechas límite a las 23:59)
-      # se generan en hora de Guadalajara y no en UTC.
+      # Zona horaria del proceso: las fechas se muestran en hora de Guadalajara.
       - TZ=America/Mexico_City
       # La app se sirve por http://localhost (sin HTTPS), así que la cookie de
       # sesión no puede llevar el atributo Secure.
       - SESSION_COOKIE_SECURE=false
-      - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
-      # Vacía mientras no exista el backend; /api/health la reporta como dataSource.
-      - BACKEND_API_URL=${BACKEND_API_URL:-}
-      # Archivo donde se guarda la base simulada (dentro del volumen `mock-data`).
-      - MOCK_DB_FILE=/app/data/mock-db.json
-    volumes:
-      - mock-data:/app/data
+      # Dentro de la red de compose la API se alcanza por su nombre de servicio.
+      - BACKEND_API_URL=${BACKEND_API_URL:-http://backend:8000}
+    depends_on:
+      backend:
+        condition: service_healthy   # La API responde /api/v1/health
     # El estado "healthy" lo define el HEALTHCHECK del Dockerfile (/api/health).
     restart: unless-stopped
 
@@ -87,9 +99,10 @@ services:
       - WATCHPACK_POLLING=true
       - TZ=America/Mexico_City
       - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
-      - SHOW_DEMO_ACCOUNTS=${SHOW_DEMO_ACCOUNTS:-true}
-      - BACKEND_API_URL=${BACKEND_API_URL:-}
-      - MOCK_DB_FILE=/app/data/mock-db.json
+      - BACKEND_API_URL=${BACKEND_API_URL:-http://backend:8000}
+    depends_on:
+      backend:
+        condition: service_healthy
     volumes:
       # Monta el código fuente para ver los cambios sin reconstruir la imagen.
       - ./frontend:/app
@@ -97,8 +110,6 @@ services:
       # que no los sobrescriba la carpeta local (que puede estar vacía).
       - /app/node_modules
       - /app/.next
-      # Base simulada de desarrollo, separada de la de producción.
-      - mock-data-dev:/app/data
 
   e2e:
     profiles: ["test"]        # Solo se ejecuta si se pide explícitamente
@@ -193,9 +204,33 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  backend:
+    build:
+      context: ./backend          # Dockerfile y Dockerfile.dockerignore de la API
+    image: cuceicore-backend:latest
+    container_name: cuceicore-backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-cuceicore}:${POSTGRES_PASSWORD:-cuceicore-local}@db:5432/${POSTGRES_DB:-cuceicore}
+      # MISMO valor y valor por defecto que el servicio `frontend`: Next.js
+      # verifica en su proxy los tokens que firma esta API.
+      - SESSION_SECRET=${SESSION_SECRET:-cuceicore-docker-local-secret-cambiar}
+      # Reglas de calendario (23:59, días hábiles) en hora de Guadalajara.
+      - TZ=America/Mexico_City
+    volumes:
+      # Material, entregas y documentos emitidos (la base solo guarda sus metadatos).
+      - backend-files:/data/files
+    depends_on:
+      # La API arranca con la base ya migrada y con datos de prueba.
+      db-migrate:
+        condition: service_completed_successfully
+    # El estado "healthy" lo define el HEALTHCHECK del Dockerfile (/api/v1/health).
+    restart: unless-stopped
+
 # Volúmenes con nombre: Docker los conserva aunque se borren los contenedores.
+# OJO: `docker compose down -v` también borra `pg-data` (la base PostgreSQL).
 volumes:
-  mock-data:
-  mock-data-dev:
   pg-data:
   pgadmin-data:
+  backend-files:

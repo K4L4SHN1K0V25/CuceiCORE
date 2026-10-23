@@ -24,8 +24,8 @@ export const metadata: Metadata = { title: "Trámites" };
 
 /** Catálogo de trámites + historial de solicitudes. */
 export default async function StudentRequestsPage() {
-  const user = await requireRole("alumno");
-  const requests = getStudentRequests(user.code);
+  await requireRole("alumno");
+  const requests = await getStudentRequests();
 
   return (
     <>

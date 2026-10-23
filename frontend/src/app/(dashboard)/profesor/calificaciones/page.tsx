@@ -33,8 +33,9 @@ interface PageProps {
 /** Resumen de todos los grupos + libreta del grupo seleccionado. */
 export default async function TeacherGradesPage({ searchParams }: PageProps) {
   const { grupo } = await searchParams;
-  const user = await requireRole("profesor");
-  const gradebooks = getTaughtGroupOptions(user.code).map(({ group }) => getGradebook(user.code, group.id)!);
+  await requireRole("profesor");
+  // Una libreta por grupo, pedidas en paralelo.
+  const gradebooks = (await Promise.all((await getTaughtGroupOptions()).map(({ group }) => getGradebook(group.id)))).map((g) => g!);
 
   if (gradebooks.length === 0) {
     return (

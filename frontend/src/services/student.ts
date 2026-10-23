@@ -1,71 +1,69 @@
 /**
- * Servicios de lectura del portal del alumno.
+ * Servicios de lectura del portal del alumno (y catálogos compartidos).
  *
- * Reúnen datos de la base simulada (`mocks/db`) y de las semillas
- * estáticas (malla, kardex) y los combinan en "vistas" listas para pintar.
- * Todas reciben el código del alumno y SOLO devuelven información que le
- * pertenece: si pide una clase en la que no está inscrito, obtiene `null`.
+ * Cada función llama a su endpoint de la API (`@backend <id>`) y devuelve
+ * la "vista" lista para pintar. La API resuelve al alumno con el token de la
+ * cookie: solo devuelve información que le pertenece. Si pide una clase en la
+ * que no está inscrito, la API responde 404 y aquí se devuelve `null`.
+ *
+ * Los cálculos (promedios, estados, créditos) los hace la API con las mismas
+ * reglas que `lib/academic.ts`, así los tres portales muestran la misma cifra.
  *
  * `server-only`: se ejecutan exclusivamente en el servidor.
  */
 import "server-only";
 
-import {
-  approvedCredits,
-  average,
-  classGradeSummary,
-  compareCalendars,
-  curriculumStatuses,
-  isActionable,
-  isPassing,
-  sessionsOverlap,
-  studentTaskStatus,
-  type ClassGradeSummary,
-  type CurriculumStatus,
-} from "@/lib/academic";
-import { getDb } from "@/mocks/db";
-import { CURRICULUM, TOTAL_REQUIRED_CREDITS } from "@/mocks/data/curriculum";
-import { offeringFor, type OfferedGroup } from "@/mocks/data/offering";
-import { KARDEX, STUDENT_PROFILES } from "@/mocks/data/students";
-import type { ClassGroup, Course, KardexEntry, ScheduleEntry, StudentProfile } from "@/types/academic";
+import { cache } from "react";
+
+import type { ClassGradeSummary, CurriculumStatus } from "@/lib/academic";
+import { apiRequest, orNull } from "@/lib/api/client";
+import type { ClassGroup, ClassSession, Course, KardexEntry, ScheduleEntry, StudentProfile } from "@/types/academic";
 import type { Announcement, StudentTaskStatus, Submission, Task } from "@/types/lms";
 import type { StudentRequest } from "@/types/requests";
 
-// ============================================================ Utilidades internas
+// ============================================================ Catálogos compartidos
 
-/** Índice de materias por clave para búsquedas rápidas. */
-const COURSES_BY_KEY = new Map(CURRICULUM.map((c) => [c.key, c]));
+/** Respuesta de `GET /catalog/curriculum`. */
+interface CurriculumResponse {
+  courses: Course[];
+  totalRequiredCredits: number;
+}
+
+/**
+ * Malla curricular completa. `cache()` la pide una sola vez por renderizado,
+ * aunque muchos componentes busquen materias.
+ *
+ * @backend catalog.curriculum
+ */
+export const getCurriculum = cache(() => apiRequest<CurriculumResponse>("catalog.curriculum"));
 
 /**
  * Devuelve la materia de una clave (lanza error si la clave no existe en la malla).
  *
  * @backend catalog.curriculum
  */
-export function getCourse(key: string): Course {
-  const course = COURSES_BY_KEY.get(key);
+export async function getCourse(key: string): Promise<Course> {
+  const course = (await getCurriculum()).courses.find((c) => c.key === key);
   if (!course) throw new Error(`Materia desconocida: ${key}`);
   return course;
 }
 
-/** Grupos en los que está inscrito el alumno. */
-function enrolledGroups(code: string): ClassGroup[] {
-  return getDb().classes.filter((g) => g.studentCodes.includes(code));
-}
-
-/** Entregas del alumno indexadas por id de tarea. */
-function submissionsByTask(code: string): Map<string, Submission> {
-  return new Map(getDb().submissions.filter((s) => s.studentCode === code).map((s) => [s.taskId, s]));
-}
+/**
+ * Calendario escolar en curso, p. ej. "2026B".
+ *
+ * @backend catalog.calendar
+ */
+export const getCurrentCalendar = cache(async () => (await apiRequest<{ calendar: string }>("catalog.calendar")).calendar);
 
 // ============================================================ Perfil
 
 /**
- * Perfil escolar del alumno, o `null` si el código no corresponde a un alumno.
+ * Perfil escolar del alumno, o `null` si no tiene expediente.
  *
  * @backend student.profile
  */
-export function getStudentProfile(code: string): StudentProfile | null {
-  return STUDENT_PROFILES[code] ?? null;
+export async function getStudentProfile(): Promise<StudentProfile | null> {
+  return orNull(apiRequest<StudentProfile>("student.profile"));
 }
 
 // ============================================================ Aula virtual (LMS)
@@ -90,28 +88,11 @@ export interface StudentClassView {
   nextTask?: StudentTaskView;
 }
 
-/** Construye las vistas de tarea de un grupo para el alumno, ordenadas por fecha límite. */
-function buildTaskViews(group: ClassGroup, subs: Map<string, Submission>, now: Date): StudentTaskView[] {
-  const course = getCourse(group.courseKey);
-  return getDb()
-    .tasks.filter((t) => t.classId === group.id)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
-    .map((task) => {
-      const submission = subs.get(task.id);
-      return { task, group, course, submission, status: studentTaskStatus(task, submission, now) };
-    });
-}
-
-/** Construye la vista resumida de una clase. */
-function buildClassView(group: ClassGroup, subs: Map<string, Submission>, now: Date): StudentClassView {
-  const taskViews = buildTaskViews(group, subs, now);
-  return {
-    group,
-    course: getCourse(group.courseKey),
-    grades: classGradeSummary(taskViews.map((v) => v.task), subs),
-    actionableCount: taskViews.filter((v) => isActionable(v.status)).length,
-    nextTask: taskViews.find((v) => v.status === "pendiente"),
-  };
+/** Detalle de una clase del alumno. */
+export interface StudentClassDetail extends StudentClassView {
+  tasks: StudentTaskView[];
+  announcements: Announcement[];
+  studentCount: number;
 }
 
 /**
@@ -119,56 +100,32 @@ function buildClassView(group: ClassGroup, subs: Map<string, Submission>, now: D
  *
  * @backend student.classes
  */
-export function getStudentClasses(code: string): StudentClassView[] {
-  const subs = submissionsByTask(code);
-  const now = new Date();
-  return enrolledGroups(code).map((g) => buildClassView(g, subs, now));
-}
+export const getStudentClasses = cache(() => apiRequest<StudentClassView[]>("student.classes"));
 
 /**
  * Detalle de una clase: resumen, tareas, avisos y tamaño del grupo. `null` si no está inscrito.
  *
  * @backend student.class
  */
-export function getStudentClass(code: string, classId: string) {
-  const group = enrolledGroups(code).find((g) => g.id === classId);
-  if (!group) return null;
-  const subs = submissionsByTask(code);
-  const now = new Date();
-  const announcements: Announcement[] = getDb()
-    .announcements.filter((a) => a.classId === classId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)); // Más recientes primero
-  return {
-    ...buildClassView(group, subs, now),
-    tasks: buildTaskViews(group, subs, now),
-    announcements,
-    studentCount: group.studentCodes.length,
-  };
-}
+export const getStudentClass = cache((classId: string) =>
+  orNull(apiRequest<StudentClassDetail>("student.class", { params: { classId } })),
+);
 
 /**
  * Una tarea concreta del alumno. `null` si no existe o no pertenece a sus clases.
  *
  * @backend student.task
  */
-export function getStudentTask(code: string, classId: string, taskId: string): StudentTaskView | null {
-  const group = enrolledGroups(code).find((g) => g.id === classId);
-  if (!group) return null;
-  return buildTaskViews(group, submissionsByTask(code), new Date()).find((v) => v.task.id === taskId) ?? null;
-}
+export const getStudentTask = cache((classId: string, taskId: string) =>
+  orNull(apiRequest<StudentTaskView>("student.task", { params: { classId, taskId } })),
+);
 
 /**
  * Todas las tareas del alumno en todas sus clases, ordenadas por fecha límite.
  *
  * @backend student.tasks
  */
-export function getStudentTasks(code: string): StudentTaskView[] {
-  const subs = submissionsByTask(code);
-  const now = new Date();
-  return enrolledGroups(code)
-    .flatMap((g) => buildTaskViews(g, subs, now))
-    .sort((a, b) => a.task.dueAt.localeCompare(b.task.dueAt));
-}
+export const getStudentTasks = cache(() => apiRequest<StudentTaskView[]>("student.tasks"));
 
 /**
  * Promedio del semestre en curso: media de los promedios actuales de las
@@ -177,7 +134,8 @@ export function getStudentTasks(code: string): StudentTaskView[] {
  * @backend local — cálculo sobre datos ya obtenidos; no requiere endpoint.
  */
 export function semesterAverage(classes: StudentClassView[]): number | null {
-  return average(classes.flatMap((c) => (c.grades.currentAverage === null ? [] : [c.grades.currentAverage])));
+  const values = classes.flatMap((c) => (c.grades.currentAverage === null ? [] : [c.grades.currentAverage]));
+  return values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
 }
 
 // ============================================================ Kardex y créditos
@@ -203,26 +161,7 @@ export interface KardexView {
 /**
  * @backend student.kardex
  */
-export function getKardexView(code: string): KardexView {
-  const kardex = KARDEX[code] ?? [];
-  const calendars = [...new Set(kardex.map((e) => e.calendar))].sort(compareCalendars);
-  const approvedKeys = new Set(kardex.filter((e) => isPassing(e.grade)).map((e) => e.courseKey));
-  const attemptedKeys = new Set(kardex.map((e) => e.courseKey));
-
-  return {
-    calendars: calendars.map((calendar) => {
-      const rows = kardex
-        .filter((e) => e.calendar === calendar)
-        .map((entry) => ({ entry, course: getCourse(entry.courseKey), passed: isPassing(entry.grade) }));
-      return { calendar, rows, average: average(rows.map((r) => r.entry.grade)) };
-    }),
-    generalAverage: average(kardex.map((e) => e.grade)),
-    approvedCredits: approvedCredits(kardex, CURRICULUM),
-    requiredCredits: TOTAL_REQUIRED_CREDITS,
-    approvedCount: approvedKeys.size,
-    pendingFailedCount: [...attemptedKeys].filter((k) => !approvedKeys.has(k)).length,
-  };
-}
+export const getKardexView = cache(() => apiRequest<KardexView>("student.kardex"));
 
 // ============================================================ Malla curricular
 
@@ -238,23 +177,8 @@ export interface CurriculumCourseView {
  *
  * @backend student.curriculum
  */
-export function getCurriculumView(code: string) {
-  const kardex = KARDEX[code] ?? [];
-  const enrolledKeys = new Set(enrolledGroups(code).map((g) => g.courseKey));
-  const statuses = curriculumStatuses(CURRICULUM, kardex, enrolledKeys);
-
-  const semesters = [...new Set(CURRICULUM.map((c) => c.semester))].sort((a, b) => a - b);
-  return semesters.map((semester) => ({
-    semester,
-    courses: CURRICULUM.filter((c) => c.semester === semester).map<CurriculumCourseView>((course) => {
-      const grades = kardex.filter((e) => e.courseKey === course.key).map((e) => e.grade);
-      return {
-        course,
-        status: statuses.get(course.key)!,
-        bestGrade: grades.length ? Math.max(...grades) : undefined,
-      };
-    }),
-  }));
+export function getCurriculumView(): Promise<{ semester: number; courses: CurriculumCourseView[] }[]> {
+  return apiRequest("student.curriculum");
 }
 
 // ============================================================ Horario
@@ -264,10 +188,8 @@ export function getCurriculumView(code: string) {
  *
  * @backend student.schedule
  */
-export function getSchedule(code: string): ScheduleEntry[] {
-  return enrolledGroups(code)
-    .flatMap((group) => group.sessions.map((session) => ({ session, group, course: getCourse(group.courseKey) })))
-    .sort((a, b) => a.session.day - b.session.day || a.session.start.localeCompare(b.session.start));
+export function getSchedule(): Promise<ScheduleEntry[]> {
+  return apiRequest("student.schedule");
 }
 
 // ============================================================ Trámites
@@ -277,10 +199,8 @@ export function getSchedule(code: string): ScheduleEntry[] {
  *
  * @backend student.requests
  */
-export function getStudentRequests(code: string): StudentRequest[] {
-  return getDb()
-    .requests.filter((r) => r.studentCode === code)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+export function getStudentRequests(): Promise<StudentRequest[]> {
+  return apiRequest("student.requests");
 }
 
 /**
@@ -288,8 +208,21 @@ export function getStudentRequests(code: string): StudentRequest[] {
  *
  * @backend student.request
  */
-export function getStudentRequest(code: string, id: string): StudentRequest | null {
-  return getDb().requests.find((r) => r.id === id && r.studentCode === code) ?? null;
+export const getStudentRequest = cache((id: string) =>
+  orNull(apiRequest<StudentRequest>("student.request", { params: { requestId: id } })),
+);
+
+/** Grupo de la oferta del calendario (alta de materia). */
+export interface OfferedGroup {
+  /** NRC del grupo. */
+  id: string;
+  courseKey: string;
+  section: string;
+  calendar: string;
+  professorName: string;
+  sessions: ClassSession[];
+  /** Lugares restantes. */
+  seats: number;
 }
 
 /** Grupo ofertado con la indicación de si choca con el horario actual del alumno. */
@@ -298,42 +231,13 @@ export interface AltaGroupOption extends OfferedGroup {
 }
 
 /**
- * Lugares que le quedan a un grupo ofertado. Cuando Control Escolar aprueba
- * un alta, el grupo se crea en la base simulada con los alumnos inscritos por
- * ese medio; cada uno ocupa un lugar del cupo original.
- *
- * @backend catalog.offering
- */
-export function offeredSeatsLeft(group: OfferedGroup): number {
-  const enrolled = getDb().classes.find((g) => g.id === group.id)?.studentCodes.length ?? 0;
-  return Math.max(0, group.seats - enrolled);
-}
-
-/**
- * Opciones para la solicitud de alta: materias "disponibles" (prerrequisitos
- * cumplidos, no aprobadas y no inscritas) y sus grupos ofertados. Cada grupo
- * indica si se traslapa con alguna clase que ya cursa el alumno.
+ * Opciones para la solicitud de alta: materias disponibles o reprobadas con
+ * sus grupos ofertados, lugares restantes y traslapes con su horario.
  *
  * @backend student.altaOptions
  */
-export function getAltaOptions(code: string): { course: Course; groups: AltaGroupOption[] }[] {
-  const kardex = KARDEX[code] ?? [];
-  const groups = enrolledGroups(code);
-  const statuses = curriculumStatuses(CURRICULUM, kardex, new Set(groups.map((g) => g.courseKey)));
-  const mySessions = groups.flatMap((g) => g.sessions);
-
-  return CURRICULUM.filter((c) => {
-    const status = statuses.get(c.key);
-    // Una materia reprobada también puede darse de alta para recursarla.
-    return status === "disponible" || status === "reprobada";
-  }).map((course) => ({
-    course,
-    groups: offeringFor(course.key).map((g) => ({
-      ...g,
-      seats: offeredSeatsLeft(g),
-      conflict: g.sessions.some((s) => mySessions.some((m) => sessionsOverlap(s, m))),
-    })),
-  }));
+export function getAltaOptions(): Promise<{ course: Course; groups: AltaGroupOption[] }[]> {
+  return apiRequest("student.altaOptions");
 }
 
 /**
@@ -341,6 +245,6 @@ export function getAltaOptions(code: string): { course: Course; groups: AltaGrou
  *
  * @backend student.bajaOptions
  */
-export function getBajaOptions(code: string): { group: ClassGroup; course: Course }[] {
-  return enrolledGroups(code).map((group) => ({ group, course: getCourse(group.courseKey) }));
+export function getBajaOptions(): Promise<{ group: ClassGroup; course: Course }[]> {
+  return apiRequest("student.bajaOptions");
 }

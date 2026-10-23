@@ -6,38 +6,31 @@
  *
  * Igual que las del alumno, cada acción:
  *  1. Verifica la sesión y el rol con `requireRole("profesor")`.
- *  2. Comprueba que el grupo sea del profesor (nunca se confía en el NRC que
- *     llega del formulario).
- *  3. Valida los datos con Zod y las reglas de negocio.
- *  4. Modifica la base simulada (`getDb()`), que es la misma que lee el
- *     portal del alumno: lo que el profesor publica o califica lo ve el alumno.
- *  5. Revalida ambos portales.
+ *  2. Valida el formato con Zod (respuesta inmediata en el formulario).
+ *  3. Llama a la API, que comprueba que el grupo sea del profesor (nunca se
+ *     confía en el NRC del formulario), aplica las reglas de negocio
+ *     (traslapes, ponderaciones, calificación todo o nada) y guarda el cambio.
+ *  4. Revalida los portales: lo que el profesor publica o califica lo ve el alumno.
  */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
-import { sessionsOverlap, toMinutes } from "@/lib/academic";
+import { toMinutes } from "@/lib/academic";
 import type { ActionState } from "@/lib/actions/student";
+import { apiRequest, toActionState } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/dal";
 import { fromDateTimeLocal } from "@/lib/format";
-import { deleteStoredFiles, getDb, nextId, saveDb, storeUploadedFiles } from "@/mocks/db";
-import { CURRICULUM } from "@/mocks/data/curriculum";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
-import { templateAttachment, TEMPLATE_FILES } from "@/mocks/data/templates";
-import { getStudentDirectory, getTaughtGroup } from "@/services/teacher";
-import type { ClassColor, ClassGroup, ClassSession, Weekday } from "@/types/academic";
-import type { FileAttachment, Task, TaskCategory } from "@/types/lms";
+import { getTaughtGroup } from "@/services/teacher";
+import type { ClassColor, ClassGroup } from "@/types/academic";
+import type { Task, TaskCategory } from "@/types/lms";
 
-/**
- * Confirma un cambio: guarda la base simulada (persistencia en Docker) y
- * refresca los portales del profesor y del alumno.
- */
-function saveAndRevalidate() {
-  saveDb();
+/** Refresca los portales del profesor, del alumno y del administrativo (detección temprana). */
+function revalidatePortals() {
   revalidatePath("/profesor", "layout");
   revalidatePath("/alumno", "layout");
+  revalidatePath("/admin", "layout");
 }
 
 /** Convierte un error de Zod en el estado que esperan los formularios. */
@@ -81,11 +74,11 @@ const classFields = {
       }
     })
     .pipe(z.array(sessionSchema).min(1, "Agrega al menos una sesión.").max(4, "Máximo 4 sesiones por semana.")),
-  studentCodes: z.array(z.string()),
+  studentCodes: z.array(z.string()).transform((codes) => [...new Set(codes)]),
 };
 
 const CreateClassSchema = z.object({
-  courseKey: z.string().refine((k) => CURRICULUM.some((c) => c.key === k), "Elige una materia."),
+  courseKey: z.string().min(1, "Elige una materia."),
   section: z
     .string()
     .trim()
@@ -102,105 +95,44 @@ function classFormEntries(formData: FormData) {
 }
 
 /**
- * Reglas de negocio del horario y la lista de un grupo:
- *  - Las sesiones del grupo no se traslapan entre sí.
- *  - No chocan con otros grupos del mismo profesor.
- *  - Todos los alumnos existen en el directorio.
- * Devuelve el mensaje de error o `null` si todo es válido.
- */
-function validateGroupRules(
-  professorCode: string,
-  sessions: ClassSession[],
-  studentCodes: string[],
-  excludeClassId?: string,
-): ActionState | null {
-  for (let i = 0; i < sessions.length; i++) {
-    for (let j = i + 1; j < sessions.length; j++) {
-      if (sessionsOverlap(sessions[i], sessions[j])) {
-        return { fieldErrors: { sessions: ["Dos sesiones del grupo se traslapan."] } };
-      }
-    }
-  }
-  const others = getDb().classes.filter((g) => g.professorCode === professorCode && g.id !== excludeClassId);
-  for (const s of sessions) {
-    const clash = others.find((g) => g.sessions.some((o) => sessionsOverlap(s, o)));
-    if (clash) {
-      return { fieldErrors: { sessions: [`Una sesión choca con tu grupo ${clash.section} (NRC ${clash.id}).`] } };
-    }
-  }
-  const known = new Set(getStudentDirectory().map((s) => s.code));
-  if (studentCodes.some((c) => !known.has(c))) return { fieldErrors: { studentCodes: ["Hay alumnos que no existen."] } };
-  return null;
-}
-
-/**
  * Crea una clase (grupo) nueva a nombre del profesor y redirige a su aula.
- * El NRC se genera con un consecutivo, como lo haría control escolar.
+ * La API revisa sección repetida, traslapes, choques con otros grupos del
+ * profesor y alumnos inexistentes, y asigna el NRC.
  *
  * @backend teacher.createClass
  */
 export async function createClass(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const parsed = CreateClassSchema.safeParse(classFormEntries(formData));
   if (!parsed.success) return zodErrorState(parsed.error);
-  const data = parsed.data;
-  const sessions = data.sessions.map((s) => ({ ...s, day: s.day as Weekday }));
-  const studentCodes = [...new Set(data.studentCodes)];
 
-  const db = getDb();
-  // Una materia no puede tener dos grupos con la misma sección en el calendario
-  // (se revisa primero: es el error más directo de corregir).
-  if (db.classes.some((g) => g.courseKey === data.courseKey && g.section === data.section && g.calendar === CURRENT_CALENDAR)) {
-    return { fieldErrors: { section: ["Ya existe un grupo de esta materia con esa sección."] } };
+  let group: ClassGroup;
+  try {
+    group = await apiRequest<ClassGroup>("teacher.createClass", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
   }
-
-  const ruleError = validateGroupRules(user.code, sessions, studentCodes);
-  if (ruleError) return ruleError;
-
-  const group: ClassGroup = {
-    id: String(db.nextClassNumber++),
-    courseKey: data.courseKey,
-    section: data.section,
-    calendar: CURRENT_CALENDAR,
-    professorCode: user.code,
-    professorName: user.name,
-    sessions,
-    studentCodes,
-    lms: { description: data.description, color: data.color },
-  };
-  db.classes.push(group);
-
-  saveAndRevalidate();
+  revalidatePortals();
   redirect(`/profesor/clases/${group.id}`);
 }
 
 /**
  * Guarda la configuración de una clase existente: descripción, color de la
- * portada, horario y lista de alumnos. La materia y la sección no cambian
- * (identifican al grupo junto con el NRC).
+ * portada, horario y lista de alumnos. La materia y la sección no cambian.
  *
  * @backend teacher.updateClass
  */
 export async function updateClass(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const parsed = UpdateClassSchema.safeParse(classFormEntries(formData));
   if (!parsed.success) return zodErrorState(parsed.error);
-  const data = parsed.data;
-
-  const group = getTaughtGroup(user.code, data.classId);
-  if (!group) return { error: "La clase no existe o no es tuya." };
-
-  const sessions = data.sessions.map((s) => ({ ...s, day: s.day as Weekday }));
-  const studentCodes = [...new Set(data.studentCodes)];
-  const ruleError = validateGroupRules(user.code, sessions, studentCodes, group.id);
-  if (ruleError) return ruleError;
-
-  // `getTaughtGroup` devuelve el objeto de la base, así que se modifica en sitio.
-  group.lms = { description: data.description, color: data.color };
-  group.sessions = sessions;
-  group.studentCodes = studentCodes;
-
-  saveAndRevalidate();
+  const { classId, ...body } = parsed.data;
+  try {
+    await apiRequest("teacher.updateClass", { params: { classId }, body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
   return { ok: true, message: "Cambios guardados." };
 }
 
@@ -217,19 +149,15 @@ const AnnouncementSchema = z.object({
  * @backend teacher.postAnnouncement
  */
 export async function postAnnouncement(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const parsed = AnnouncementSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return zodErrorState(parsed.error);
-  if (!getTaughtGroup(user.code, parsed.data.classId)) return { error: "La clase no existe o no es tuya." };
-
-  getDb().announcements.push({
-    id: nextId("aviso"),
-    classId: parsed.data.classId,
-    authorName: user.name,
-    body: parsed.data.body,
-    createdAt: new Date().toISOString(),
-  });
-  saveAndRevalidate();
+  try {
+    await apiRequest("teacher.postAnnouncement", { params: { classId: parsed.data.classId }, body: { body: parsed.data.body } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
   return { ok: true, message: "Aviso publicado." };
 }
 
@@ -239,13 +167,13 @@ export async function postAnnouncement(_prev: ActionState, formData: FormData): 
  * @backend teacher.deleteAnnouncement
  */
 export async function deleteAnnouncement(classId: string, announcementId: string): Promise<ActionState> {
-  const user = await requireRole("profesor");
-  if (!getTaughtGroup(user.code, classId)) return { error: "La clase no existe o no es tuya." };
-  const db = getDb();
-  const before = db.announcements.length;
-  db.announcements = db.announcements.filter((a) => !(a.id === announcementId && a.classId === classId));
-  if (db.announcements.length === before) return { error: "El aviso no existe." };
-  saveAndRevalidate();
+  await requireRole("profesor");
+  try {
+    await apiRequest("teacher.deleteAnnouncement", { params: { classId, announcementId } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
   return { ok: true };
 }
 
@@ -275,7 +203,7 @@ const TaskSchema = z.object({
     }
     return iso;
   }),
-  templateIds: z.array(z.string().refine((id) => id in TEMPLATE_FILES, "Plantilla desconocida.")),
+  templateIds: z.array(z.string()),
   keepAttachmentIds: z.array(z.string()),
   announce: z.boolean(),
 });
@@ -289,17 +217,15 @@ const TaskSchema = z.object({
  * institucionales), `keepAttachmentIds` (adjuntos que se conservan al
  * editar), `files` (material nuevo) y `announce` (publicar aviso en el tablón).
  *
- * Reglas:
- *  - La suma de ponderaciones de cada grupo no puede pasar de 100 %.
- *  - No se puede cambiar la modalidad de una actividad que ya tiene entregas.
- *  - El material subido se guarda por grupo, para que el control de acceso
- *    de `/api/archivos` lo asocie con la clase correcta.
+ * La API aplica las reglas: la suma de ponderaciones de cada grupo no pasa
+ * de 100 %, no se cambia la modalidad si ya hay entregas y el material se
+ * guarda por grupo (el acceso a los archivos depende de la clase).
  *
  * @backend teacher.createTask
  * @backend teacher.updateTask
  */
 export async function saveTask(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const parsed = TaskSchema.safeParse({
     ...Object.fromEntries(formData),
     taskId: formData.get("taskId") ? String(formData.get("taskId")) : undefined,
@@ -310,7 +236,6 @@ export async function saveTask(_prev: ActionState, formData: FormData): Promise<
   });
   if (!parsed.success) return zodErrorState(parsed.error);
   const data = parsed.data;
-  const db = getDb();
 
   // Material nuevo: se descartan entradas vacías (sin archivo elegido).
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
@@ -321,89 +246,39 @@ export async function saveTask(_prev: ActionState, formData: FormData): Promise<
     return { fieldErrors: { files: ["El tamaño total de los archivos no puede superar 5 MB."] } };
   }
 
-  // Todos los grupos deben ser del profesor.
-  const groups = data.classIds.map((id) => getTaughtGroup(user.code, id));
-  if (groups.some((g) => !g)) return { error: "Alguno de los grupos no existe o no es tuyo." };
-
-  // Al editar: la tarea debe existir en el (único) grupo indicado.
-  const existing = data.taskId ? db.tasks.find((t) => t.id === data.taskId && t.classId === data.classIds[0]) : undefined;
-  if (data.taskId && (!existing || data.classIds.length !== 1)) return { error: "La actividad no existe." };
-
-  // Regla de ponderaciones por grupo (sin contar la propia tarea al editar).
-  for (const group of groups as ClassGroup[]) {
-    const committed = db.tasks
-      .filter((t) => t.classId === group.id && t.id !== data.taskId)
-      .reduce((sum, t) => sum + t.weight, 0);
-    if (committed + data.weight > 100) {
-      return {
-        fieldErrors: {
-          weight: [`En el grupo ${group.section} (NRC ${group.id}) solo queda ${100 - committed} % por asignar.`],
-        },
-      };
-    }
+  // Cuerpo multipart para la API; los arreglos van como campos repetidos.
+  const body = new FormData();
+  for (const [key, value] of Object.entries({
+    title: data.title, description: data.description, mode: data.mode, category: data.category,
+    weight: String(data.weight), dueAt: data.dueAt, announce: String(data.announce),
+  })) {
+    body.set(key, value);
   }
-
-  const templates = data.templateIds.map(templateAttachment);
+  data.templateIds.forEach((id) => body.append("templateIds", id));
+  data.keepAttachmentIds.forEach((id) => body.append("keepAttachmentIds", id));
+  files.forEach((file) => body.append("files", file, file.name));
 
   // ---------------------------------------------------------------- Edición
-  if (existing) {
-    const hasSubmissions = db.submissions.some((s) => s.taskId === existing.id && s.submittedAt !== undefined);
-    if (existing.mode !== data.mode && hasSubmissions) {
-      return { fieldErrors: { mode: ["No puedes cambiar la modalidad: ya hay entregas de alumnos."] } };
+  if (data.taskId) {
+    const classId = data.classIds[0];
+    try {
+      await apiRequest("teacher.updateTask", { params: { classId, taskId: data.taskId }, formData: body });
+    } catch (error) {
+      return toActionState(error);
     }
-    // Adjuntos subidos que el profesor quitó: se libera su contenido.
-    const uploaded = existing.attachments.filter((a) => !(a.id in TEMPLATE_FILES));
-    const kept = uploaded.filter((a) => data.keepAttachmentIds.includes(a.id));
-    deleteStoredFiles(uploaded.filter((a) => !kept.includes(a)));
-    const newFiles = await storeUploadedFiles(files, { ownerCode: user.code, classId: existing.classId, kind: "material" });
-
-    Object.assign(existing, {
-      title: data.title,
-      description: data.description,
-      mode: data.mode,
-      category: data.category,
-      weight: data.weight,
-      dueAt: data.dueAt,
-      attachments: [...templates, ...kept, ...newFiles],
-    } satisfies Partial<Task>);
-
-    saveAndRevalidate();
-    redirect(`/profesor/clases/${existing.classId}/tareas/${existing.id}`);
+    revalidatePortals();
+    redirect(`/profesor/clases/${classId}/tareas/${data.taskId}`);
   }
 
   // ---------------------------------------------------------------- Creación (uno o varios grupos)
-  const now = new Date().toISOString();
-  const created: Task[] = [];
-  for (const group of groups as ClassGroup[]) {
-    const uploaded: FileAttachment[] = await storeUploadedFiles(files, { ownerCode: user.code, classId: group.id, kind: "material" });
-    const task: Task = {
-      id: nextId(`${group.id}-t`),
-      classId: group.id,
-      title: data.title,
-      description: data.description,
-      mode: data.mode,
-      category: data.category,
-      weight: data.weight,
-      dueAt: data.dueAt,
-      createdAt: now,
-      attachments: [...templates, ...uploaded],
-    };
-    db.tasks.push(task);
-    created.push(task);
-
-    // Aviso automático en el tablón, como hace Classroom al publicar trabajo.
-    if (data.announce) {
-      db.announcements.push({
-        id: nextId("aviso"),
-        classId: group.id,
-        authorName: user.name,
-        body: `Nueva actividad publicada: «${task.title}» (${task.category}, ${task.weight} %). Revisa los detalles en Trabajo de clase.`,
-        createdAt: now,
-      });
-    }
+  data.classIds.forEach((id) => body.append("classIds", id));
+  let created: Task[];
+  try {
+    created = await apiRequest<Task[]>("teacher.createTask", { formData: body });
+  } catch (error) {
+    return toActionState(error);
   }
-
-  saveAndRevalidate();
+  revalidatePortals();
   // Con un solo grupo se abre la actividad; con varios, el listado general.
   redirect(created.length === 1 ? `/profesor/clases/${created[0].classId}/tareas/${created[0].id}` : "/profesor/tareas");
 }
@@ -414,20 +289,13 @@ export async function saveTask(_prev: ActionState, formData: FormData): Promise<
  * @backend teacher.deleteTask
  */
 export async function deleteTask(classId: string, taskId: string): Promise<ActionState> {
-  const user = await requireRole("profesor");
-  if (!getTaughtGroup(user.code, classId)) return { error: "La clase no existe o no es tuya." };
-  const db = getDb();
-  const task = db.tasks.find((t) => t.id === taskId && t.classId === classId);
-  if (!task) return { error: "La actividad no existe." };
-
-  // Se libera el material subido y los archivos de las entregas.
-  deleteStoredFiles(task.attachments.filter((a) => !(a.id in TEMPLATE_FILES)));
-  const subs = db.submissions.filter((s) => s.taskId === taskId);
-  subs.forEach((s) => deleteStoredFiles(s.files));
-
-  db.tasks = db.tasks.filter((t) => t.id !== taskId);
-  db.submissions = db.submissions.filter((s) => s.taskId !== taskId);
-  saveAndRevalidate();
+  await requireRole("profesor");
+  try {
+    await apiRequest("teacher.deleteTask", { params: { classId, taskId } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
   return { ok: true };
 }
 
@@ -442,63 +310,41 @@ const gradeSchema = z
 /**
  * Guarda las calificaciones de una actividad para todo el grupo.
  *
- * Por cada alumno inscrito lee `grade-<código>` y `feedback-<código>`:
- *  - Calificación con valor: se crea o actualiza el registro (las tareas
- *    presenciales no tienen entrega, así que el registro se crea aquí).
- *  - Calificación vacía: si antes tenía calificación, se retira (la entrega
- *    vuelve a "en revisión"); si no hubo entrega, se borra el registro.
- * Solo se toca `gradedAt` en los alumnos cuya calificación o comentario cambió.
+ * Por cada alumno inscrito lee `grade-<código>` y `feedback-<código>` y los
+ * envía a la API en una sola operación (todo o nada): una calificación
+ * vacía retira la que hubiera. Si alguna es inválida no se guarda ninguna.
  *
  * @backend teacher.grade
  */
 export async function gradeTask(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireRole("profesor");
+  await requireRole("profesor");
   const classId = String(formData.get("classId") ?? "");
   const taskId = String(formData.get("taskId") ?? "");
-  const group = getTaughtGroup(user.code, classId);
-  const db = getDb();
-  if (!group || !db.tasks.some((t) => t.id === taskId && t.classId === classId)) {
-    return { error: "La actividad no existe." };
-  }
+  const group = await getTaughtGroup(classId);
+  if (!group) return { error: "La actividad no existe." };
 
-  // Primero se valida todo; si hay un error no se guarda nada.
+  // Primero se valida todo; los errores van en la fila de cada alumno.
   const fieldErrors: Record<string, string[]> = {};
-  const entries = group.studentCodes.map((code) => {
+  const grades = group.studentCodes.map((code) => {
     const grade = gradeSchema.safeParse(String(formData.get(`grade-${code}`) ?? ""));
-    const feedback = String(formData.get(`feedback-${code}`) ?? "").trim().slice(0, 500);
     if (!grade.success) fieldErrors[code] = [grade.error.issues[0].message];
-    return { code, grade: grade.success && grade.data !== "" ? Number(grade.data) : undefined, feedback };
+    return {
+      studentCode: code,
+      grade: grade.success && grade.data !== "" ? Number(grade.data) : null,
+      feedback: String(formData.get(`feedback-${code}`) ?? "").trim().slice(0, 500),
+    };
   });
   if (Object.keys(fieldErrors).length > 0) return { error: "Hay calificaciones inválidas.", fieldErrors };
 
-  const now = new Date().toISOString();
-  let changed = 0;
-  for (const { code, grade, feedback } of entries) {
-    const sub = db.submissions.find((s) => s.taskId === taskId && s.studentCode === code);
-    if (grade === undefined) {
-      if (sub?.grade === undefined) continue; // Nada que retirar.
-      changed++;
-      if (sub.submittedAt) {
-        delete sub.grade;
-        delete sub.feedback;
-        delete sub.gradedAt;
-      } else {
-        db.submissions = db.submissions.filter((s) => s !== sub);
-      }
-      continue;
-    }
-    if (sub && sub.grade === grade && (sub.feedback ?? "") === feedback) continue; // Sin cambios.
-    changed++;
-    if (sub) {
-      Object.assign(sub, { grade, feedback: feedback || undefined, gradedAt: now });
-    } else {
-      db.submissions.push({ taskId, studentCode: code, files: [], grade, feedback: feedback || undefined, gradedAt: now });
-    }
+  let updated: number;
+  try {
+    ({ updated } = await apiRequest<{ updated: number }>("teacher.grade", { params: { classId, taskId }, body: { grades } }));
+  } catch (error) {
+    return toActionState(error);
   }
-
-  saveAndRevalidate();
+  revalidatePortals();
   return {
     ok: true,
-    message: changed === 0 ? "No había cambios que guardar." : `${changed} ${changed === 1 ? "calificación actualizada" : "calificaciones actualizadas"}.`,
+    message: updated === 0 ? "No había cambios que guardar." : `${updated} ${updated === 1 ? "calificación actualizada" : "calificaciones actualizadas"}.`,
   };
 }

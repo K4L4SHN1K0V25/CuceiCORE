@@ -1,15 +1,16 @@
 /**
- * Firma y verificación del token de sesión (JWT).
+ * Verificación del token de sesión (JWT) que emite la API.
  *
- * La sesión es "sin estado": todo lo necesario (código y roles) viaja dentro
- * de un JWT firmado con HMAC-SHA256 y guardado en una cookie. Como la firma
- * depende de una clave secreta que solo conoce el servidor, el navegador
- * puede leer el token pero no alterarlo sin invalidarlo.
+ * El token lo emite la API (FastAPI, `POST /auth/login`): un JWT HS256 con
+ * el código (`sub`) y los roles, firmado con el mismo `SESSION_SECRET` que
+ * usa este módulo para verificarlo. Se guarda en una cookie `httpOnly`; el
+ * navegador no puede alterarlo sin invalidar la firma. La revocación (logout)
+ * la comprueba la API en cada petición.
  *
  * Este módulo no usa `next/headers` a propósito: así lo pueden importar tanto
  * el proxy (`src/proxy.ts`) como el código de servidor (`session.ts`).
  */
-import { jwtVerify, SignJWT } from "jose";
+import { jwtVerify } from "jose";
 
 import { ROLES, type Role } from "@/types/roles";
 
@@ -47,16 +48,6 @@ function getSecretKey(): Uint8Array {
     return new TextEncoder().encode(DEV_FALLBACK_SECRET);
   }
   return new TextEncoder().encode(secret);
-}
-
-/** Crea y firma un token con el payload y una fecha de expiración. */
-export async function signSessionToken(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ roles: payload.roles })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(payload.code) // "sub" (subject): identificador del usuario
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
-    .sign(getSecretKey());
 }
 
 /**

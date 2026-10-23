@@ -39,15 +39,15 @@ const CATEGORY_ORDER: TaskCategory[] = ["Proyecto", "Examen", "Práctica", "Tare
 /** Título dinámico de la pestaña: nombre de la materia. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { classId } = await params;
-  const user = await requireRole("alumno");
-  return { title: getStudentClass(user.code, classId)?.course.name ?? "Clase" };
+  await requireRole("alumno");
+  return { title: (await getStudentClass(classId))?.course.name ?? "Clase" };
 }
 
 /** Renderiza la portada y las tres pestañas de la clase. */
 export default async function StudentClassPage({ params }: PageProps) {
   const { classId } = await params;
-  const user = await requireRole("alumno");
-  const data = getStudentClass(user.code, classId);
+  await requireRole("alumno");
+  const data = await getStudentClass(classId);
   if (!data) notFound();
 
   const { group, course, grades, tasks, announcements, studentCount } = data;

@@ -14,9 +14,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ScheduleGrid } from "@/components/shared/schedule-grid";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toMinutes } from "@/lib/academic";
+import { getCurrentCalendar } from "@/services/student";
 import { requireRole } from "@/lib/auth/dal";
 import { weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
 import { getTeacherClasses, getTeacherSchedule } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
@@ -24,9 +24,9 @@ export const metadata: Metadata = { title: "Horario · Profesor" };
 
 /** Cuadrícula semanal + tabla de grupos a cargo. */
 export default async function TeacherSchedulePage() {
-  const user = await requireRole("profesor");
-  const entries = getTeacherSchedule(user.code);
-  const classes = getTeacherClasses(user.code);
+  await requireRole("profesor");
+  const entries = await getTeacherSchedule();
+  const classes = await getTeacherClasses();
   // Horas frente a grupo por semana: suma de la duración de todas las sesiones.
   const weeklyHours = entries.reduce((sum, e) => sum + (toMinutes(e.session.end) - toMinutes(e.session.start)), 0) / 60;
 
@@ -34,7 +34,7 @@ export default async function TeacherSchedulePage() {
     <>
       <PageHeader
         title="Horario"
-        description={`Calendario ${CURRENT_CALENDAR} · ${classes.length} grupos · ${Math.round(weeklyHours)} horas frente a grupo por semana`}
+        description={`Calendario ${(await getCurrentCalendar())} · ${classes.length} grupos · ${Math.round(weeklyHours)} horas frente a grupo por semana`}
       />
 
       {entries.length === 0 ? (

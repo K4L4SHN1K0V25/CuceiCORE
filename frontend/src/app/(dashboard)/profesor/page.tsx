@@ -24,9 +24,9 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { requireRole } from "@/lib/auth/dal";
+import { getCurrentCalendar } from "@/services/student";
 import { formatDateTime, formatGrade, formatLongDate, formatRelative, weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
 import {
   countDistinctStudents,
   getReviewQueue,
@@ -64,13 +64,13 @@ export default async function ProfesorDashboardPage() {
   const user = await requireRole("profesor");
   const now = new Date();
 
-  const classes = getTeacherClasses(user.code);
-  const reviewQueue = getReviewQueue(user.code);
-  const upcoming = getUpcomingTasks(user.code, UPCOMING_DAYS);
+  const classes = await getTeacherClasses();
+  const reviewQueue = await getReviewQueue();
+  const upcoming = await getUpcomingTasks(UPCOMING_DAYS);
 
   // Sesiones de hoy (según el día en la zona horaria de Guadalajara).
   const today = weekdayInTimeZone(now);
-  const todaySessions = getTeacherSchedule(user.code).filter((e) => e.session.day === today);
+  const todaySessions = (await getTeacherSchedule()).filter((e) => e.session.day === today);
 
   const lateCount = reviewQueue.filter((r) => r.late).length;
   const presencialPending = classes.reduce((sum, c) => sum + c.presencialPendingCount, 0);
@@ -82,7 +82,7 @@ export default async function ProfesorDashboardPage() {
     <>
       <PageHeader
         title={`Hola, ${shortName}`}
-        description={`${formatLongDate(now)} · ${user.department} · Calendario ${CURRENT_CALENDAR}`}
+        description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
 
       {/* --- Indicadores --- */}

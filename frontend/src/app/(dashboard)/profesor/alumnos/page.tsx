@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Alumnos · Profesor" };
 
 /** Directorio de alumnos del profesor. */
 export default async function TeacherStudentsPage() {
-  const user = await requireRole("profesor");
-  const students = getTeacherStudents(user.code);
+  await requireRole("profesor");
+  const students = await getTeacherStudents();
 
   // Se aplanan los datos a una forma serializable para el Client Component.
   const rows: StudentTableRow[] = students
@@ -34,7 +34,7 @@ export default async function TeacherStudentsPage() {
       lateCount: s.lateCount,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "es") || a.groupLabel.localeCompare(b.groupLabel, "es"));
-  const groups = getTaughtGroupOptions(user.code).map(({ group, course }) => ({ id: group.id, label: `${course.name} · ${group.section}` }));
+  const groups = (await getTaughtGroupOptions()).map(({ group, course }) => ({ id: group.id, label: `${course.name} · ${group.section}` }));
   const distinct = new Set(rows.map((r) => r.code)).size;
 
   return (

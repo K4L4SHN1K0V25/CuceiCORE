@@ -7,6 +7,7 @@
  *  | Ruta solicitada          | Sin sesión           | Con sesión                       |
  *  |--------------------------|----------------------|----------------------------------|
  *  | "/" o "/login"           | "/" → "/login"       | → dashboard del rol principal    |
+ *  | "/login?expirada=1"      | login                | borra la cookie y muestra login  |
  *  | Portal de un rol que SÍ  | → "/login?next=ruta" | continúa                         |
  *  |   tiene el usuario       |                      |                                  |
  *  | Portal de un rol que NO  | → "/login?next=ruta" | → dashboard del rol principal    |
@@ -32,6 +33,13 @@ export async function proxy(request: NextRequest) {
 
   /** Crea una respuesta de redirección a una ruta interna. */
   const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url));
+
+  // --- Sesión rechazada por la API (revocada): se borra la cookie y se muestra el login ---
+  if (pathname === ROUTES.login && request.nextUrl.searchParams.has("expirada")) {
+    const response = NextResponse.next();
+    response.cookies.delete(SESSION_COOKIE);
+    return response;
+  }
 
   // --- Rutas públicas: raíz y login ---
   if (pathname === ROUTES.home || pathname === ROUTES.login) {

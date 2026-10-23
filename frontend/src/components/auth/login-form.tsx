@@ -15,7 +15,6 @@
 import { useActionState, useState } from "react";
 import { Eye, EyeOff, Loader2, LogIn, TriangleAlert } from "lucide-react";
 
-import { DemoAccounts, type DemoAccount } from "@/components/auth/demo-accounts";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,19 +24,16 @@ import { login, type LoginState } from "@/lib/auth/actions";
 interface LoginFormProps {
   /** Ruta a la que regresar tras iniciar sesión (viene de `?next=`). */
   next?: string;
-  /** Cuentas de prueba a mostrar; si está vacío no se muestra el panel. */
-  demoAccounts: DemoAccount[];
 }
 
 /** Estado inicial: sin errores. */
 const INITIAL_STATE: LoginState = {};
 
-/** Formulario controlado de código y contraseña, con el panel de cuentas de prueba debajo. */
-export function LoginForm({ next, demoAccounts }: LoginFormProps) {
+/** Formulario controlado de código y contraseña. */
+export function LoginForm({ next }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(login, INITIAL_STATE);
 
-  // Campos controlados: permiten conservar lo escrito tras un error y
-  // rellenarlos desde el panel de cuentas de prueba.
+  // Campos controlados: permiten conservar lo escrito tras un error.
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -132,17 +128,6 @@ export function LoginForm({ next, demoAccounts }: LoginFormProps) {
           {isPending ? "Verificando…" : "Iniciar sesión"}
         </Button>
       </form>
-
-      {demoAccounts.length > 0 && (
-        <DemoAccounts
-          accounts={demoAccounts}
-          // Al elegir una cuenta se rellenan ambos campos del formulario.
-          onSelect={(account) => {
-            setCode(account.code);
-            setPassword(account.password);
-          }}
-        />
-      )}
     </div>
   );
 }

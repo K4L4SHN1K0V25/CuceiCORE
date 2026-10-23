@@ -35,8 +35,8 @@ function suggestedDueAt(): string {
 /** Formulario de creación de actividades. */
 export default async function NewTaskPage({ searchParams }: PageProps) {
   const { grupo } = await searchParams;
-  const user = await requireRole("profesor");
-  const options = getTaughtGroupOptions(user.code);
+  await requireRole("profesor");
+  const options = await getTaughtGroupOptions();
   // Solo se preselecciona el grupo si realmente es del profesor.
   const preselected = grupo && options.some((o) => o.group.id === grupo) ? [grupo] : [];
   const backHref = preselected.length ? `/profesor/clases/${preselected[0]}?tab=trabajo` : "/profesor/tareas";
@@ -55,8 +55,8 @@ export default async function NewTaskPage({ searchParams }: PageProps) {
       ) : (
         <TaskForm
           groups={options.map(({ group, course }) => ({ id: group.id, label: `${course.name} · ${group.section}` }))}
-          committedWeights={getCommittedWeights(user.code)}
-          templates={getTemplateOptions()}
+          committedWeights={await getCommittedWeights()}
+          templates={await getTemplateOptions()}
           preselected={preselected}
           defaultDueAt={suggestedDueAt()}
         />

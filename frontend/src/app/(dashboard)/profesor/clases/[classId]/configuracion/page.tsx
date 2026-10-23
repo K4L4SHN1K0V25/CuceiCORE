@@ -28,10 +28,10 @@ interface PageProps {
 /** Formulario de configuración del grupo. */
 export default async function ClassSettingsPage({ params }: PageProps) {
   const { classId } = await params;
-  const user = await requireRole("profesor");
-  const group = getTaughtGroup(user.code, classId);
+  await requireRole("profesor");
+  const group = await getTaughtGroup(classId);
   if (!group) notFound();
-  const course = getCourse(group.courseKey);
+  const course = await getCourse(group.courseKey);
 
   return (
     <>
@@ -43,7 +43,7 @@ export default async function ClassSettingsPage({ params }: PageProps) {
         description={`${course.name} · ${course.key} · Sección ${group.section} · NRC ${group.id}`}
       />
       {/* Tras guardar, el formulario conserva lo capturado (que ya coincide con lo guardado) */}
-      <ClassForm group={group} students={getStudentDirectory()} />
+      <ClassForm group={group} students={await getStudentDirectory()} />
     </>
   );
 }

@@ -35,15 +35,15 @@ interface PageProps {
 /** Título dinámico de la pestaña: título de la actividad. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { classId, taskId } = await params;
-  const user = await requireRole("profesor");
-  return { title: getTeacherTask(user.code, classId, taskId)?.task.title ?? "Actividad" };
+  await requireRole("profesor");
+  return { title: (await getTeacherTask(classId, taskId))?.task.title ?? "Actividad" };
 }
 
 /** Detalle de la actividad con la lista de evaluación. */
 export default async function TeacherTaskPage({ params }: PageProps) {
   const { classId, taskId } = await params;
-  const user = await requireRole("profesor");
-  const data = getTeacherTask(user.code, classId, taskId);
+  await requireRole("profesor");
+  const data = await getTeacherTask(classId, taskId);
   if (!data) notFound();
 
   const { task, group, course, rows, studentCount, submittedCount, gradedCount, toReviewCount } = data;

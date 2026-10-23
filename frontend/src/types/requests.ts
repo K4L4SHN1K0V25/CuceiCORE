@@ -77,4 +77,6 @@ export interface StudentRequest {
   createdAt: string;
   /** Historial completo, del más antiguo al más reciente. */
   history: RequestEvent[];
+  /** PDF oficial que la API guardó al aprobar una constancia o un kardex (se descarga por `/api/archivos/[id]`). */
+  documentFileId?: string;
 }

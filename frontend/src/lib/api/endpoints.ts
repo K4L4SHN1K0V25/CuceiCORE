@@ -2,8 +2,7 @@
  * Catálogo de endpoints de la API del backend (FastAPI) que corresponde a
  * cada lectura y escritura del frontend.
  *
- * Hoy los datos salen de la base simulada (`mocks/db`) y de las semillas
- * (`mocks/`). Cada función que toca esos datos lleva en su JSDoc la etiqueta
+ * Cada función del frontend que lee o escribe datos lleva en su JSDoc la etiqueta
  * `@backend <id>` con el id de este catálogo. Así, para conectar el backend:
  *  1. Se busca la etiqueta (`grep -rn "@backend admin.cases" src`).
  *  2. Se reemplaza el cuerpo de la función por `apiRequest("admin.cases", …)`

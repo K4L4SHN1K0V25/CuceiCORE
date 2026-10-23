@@ -61,7 +61,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
   const mine = mios === "1";
   const query = normalize(q.trim());
 
-  const allCases = getCases();
+  const allCases = await getCases();
   const active = allCases.filter((v) => v.case.status !== "resuelto");
   const filtered = allCases.filter(
     (v) =>
@@ -81,7 +81,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
     resueltos: "Resueltos",
     todos: "Todos",
   };
-  const alerts = getRiskAlerts();
+  const alerts = await getRiskAlerts();
 
   // Chips de filtro: "Todas las áreas" + una por área.
   const chips = [{ id: undefined, label: "Todas las áreas" }, ...CASE_CATEGORY_ORDER.map((c) => ({ id: c, label: CASE_CATEGORIES[c].title }))];

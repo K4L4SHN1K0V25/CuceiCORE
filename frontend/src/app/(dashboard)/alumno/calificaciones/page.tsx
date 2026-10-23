@@ -25,8 +25,8 @@ export const metadata: Metadata = { title: "Calificaciones" };
 
 /** Tabla de desempeño por clase con indicadores del semestre. */
 export default async function StudentGradesPage() {
-  const user = await requireRole("alumno");
-  const classes = getStudentClasses(user.code);
+  await requireRole("alumno");
+  const classes = await getStudentClasses();
   const avg = semesterAverage(classes);
   // Porcentaje promedio del curso ya evaluado entre todas las clases.
   const evaluatedPct = classes.reduce((s, c) => s + c.grades.gradedWeight, 0) / Math.max(classes.length, 1);

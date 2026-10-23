@@ -31,8 +31,8 @@ const LEGEND_ORDER: CurriculumStatus[] = ["aprobada", "cursando", "reprobada", "
 
 /** Malla en columnas por semestre con leyenda y conteos. */
 export default async function StudentCurriculumPage() {
-  const user = await requireRole("alumno");
-  const semesters = getCurriculumView(user.code);
+  await requireRole("alumno");
+  const semesters = await getCurriculumView();
   const all = semesters.flatMap((s) => s.courses);
 
   return (

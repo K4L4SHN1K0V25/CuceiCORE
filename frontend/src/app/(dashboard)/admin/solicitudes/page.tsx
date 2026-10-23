@@ -56,7 +56,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps) {
   const type = REQUEST_TYPE_ORDER.find((t) => t === tipo) as RequestType | undefined;
   const query = normalize(q.trim());
 
-  const all = getAdminRequests().filter(
+  const all = (await getAdminRequests()).filter(
     (v) =>
       (!type || v.request.details.type === type) &&
       (!query || [v.request.id, v.studentName, v.request.studentCode].some((field) => normalize(field).includes(query))),

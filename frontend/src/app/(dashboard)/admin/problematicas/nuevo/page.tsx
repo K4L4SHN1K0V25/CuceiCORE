@@ -33,7 +33,7 @@ interface PageProps {
 export default async function NewCasePage({ searchParams }: PageProps) {
   const { alumno, area, canal } = await searchParams;
   const user = await requireRole("admin");
-  const students = getStudentDirectory();
+  const students = await getStudentDirectory();
 
   const student = students.find((s) => s.code === alumno);
   const category = CASE_CATEGORY_ORDER.find((c) => c === area);
@@ -50,7 +50,7 @@ export default async function NewCasePage({ searchParams }: PageProps) {
       <div className="max-w-3xl">
         <CaseForm
           students={students}
-          staff={getStaffOptions()}
+          staff={await getStaffOptions()}
           currentUserCode={user.code}
           defaults={{ studentCode: student?.code, category, channel, reportedBy }}
         />

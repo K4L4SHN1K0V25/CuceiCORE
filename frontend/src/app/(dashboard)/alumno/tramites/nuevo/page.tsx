@@ -36,7 +36,7 @@ function isRequestType(value: string | undefined): value is RequestType {
 
 /** Formulario del trámite elegido con un resumen de costo y tiempo de respuesta. */
 export default async function NewRequestPage({ searchParams }: PageProps) {
-  const user = await requireRole("alumno");
+  await requireRole("alumno");
   const { tipo } = await searchParams;
   if (!isRequestType(tipo)) redirect("/alumno/tramites");
 
@@ -45,7 +45,7 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
   // Solo se calculan las opciones que el tipo elegido necesita.
   const altaOptions =
     tipo === "alta-materia"
-      ? getAltaOptions(user.code).map(({ course, groups }) => ({
+      ? (await getAltaOptions()).map(({ course, groups }) => ({
           key: course.key,
           name: course.name,
           credits: course.credits,
@@ -56,7 +56,7 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
       : [];
   const bajaOptions =
     tipo === "baja-materia"
-      ? getBajaOptions(user.code).map(({ group, course }) => ({
+      ? (await getBajaOptions()).map(({ group, course }) => ({
           groupId: group.id,
           courseKey: course.key,
           courseName: course.name,

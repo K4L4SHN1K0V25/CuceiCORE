@@ -2,38 +2,33 @@
 
 Frontend de CuceiCORE (Next.js 16 + App Router, TypeScript, Tailwind CSS v4, shadcn/ui sobre Base UI, íconos Lucide).
 Las especificaciones y el roadmap están en el `CLAUDE.md` de la raíz del repositorio; la bitácora técnica en `docs/CONTEXTO.md`
-y el contrato para el backend en `docs/PropuestaBACKEND.md`.
+y el contrato con la API en `docs/PropuestaBACKEND.md`. Todos los datos salen de la API (FastAPI, carpeta `backend/`).
 
 ## Levantar con Docker (recomendado)
 
 Desde la raíz del repositorio:
 
 ```bash
-docker compose up --build -d                        # Producción → http://localhost:3000
-docker compose --profile dev up --build frontend-dev # Desarrollo con hot reload
+docker compose up --build -d                        # Base + API + frontend → http://localhost:3000
+docker compose --profile dev up --build frontend-dev # Desarrollo con hot reload (usa la API del compose)
 docker compose down                                  # Detener (los datos se conservan)
-docker compose down -v && docker compose up -d       # Borra los datos simulados y vuelve a sembrarlos
+docker compose run --rm db-migrate python -m app.db.seed --reset   # Vuelve a los datos de prueba iniciales
 
-# Prueba de los flujos completos entre portales (52 comprobaciones; parte de datos iniciales)
-docker compose down -v && docker compose up -d
+# Prueba de los flujos completos entre portales (52 comprobaciones; parte de datos recién sembrados)
+docker compose run --rm db-migrate python -m app.db.seed --reset
 docker compose --profile test run --rm --build e2e
+docker rmi cuceicore-frontend:e2e
 ```
 
-`GET /api/health` informa el estado del servicio (Docker lo usa como healthcheck).
+`GET /api/health` informa el estado del servicio (Docker lo usa como healthcheck). Fuera de Docker
+(`npm run dev`) el frontend usa la API en `http://localhost:8000` salvo que se defina `BACKEND_API_URL`.
 
 ## Datos de prueba
 
-- **Todos** los datos de prueba viven en `src/mocks/`: cuentas (`users.ts`), semillas (`data/`) y la base simulada
-  (`db/`). Al conectar el backend, borrar esa carpeta elimina toda la información de prueba; cualquier función que
-  aún dependa de ella deja de compilar, así que nada de prueba puede quedar oculto en el proyecto.
-- En Docker, la base simulada se guarda en el volumen `mock-data` (`/app/data/mock-db.json`) después de cada cambio:
-  clases, tareas, avisos, entregas y sus archivos, calificaciones, solicitudes, altas/bajas y casos sobreviven a
-  `restart`, `down`/`up` y a reconstruir la imagen. Solo `docker compose down -v` los borra.
-- Fuera de Docker (`npm run dev`), la base vive en memoria salvo que se defina `MOCK_DB_FILE=./data/mock-db.json`.
+Viven en PostgreSQL: los carga el seed del backend (`backend/app/db/seed.py` a partir de
+`backend/db/seed/mock-data.json`). El frontend no guarda datos propios.
 
 ## Cuentas de prueba
-
-Definidas en `src/mocks/users.ts`. El login también las muestra en el panel "Cuentas de prueba".
 
 | Rol | Código | Contraseña | Nombre |
 |---|---|---|---|
@@ -45,16 +40,16 @@ Definidas en `src/mocks/users.ts`. El login también las muestra en el panel "Cu
 
 ## Autenticación
 
-1. `/login` envía el formulario a la Server Action `login` (`src/lib/auth/actions.ts`), que valida con Zod y compara contra el mock.
-2. Si es correcto, guarda un JWT firmado (HS256, 8 h) en la cookie `httpOnly` `cuceicore_session`.
-3. `src/proxy.ts` revisa la cookie en cada petición: sin sesión → `/login?next=…`; rol no permitido → dashboard propio.
-4. Cada layout de rol vuelve a verificar con `requireRole()` (`src/lib/auth/dal.ts`).
+1. `/login` envía el formulario a la Server Action `login` (`src/lib/auth/actions.ts`), que valida el formato con Zod y pide el token a `POST /auth/login` de la API.
+2. La API devuelve un JWT HS256 de 8 h (firmado con `SESSION_SECRET`, el mismo del frontend); se guarda en la cookie `httpOnly` `cuceicore_session`.
+3. `src/proxy.ts` verifica la firma en cada petición: sin sesión → `/login?next=…`; rol no permitido → dashboard propio.
+4. Cada layout de rol vuelve a verificar con `requireRole()` (`src/lib/auth/dal.ts`), que consulta `GET /auth/me`: si la API rechaza el token (logout en otra pestaña, revocado), envía a `/login?expirada=1` y el proxy borra la cookie.
 
 ## Conexión con el backend
 
-Los datos salen hoy de la base simulada (`src/mocks/db`). Cada función que la usa lleva la etiqueta
-`@backend <endpoint>` con el endpoint equivalente del catálogo `src/lib/api/endpoints.ts`; el cliente HTTP listo para
-usarse está en `src/lib/api/client.ts`. Detalle completo en `docs/PropuestaBACKEND.md`.
+Cada servicio, Server Action y Route Handler llama a la API con `apiRequest` (`src/lib/api/client.ts`) y lleva la
+etiqueta `@backend <endpoint>` con su endpoint del catálogo `src/lib/api/endpoints.ts`. El navegador nunca habla con
+la API: las peticiones salen del servidor de Next.js con el token de la cookie. Detalle en `docs/PropuestaBACKEND.md`.
 
 ```bash
 npm run backend:map      # valida que todas las funciones de datos tengan su etiqueta @backend
@@ -89,8 +84,7 @@ src/
 │   ├── academic.ts          # Cálculos académicos (promedios, estados, créditos)
 │   ├── format.ts            # Formatos de fecha/número (zona America/Mexico_City)
 │   └── routes.ts            # Rutas y reglas de acceso por rol
-├── mocks/                   # TODOS los datos de prueba: cuentas, semillas y base simulada (db/)
-├── services/                # Lecturas server-only que arman los datos de cada página
+├── services/                # Lecturas server-only: llaman a la API y devuelven las vistas de cada página
 ├── proxy.ts                 # Protección de rutas antes de renderizar
 └── types/                   # Tipos de dominio (roles, usuario, académico, LMS, trámites, casos)
 scripts/

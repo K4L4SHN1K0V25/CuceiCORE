@@ -72,15 +72,11 @@ ENV NODE_ENV=production \
 # Usuario sin privilegios: buena práctica de seguridad para contenedores.
 # También se quitan npm, npx, corepack y yarn: no se usan para ejecutar la app
 # y, sin ellos, el contenedor ofrece menos herramientas a un atacante.
-# Por último se crea /app/data, la carpeta de la base simulada persistente
-# (se monta como volumen): al crearla con dueño `nextjs`, el volumen nuevo
-# hereda esos permisos y el proceso puede escribir en él.
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
- && mkdir -p /app/data && chown nextjs:nodejs /app/data
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 # Archivos estáticos públicos (imágenes, íconos).
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

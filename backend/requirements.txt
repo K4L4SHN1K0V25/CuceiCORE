@@ -19,3 +19,14 @@ argon2-cffi==25.1.0
 # Base de zonas horarias IANA para zoneinfo (Windows y imágenes slim no la
 # traen); el seed calcula "hoy" en America/Mexico_City.
 tzdata==2026.5
+
+# --- API (FastAPI) ------------------------------------------------------------
+# Framework web y servidor ASGI.
+fastapi==0.159.1
+uvicorn[standard]==0.54.0
+# Configuración desde variables de entorno (app/core/config.py).
+pydantic-settings==2.16.1
+# Firma y verificación del token de sesión (JWT HS256, compartido con Next.js).
+PyJWT==2.15.1
+# Lectura de formularios multipart (entregas y material con archivos).
+python-multipart==0.0.32

@@ -35,8 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Datos, historial y acciones de la solicitud. */
 export default async function StudentRequestDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const user = await requireRole("alumno");
-  const request = getStudentRequest(user.code, id);
+  await requireRole("alumno");
+  const request = await getStudentRequest(id);
   if (!request) notFound();
 
   const info = REQUEST_TYPES[request.details.type];

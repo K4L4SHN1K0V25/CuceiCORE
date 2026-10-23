@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { TeacherClassCard } from "@/components/teacher/teacher-class-card";
 import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
+import { getCurrentCalendar } from "@/services/student";
 import { countDistinctStudents, getTeacherClasses } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
@@ -22,8 +22,8 @@ export const metadata: Metadata = { title: "Mis clases · Profesor" };
 
 /** Cuadrícula de grupos del profesor. */
 export default async function TeacherClassesPage() {
-  const user = await requireRole("profesor");
-  const classes = getTeacherClasses(user.code);
+  await requireRole("profesor");
+  const classes = await getTeacherClasses();
   const newClassButton = (
     <Link href="/profesor/clases/nueva" className={buttonVariants()}>
       <Plus /> Nueva clase
@@ -34,7 +34,7 @@ export default async function TeacherClassesPage() {
     <>
       <PageHeader
         title="Mis clases"
-        description={`Calendario ${CURRENT_CALENDAR} · ${classes.length} grupos · ${countDistinctStudents(classes)} alumnos`}
+        description={`Calendario ${(await getCurrentCalendar())} · ${classes.length} grupos · ${countDistinctStudents(classes)} alumnos`}
         actions={newClassButton}
       />
       {classes.length === 0 ? (

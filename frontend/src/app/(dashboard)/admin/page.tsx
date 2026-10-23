@@ -27,8 +27,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
+import { getCurrentCalendar } from "@/services/student";
 import { formatDateTime, formatLongDate, formatRelative } from "@/lib/format";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
 import { getCases, getRecentActivity, getRequestQueue, getRequestTypeStats, getRiskAlerts } from "@/services/admin";
 
 // Título de la pestaña del navegador para esta página.
@@ -45,11 +45,11 @@ export default async function AdminDashboardPage() {
   const user = await requireRole("admin");
   const now = new Date();
 
-  const queue = getRequestQueue();
-  const activeCases = getCases().filter((v) => v.case.status !== "resuelto");
-  const typeStats = getRequestTypeStats();
-  const alerts = getRiskAlerts();
-  const activity = getRecentActivity(ACTIVITY_LIMIT);
+  const queue = await getRequestQueue();
+  const activeCases = (await getCases()).filter((v) => v.case.status !== "resuelto");
+  const typeStats = await getRequestTypeStats();
+  const alerts = await getRiskAlerts();
+  const activity = await getRecentActivity(ACTIVITY_LIMIT);
 
   const pendingCount = queue.filter((v) => v.request.status === "enviada").length;
   const reviewCount = queue.length - pendingCount;
@@ -63,7 +63,7 @@ export default async function AdminDashboardPage() {
     <>
       <PageHeader
         title={`Hola, ${shortName}`}
-        description={`${formatLongDate(now)} · ${user.department} · Calendario ${CURRENT_CALENDAR}`}
+        description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
 
       {/* --- Indicadores --- */}

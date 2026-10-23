@@ -47,11 +47,11 @@ export default async function AlumnoDashboardPage() {
   const user = await requireRole("alumno");
   const now = new Date();
 
-  const profile = getStudentProfile(user.code);
-  const kardex = getKardexView(user.code);
-  const classes = getStudentClasses(user.code);
-  const tasks = getStudentTasks(user.code);
-  const requests = getStudentRequests(user.code).slice(0, 3);
+  const profile = await getStudentProfile();
+  const kardex = await getKardexView();
+  const classes = await getStudentClasses();
+  const tasks = await getStudentTasks();
+  const requests = (await getStudentRequests()).slice(0, 3);
 
   // Las faltantes (vencidas) se muestran primero; luego las pendientes por fecha.
   const actionable = tasks.filter((t) => isActionable(t.status));
@@ -59,7 +59,7 @@ export default async function AlumnoDashboardPage() {
 
   // Sesiones de hoy (según el día en la zona horaria de Guadalajara).
   const today = weekdayInTimeZone(now);
-  const todaySessions = getSchedule(user.code).filter((e) => e.session.day === today);
+  const todaySessions = (await getSchedule()).filter((e) => e.session.day === today);
 
   const creditsPct = (kardex.approvedCredits / kardex.requiredCredits) * 100;
   // Solo el nombre de pila para el saludo.

@@ -40,8 +40,8 @@ const TABS: { value: string; label: string; match: (t: StudentTaskView, now: Dat
 
 /** Lista de tareas agrupadas en pestañas con contador. */
 export default async function StudentPendingPage() {
-  const user = await requireRole("alumno");
-  const tasks = getStudentTasks(user.code);
+  await requireRole("alumno");
+  const tasks = await getStudentTasks();
   const now = new Date();
 
   /** Filtra las tareas de una pestaña. Las calificadas se muestran de la más reciente a la más antigua. */

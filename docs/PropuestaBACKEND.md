@@ -1,9 +1,24 @@
 # PropuestaBACKEND.md — Contrato y contexto para el backend de CuceiCORE
 
-> **Para quién es:** el equipo (o el agente) que construirá el backend en **FastAPI + SQL Server**.
-> **Qué contiene:** cómo está hecho el frontend por dentro, el contrato completo de la API (59 endpoints con sus payloads y reglas de negocio), un modelo de datos propuesto para SQL Server y los pasos para sustituir los datos simulados por peticiones reales sin tocar la interfaz.
+> **Para quién es:** el equipo (o el agente) que construirá el backend en **FastAPI + PostgreSQL**.
+> **Qué contiene:** cómo está hecho el frontend por dentro, el contrato completo de la API (59 endpoints con sus payloads y reglas de negocio), la referencia al modelo de datos (PostgreSQL, en `PropuestaBASEDATOS.md`) y los pasos para sustituir los datos simulados por peticiones reales sin tocar la interfaz.
 >
 > Documentos relacionados: `CLAUDE.md` (alcance y roadmap), `CONTEXTO.md` (bitácora técnica del frontend) y `frontend/src/lib/api/endpoints.ts` (catálogo de endpoints en código, **fuente de verdad** de métodos y rutas).
+
+## Estado: implementado (Fase 8)
+
+La API está construida en `backend/app` y el frontend ya la usa (`frontend/src/mocks/` se borró). Lo que sigue en este documento es el contrato vigente; la API lo cumple con estas precisiones:
+
+| Tema | Cómo quedó |
+|---|---|
+| Código | `backend/app/api/` (rutas), `services/` (reglas y vistas), `core/` (JWT, dependencias, errores, fechas, archivos), `schemas/` (entradas). Comprobado: método y ruta de los 59 endpoints coinciden con `endpoints.ts`. |
+| Token (§4.2) | HS256 con el `SESSION_SECRET` compartido. Claims `sub`, `roles` (principal primero), `iat`, `exp` (8 h) y `jti`, registrado en `core.auth_sessions`; el logout lo revoca. |
+| Login | Argon2id, bitácora `core.login_attempts` y `429` tras 5 intentos fallidos del mismo código en 15 min. |
+| Documento oficial | Al aprobar una constancia o un kardex se genera el PDF y se guarda en `lms.files` (kind `documento`). `StudentRequest` incluye además `documentFileId` (opcional) para descargarlo por `/api/archivos/[id]`. |
+| `admin.request` | Incluye `enrollmentCheck`; el frontend ya no lo calcula por su cuenta. |
+| `catalog.offering` | Implementado, pero el frontend lo usa solo a través de `student.altaOptions` (que ya trae la oferta). |
+| Archivos | Disco local (volumen `backend-files`) detrás de `core/storage.py`; en serverless se sustituye por un almacenamiento de objetos. |
+| Pruebas | `frontend/scripts/e2e/flujos.mjs` 52/52 contra la API y `backend/tests` (pytest). |
 
 ## Puntos a tomar en cuenta
 
@@ -16,7 +31,7 @@ Resumen de lo que dejó preparado la Fase 6 del frontend para conectar el backen
 - `npm run backend:map` falla si alguna función de datos queda sin etiqueta o usa un endpoint que no existe. `npm run backend:map:md` genera la tabla de correspondencias (§7).
 
 **2. Este documento (`PropuestaBACKEND.md`)**: la arquitectura, un ejemplo de cómo sustituir el mock, las convenciones y el formato de errores, y la autenticación. Incluye:
-- Un **modelo de datos propuesto para SQL Server** (tablas en SQL, §5).
+- La referencia al **modelo de datos en PostgreSQL** (§5 → `PropuestaBASEDATOS.md`).
 - Todos los endpoints con ejemplos de payload y las **reglas de negocio** que el backend debe aplicar (§6).
 - Las fórmulas de cálculo, para que los tres portales muestren las mismas cifras (§8), y el orden recomendado para conectar (§10).
 
@@ -42,8 +57,8 @@ Como pasa por la interfaz, la misma prueba servirá cuando el backend esté cone
 ## 1. Arquitectura objetivo
 
 ```
-Navegador ──► Next.js (servidor)                    ──► FastAPI /api/v1        ──► SQL Server
-              · Server Components (lecturas)             · Pydantic (validación)      · tablas de §5
+Navegador ──► Next.js (servidor)                    ──► FastAPI /api/v1        ──► PostgreSQL
+              · Server Components (lecturas)             · Pydantic (validación)      · PropuestaBASEDATOS
               · Server Actions (escrituras)              · reglas de negocio (§6)
               · Cookie httpOnly con el token             · emisión y validación JWT
               · lib/api/client.ts (fetch + Bearer)       · almacenamiento de archivos ──► Blob storage
@@ -51,7 +66,7 @@ Navegador ──► Next.js (servidor)                    ──► FastAPI /api
 
 - **El navegador nunca llama a FastAPI directamente.** Todas las peticiones salen del servidor de Next.js (Server Components, Server Actions y Route Handlers) con `lib/api/client.ts`. Así el token vive solo en una cookie `httpOnly` y FastAPI no necesita CORS para el navegador.
 - **El frontend no tiene lógica de persistencia.** Hoy los datos viven en `frontend/src/mocks/db` (memoria del proceso, guardada en un volumen de Docker después de cada cambio). Cada función que los toca tiene la etiqueta `@backend <endpoint>`; al conectar el backend solo cambia el cuerpo de esas funciones.
-- **Despliegue:** FastAPI puede ir a Vercel como Serverless Functions (según `CLAUDE.md`). En ese caso los archivos **no** pueden guardarse en disco: usar un almacenamiento de objetos (Vercel Blob, Azure Blob Storage o S3) y guardar en SQL Server solo los metadatos. Con SQL Server desde funciones serverless conviene un pool pequeño (SQLAlchemy + `aioodbc`/`pyodbc`) o un proxy de conexiones.
+- **Despliegue:** FastAPI puede ir a Vercel como Serverless Functions (según `CLAUDE.md`). En ese caso los archivos **no** pueden guardarse en disco: usar un almacenamiento de objetos (Vercel Blob, Supabase Storage o S3) y guardar en PostgreSQL solo los metadatos (`lms.files`). Con PostgreSQL desde funciones serverless se usa SQLAlchemy + psycopg 3 **sin pool propio** (`DB_POOL=null` → `NullPool`) apuntando al *pooler* del proveedor (Neon: host `-pooler`; Supabase: puerto 6543, modo transacción); ver `backend/app/db/session.py`.
 
 ---
 
@@ -192,206 +207,21 @@ Un usuario puede tener varios roles (Mtro. Navarro: `["profesor", "admin"]`). Ca
 
 ---
 
-## 5. Modelo de datos propuesto (SQL Server)
+## 5. Modelo de datos
 
-Tipos: `NVARCHAR` para texto en español, `DATETIME2(3)` en UTC, `TIME(0)` para horas de clase, `TINYINT` para calificaciones (0-100). Las "vistas" del frontend (promedios, estados, conteos) **no se guardan**: se calculan (§8).
+El modelo de datos está en **`docs/PropuestaBASEDATOS.md`** (PostgreSQL): diagramas, relaciones, el DDL completo, las vistas de cálculo y las decisiones de diseño. Ese documento sustituye al esquema preliminar para SQL Server que hubo aquí; este archivo ya no duplica el DDL.
 
-```sql
--- ------------------------------------------------------------ Usuarios y roles
-CREATE TABLE users (
-  code           CHAR(9)        PRIMARY KEY,               -- 9 dígitos
-  name           NVARCHAR(120)  NOT NULL,
-  email          NVARCHAR(254)  NOT NULL UNIQUE,
-  password_hash  VARCHAR(255)   NOT NULL,                  -- Argon2id / bcrypt
-  department     NVARCHAR(120)  NOT NULL,
-  is_active      BIT            NOT NULL DEFAULT 1
-);
-CREATE TABLE user_roles (
-  user_code  CHAR(9)     NOT NULL REFERENCES users(code),
-  role       VARCHAR(10) NOT NULL CHECK (role IN ('alumno','profesor','admin')),
-  sort_order TINYINT     NOT NULL,                         -- 0 = rol principal
-  PRIMARY KEY (user_code, role)
-);
-CREATE TABLE student_profiles (
-  code               CHAR(9)      PRIMARY KEY REFERENCES users(code),
-  career_key         VARCHAR(10)  NOT NULL,                -- 'INCO'
-  admission_calendar CHAR(5)      NOT NULL,                -- '2024A'
-  current_semester   TINYINT      NOT NULL,
-  status             NVARCHAR(20) NOT NULL,                -- 'Activo' | 'Baja temporal' | 'Egresado'
-  tutor_code         CHAR(9)      NULL REFERENCES users(code)
-);
+Implementación en el repositorio:
 
--- ------------------------------------------------------------ Plan de estudios y calendario
-CREATE TABLE courses (
-  [key]     VARCHAR(10)   PRIMARY KEY,                     -- 'CC300'
-  name      NVARCHAR(120) NOT NULL,
-  credits   TINYINT       NOT NULL,
-  semester  TINYINT       NOT NULL,
-  area      VARCHAR(20)   NOT NULL                         -- basica-comun | basica-particular | especializante | optativa
-);
-CREATE TABLE course_prerequisites (
-  course_key       VARCHAR(10) NOT NULL REFERENCES courses([key]),
-  prerequisite_key VARCHAR(10) NOT NULL REFERENCES courses([key]),
-  PRIMARY KEY (course_key, prerequisite_key)
-);
-CREATE TABLE calendars (
-  code       CHAR(5) PRIMARY KEY,                          -- '2026B'
-  starts_on  DATE    NOT NULL,
-  ends_on    DATE    NOT NULL,
-  is_current BIT     NOT NULL DEFAULT 0
-);
-CREATE TABLE kardex_entries (
-  id           INT IDENTITY PRIMARY KEY,
-  student_code CHAR(9)     NOT NULL REFERENCES users(code),
-  course_key   VARCHAR(10) NOT NULL REFERENCES courses([key]),
-  calendar     CHAR(5)     NOT NULL REFERENCES calendars(code),
-  grade        TINYINT     NOT NULL CHECK (grade BETWEEN 0 AND 100),
-  exam_type    VARCHAR(15) NOT NULL CHECK (exam_type IN ('ordinario','extraordinario'))
-);
+| Pieza | Ubicación |
+|---|---|
+| Modelos ORM (SQLAlchemy 2) | `backend/app/models/` (`import app.models` registra las 31 tablas) |
+| Conexión y sesiones | `backend/app/db/session.py` (`DATABASE_URL`, `DB_POOL`) |
+| Migraciones (Alembic) | `backend/migrations/` (tablas, funciones, triggers y vistas) |
+| Seed de desarrollo | `backend/app/db/seed.py` + `backend/db/seed/mock-data.json` |
+| Base local | `docker compose up -d --build db pgadmin` (migra y siembra) |
 
--- ------------------------------------------------------------ Grupos (oferta + aula virtual)
--- Un solo registro por NRC: sirve como oferta (capacity) y como clase del LMS.
-CREATE TABLE class_groups (
-  nrc             CHAR(6)       PRIMARY KEY,
-  course_key      VARCHAR(10)   NOT NULL REFERENCES courses([key]),
-  section         VARCHAR(4)    NOT NULL,                  -- 'D01'
-  calendar        CHAR(5)       NOT NULL REFERENCES calendars(code),
-  professor_code  CHAR(9)       NULL REFERENCES users(code),
-  professor_name  NVARCHAR(120) NOT NULL,                  -- también para profesores sin cuenta
-  capacity        SMALLINT      NOT NULL,
-  lms_color       VARCHAR(10)   NOT NULL,                  -- blue | emerald | violet | amber | rose | cyan
-  lms_description NVARCHAR(500) NOT NULL DEFAULT N'',
-  UNIQUE (course_key, section, calendar)
-);
-CREATE TABLE class_sessions (
-  id         INT IDENTITY PRIMARY KEY,
-  nrc        CHAR(6)      NOT NULL REFERENCES class_groups(nrc) ON DELETE CASCADE,
-  weekday    TINYINT      NOT NULL CHECK (weekday BETWEEN 1 AND 6),  -- 1 = lunes
-  start_time TIME(0)      NOT NULL,
-  end_time   TIME(0)      NOT NULL,
-  room       NVARCHAR(60) NOT NULL,
-  CHECK (start_time < end_time)
-);
-CREATE TABLE enrollments (
-  nrc          CHAR(6)      NOT NULL REFERENCES class_groups(nrc),
-  student_code CHAR(9)      NOT NULL REFERENCES users(code),
-  enrolled_at  DATETIME2(3) NOT NULL,
-  source       VARCHAR(12)  NOT NULL,                      -- 'inscripcion' | 'profesor' | 'alta'
-  PRIMARY KEY (nrc, student_code)
-);
-
--- ------------------------------------------------------------ Archivos
-CREATE TABLE files (
-  id          VARCHAR(40)   PRIMARY KEY,
-  name        NVARCHAR(255) NOT NULL,
-  size        INT           NOT NULL,
-  mime_type   VARCHAR(100)  NOT NULL,
-  storage_key VARCHAR(400)  NOT NULL,                      -- ruta en el blob storage
-  kind        VARCHAR(10)   NOT NULL CHECK (kind IN ('plantilla','material','entrega')),
-  owner_code  CHAR(9)       NULL REFERENCES users(code),
-  nrc         CHAR(6)       NULL REFERENCES class_groups(nrc),  -- define quién puede descargar
-  created_at  DATETIME2(3)  NOT NULL
-);
-
--- ------------------------------------------------------------ Aula virtual
-CREATE TABLE tasks (
-  id          VARCHAR(40)    PRIMARY KEY,
-  nrc         CHAR(6)        NOT NULL REFERENCES class_groups(nrc),
-  title       NVARCHAR(120)  NOT NULL,
-  description NVARCHAR(4000) NOT NULL,
-  mode        VARCHAR(10)    NOT NULL CHECK (mode IN ('online','presencial')),
-  category    NVARCHAR(20)   NOT NULL,                     -- Tarea | Práctica | Examen | Proyecto | Participación
-  weight      TINYINT        NOT NULL CHECK (weight BETWEEN 0 AND 100),
-  due_at      DATETIME2(3)   NOT NULL,
-  created_at  DATETIME2(3)   NOT NULL
-);
-CREATE TABLE task_attachments (
-  task_id VARCHAR(40) NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-  file_id VARCHAR(40) NOT NULL REFERENCES files(id),
-  PRIMARY KEY (task_id, file_id)
-);
-CREATE TABLE submissions (
-  task_id      VARCHAR(40)   NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-  student_code CHAR(9)       NOT NULL REFERENCES users(code),
-  comment      NVARCHAR(500) NULL,
-  submitted_at DATETIME2(3)  NULL,                         -- NULL en presenciales
-  grade        TINYINT       NULL CHECK (grade BETWEEN 0 AND 100),
-  feedback     NVARCHAR(500) NULL,
-  graded_at    DATETIME2(3)  NULL,
-  PRIMARY KEY (task_id, student_code)
-);
-CREATE TABLE submission_files (
-  task_id      VARCHAR(40) NOT NULL,
-  student_code CHAR(9)     NOT NULL,
-  file_id      VARCHAR(40) NOT NULL REFERENCES files(id),
-  PRIMARY KEY (task_id, student_code, file_id),
-  FOREIGN KEY (task_id, student_code) REFERENCES submissions(task_id, student_code) ON DELETE CASCADE
-);
-CREATE TABLE announcements (
-  id          VARCHAR(40)    PRIMARY KEY,
-  nrc         CHAR(6)        NOT NULL REFERENCES class_groups(nrc),
-  author_code CHAR(9)        NOT NULL REFERENCES users(code),
-  body        NVARCHAR(2000) NOT NULL,
-  created_at  DATETIME2(3)   NOT NULL
-);
-
--- ------------------------------------------------------------ Trámites
-CREATE TABLE request_types (
-  type            VARCHAR(20)   PRIMARY KEY,               -- constancia | kardex-certificado | alta-materia | baja-materia
-  title           NVARCHAR(60)  NOT NULL,
-  cost            DECIMAL(8,2)  NOT NULL,
-  processing_days TINYINT       NOT NULL,                  -- días hábiles
-  area            NVARCHAR(60)  NOT NULL
-);
-CREATE SEQUENCE request_number START WITH 1;                -- reiniciar por año o incluir el año en la clave
-CREATE TABLE requests (
-  id           VARCHAR(13)    PRIMARY KEY,                 -- 'TR-2026-00019'
-  student_code CHAR(9)        NOT NULL REFERENCES users(code),
-  type         VARCHAR(20)    NOT NULL REFERENCES request_types(type),
-  status       VARCHAR(12)    NOT NULL CHECK (status IN ('enviada','en-revision','aprobada','rechazada','cancelada')),
-  details      NVARCHAR(MAX)  NOT NULL CHECK (ISJSON(details) = 1),  -- RequestDetails (§6.4)
-  group_nrc    CHAR(6)        NULL,                        -- copia de details.groupId (altas/bajas) para validar duplicados
-  created_at   DATETIME2(3)   NOT NULL
-);
-CREATE TABLE request_events (
-  id         INT IDENTITY PRIMARY KEY,
-  request_id VARCHAR(13)   NOT NULL REFERENCES requests(id),
-  status     VARCHAR(12)   NOT NULL,
-  at         DATETIME2(3)  NOT NULL,
-  by_code    CHAR(9)       NULL REFERENCES users(code),
-  by_name    NVARCHAR(120) NOT NULL,                       -- lo que ve el alumno en su seguimiento
-  note       NVARCHAR(500) NULL
-);
-
--- ------------------------------------------------------------ Problemáticas
-CREATE TABLE cases (
-  id            VARCHAR(12)    PRIMARY KEY,                -- 'CS-2026-0036'
-  title         NVARCHAR(120)  NOT NULL,
-  category      VARCHAR(20)    NOT NULL,                   -- control-escolar | coordinacion | tutorias
-  topic         NVARCHAR(80)   NOT NULL,
-  priority      VARCHAR(8)     NOT NULL,                   -- urgente | alta | media | baja
-  status        VARCHAR(15)    NOT NULL,                   -- abierto | en-seguimiento | resuelto
-  student_code  CHAR(9)        NULL REFERENCES users(code),
-  reported_by   NVARCHAR(120)  NOT NULL,
-  channel       VARCHAR(12)    NOT NULL,                   -- ventanilla | correo | profesor | tutor | deteccion
-  description   NVARCHAR(2000) NOT NULL,
-  assignee_code CHAR(9)        NULL REFERENCES users(code),
-  created_at    DATETIME2(3)   NOT NULL,
-  updated_at    DATETIME2(3)   NOT NULL,
-  due_at        DATETIME2(3)   NULL,
-  resolution    NVARCHAR(1000) NULL
-);
-CREATE TABLE case_events (
-  id      INT IDENTITY PRIMARY KEY,
-  case_id VARCHAR(12)    NOT NULL REFERENCES cases(id),
-  kind    VARCHAR(12)    NOT NULL,                         -- creacion | nota | estado | prioridad | asignacion | compromiso
-  at      DATETIME2(3)   NOT NULL,
-  by_code CHAR(9)        NOT NULL REFERENCES users(code),
-  text    NVARCHAR(1000) NOT NULL
-);
-```
-
-**Correspondencia con el mock:** `mockDb.classes` → `class_groups` + `class_sessions` + `enrollments`; la oferta de `mocks/data/offering.ts` → filas de `class_groups` con `capacity` (los lugares restantes = `capacity − enrollments`); `mockDb.files` → `files` + blob storage; `STUDENT_PROFILES`/`KARDEX`/`CURRICULUM` → `student_profiles`/`kardex_entries`/`courses`. Las semillas de `frontend/src/mocks` sirven como datos iniciales de desarrollo (script de *seed*).
+Diferencias con los payloads de la §6 que la API debe resolver: los ids de tareas y avisos son `INTEGER` (la API los devuelve como texto), los de archivos son `UUID` y los detalles de una solicitud van en tablas propias en lugar de JSON (`PropuestaBASEDATOS.md` §10).
 
 ---
 
@@ -708,7 +538,7 @@ Generada con `npm run backend:map:md` (regenerarla si cambia el código).
 | `admin.addCaseNote` | `POST /api/v1/admin/cases/{caseId}/notes` | `addCaseNote` (lib/actions/admin.ts) |
 | `admin.activity` | `GET /api/v1/admin/activity` | `getRecentActivity` (services/admin.ts) |
 
-Funciones `@backend local` (cálculo sin endpoint): `semesterAverage`, `countDistinctStudents`, `requestSummary`, `isActiveRequest` y el panel de cuentas de prueba del login. Además `/api/health` es un endpoint propio del frontend.
+Funciones `@backend local` (cálculo sin endpoint): `semesterAverage` y `countDistinctStudents`. Además `/api/health` es un endpoint propio del frontend. (La tabla de arriba es la del momento del diseño; `npm run backend:map:md` genera la vigente.)
 
 ---
 
@@ -762,7 +592,7 @@ Con el backend conectado, la prueba necesita las mismas cuentas de §4 y los dat
 4. **Profesor:** grupos, actividades (multipart), calificaciones, CSV.
 5. **Administrativo:** solicitudes (con la transacción de altas/bajas), casos, alertas y actividad.
 6. **Archivos:** `files.download` y la subida en entregas y material.
-7. **Limpieza:** con todas las etiquetas apuntando a `apiRequest`, borrar la carpeta `src/mocks` (contiene **todos** los datos de prueba, incluida la base simulada) y el panel de cuentas de prueba del login (`app/(auth)/login/page.tsx` y `components/auth/demo-accounts.tsx`); quitar `MOCK_DB_FILE` y el volumen `mock-data` de `docker-compose.yml`; poner `SHOW_DEMO_ACCOUNTS=false`, `SESSION_COOKIE_SECURE` sin sobrescribir (HTTPS) y un secreto real.
+7. **Limpieza (hecha en la Fase 8):** con todas las etiquetas apuntando a `apiRequest`, borrar la carpeta `src/mocks` (contiene **todos** los datos de prueba, incluida la base simulada) y el panel de cuentas de prueba del login (`app/(auth)/login/page.tsx` y `components/auth/demo-accounts.tsx`); quitar `MOCK_DB_FILE` y el volumen `mock-data` de `docker-compose.yml`; poner `SHOW_DEMO_ACCOUNTS=false`, `SESSION_COOKIE_SECURE` sin sobrescribir (HTTPS) y un secreto real.
 
 En cada paso: `npm run backend:map` (etiquetas válidas), `npx tsc --noEmit`, `npm run lint` y la prueba de flujos.
 
@@ -775,5 +605,4 @@ En cada paso: `npm run backend:map` (etiquetas válidas), `npx tsc --noEmit`, `n
 | `BACKEND_API_URL` | URL base de FastAPI sin `/api/v1` (p. ej. `http://backend:8000`). Vacía = datos simulados. |
 | `SESSION_SECRET` | Secreto HS256 del token (compartido con FastAPI si se elige HS256). |
 | `SESSION_COOKIE_SECURE` | `false` solo para probar por http://localhost. |
-| `SHOW_DEMO_ACCOUNTS` | `false` en producción. |
 | `TZ` | `America/Mexico_City` en el contenedor. |

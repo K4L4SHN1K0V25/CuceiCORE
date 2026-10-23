@@ -8,13 +8,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import {
-  SESSION_COOKIE,
-  SESSION_DURATION_SECONDS,
-  signSessionToken,
-  verifySessionToken,
-  type SessionPayload,
-} from "@/lib/auth/session-token";
+import { SESSION_COOKIE, verifySessionToken, type SessionPayload } from "@/lib/auth/session-token";
 
 /**
  * Decide si la cookie lleva el atributo `Secure` (solo se envía por HTTPS).
@@ -25,16 +19,15 @@ function shouldUseSecureCookie(): boolean {
   return process.env.NODE_ENV === "production" && process.env.SESSION_COOKIE_SECURE !== "false";
 }
 
-/** Firma un token para el usuario y lo guarda en la cookie de sesión. */
-export async function createSession(payload: SessionPayload): Promise<void> {
-  const token = await signSessionToken(payload);
+/** Guarda en la cookie de sesión el token que emitió la API (`expiresIn` en segundos). */
+export async function createSession(token: string, expiresIn: number): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true, // JavaScript del navegador no puede leerla (protege contra XSS)
     secure: shouldUseSecureCookie(),
     sameSite: "lax", // No se envía en peticiones POST desde otros sitios (mitiga CSRF)
     path: "/", // Válida para toda la aplicación
-    maxAge: SESSION_DURATION_SECONDS, // Coincide con la expiración del JWT
+    maxAge: expiresIn, // Coincide con la expiración del JWT
   });
 }
 

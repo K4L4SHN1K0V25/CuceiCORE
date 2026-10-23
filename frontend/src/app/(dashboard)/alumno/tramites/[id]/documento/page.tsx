@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 
 import { PrintButton } from "@/components/shared/print-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,8 +26,7 @@ import { siteConfig } from "@/config/site";
 import { requireRole } from "@/lib/auth/dal";
 import { formatLongDate, WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CURRENT_CALENDAR } from "@/mocks/data/students";
-import { getKardexView, getStudentClasses, getStudentProfile, getStudentRequest } from "@/services/student";
+import { getKardexView, getStudentClasses, getStudentProfile, getStudentRequest, getCurrentCalendar } from "@/services/student";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -44,7 +43,7 @@ export const metadata: Metadata = { title: "Documento" };
 export default async function RequestDocumentPage({ params }: PageProps) {
   const { id } = await params;
   const user = await requireRole("alumno");
-  const request = getStudentRequest(user.code, id);
+  const request = await getStudentRequest(id);
   const details = request?.details;
 
   // Solo existe documento para constancias y kardex aprobados.
@@ -52,8 +51,8 @@ export default async function RequestDocumentPage({ params }: PageProps) {
     notFound();
   }
 
-  const profile = getStudentProfile(user.code);
-  const kardex = getKardexView(user.code);
+  const profile = await getStudentProfile();
+  const kardex = await getKardexView();
   const approvedAt = request.history.findLast((e) => e.status === "aprobada")?.at ?? request.createdAt;
   const seal = createHash("sha256").update(`${request.id}:${user.code}`).digest("hex").toUpperCase();
 
@@ -61,7 +60,7 @@ export default async function RequestDocumentPage({ params }: PageProps) {
   const title = details.type === "constancia" ? CONSTANCIA_KINDS[details.kind] : "Kardex certificado";
   const showKardex = details.type === "kardex-certificado" || details.kind === "calificaciones";
   const showSchedule = details.type === "constancia" && details.kind === "horario";
-  const classes = showSchedule ? getStudentClasses(user.code) : [];
+  const classes = showSchedule ? await getStudentClasses() : [];
 
   return (
     <>
@@ -69,7 +68,15 @@ export default async function RequestDocumentPage({ params }: PageProps) {
         <Link href={`/alumno/tramites/${request.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-2")}>
           <ArrowLeft /> Volver a la solicitud
         </Link>
-        <PrintButton />
+        <div className="flex gap-2">
+          {/* PDF emitido al aprobar: no cambia aunque después cambien los datos del alumno */}
+          {request.documentFileId && (
+            <a href={`/api/archivos/${request.documentFileId}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Download /> PDF oficial
+            </a>
+          )}
+          <PrintButton />
+        </div>
       </div>
 
       {/* Hoja del documento: fondo blanco y texto negro también en modo oscuro, como un papel real */}
@@ -89,7 +96,7 @@ export default async function RequestDocumentPage({ params }: PageProps) {
           <strong>{user.name.toUpperCase()}</strong>, con código <strong>{user.code}</strong>, es alumno(a) de la
           carrera de <strong>{profile?.career}</strong> ({profile?.careerKey}), con ingreso en el calendario{" "}
           {profile?.admissionCalendar}, y se encuentra inscrito(a) en el {profile?.currentSemester}.º semestre durante
-          el calendario escolar <strong>{CURRENT_CALENDAR}</strong>, con estatus <strong>{profile?.status}</strong>.
+          el calendario escolar <strong>{(await getCurrentCalendar())}</strong>, con estatus <strong>{profile?.status}</strong>.
         </p>
         <p className="mb-6 text-justify">
           Ha acreditado <strong>{kardex.approvedCredits}</strong> de {kardex.requiredCredits} créditos del plan de

@@ -3,38 +3,21 @@
  *
  * El personal administrativo (Control Escolar, Coordinación) ve TODAS las
  * solicitudes de trámites y todos los casos de problemáticas, a diferencia
- * del alumno y del profesor, que solo ven lo suyo. Estas funciones combinan
- * la base simulada (`mocks/db`) con las semillas estáticas (kardex, malla,
- * oferta) y devuelven "vistas" listas para pintar.
- *
- * Los cálculos académicos (promedios, créditos, estado de materias) reutilizan
- * los servicios del alumno, así las tres vistas muestran las mismas cifras.
+ * del alumno y del profesor, que solo ven lo suyo. Cada función llama a su
+ * endpoint de la API (`@backend <id>`); los cálculos (plazos en días hábiles,
+ * validación de altas y bajas, detección temprana) los hace la API con las
+ * mismas reglas que ven los otros portales.
  *
  * `server-only`: se ejecutan exclusivamente en el servidor.
  */
 import "server-only";
 
-import { CASE_EVENT_LABELS, CASE_PRIORITY } from "@/config/cases";
-import { CONSTANCIA_KINDS, REQUEST_STATUS, REQUEST_TYPE_ORDER, REQUEST_TYPES } from "@/config/request-types";
-import { average } from "@/lib/academic";
-import { businessDaysBetween, formatGrade } from "@/lib/format";
-import { getDb } from "@/mocks/db";
-import { offeringFor } from "@/mocks/data/offering";
-import { MOCK_USERS } from "@/mocks/users";
-import {
-  getAltaOptions,
-  getCourse,
-  getKardexView,
-  getStudentClasses,
-  getStudentProfile,
-  getStudentTasks,
-  offeredSeatsLeft,
-  semesterAverage,
-} from "@/services/student";
-import { getStudentDirectory, getStudentName } from "@/services/teacher";
+import { cache } from "react";
+
+import { apiRequest, orNull } from "@/lib/api/client";
 import type { ClassSession, Course, StudentProfile } from "@/types/academic";
 import type { SchoolCase } from "@/types/cases";
-import type { RequestDetails, RequestType, StudentRequest } from "@/types/requests";
+import type { RequestType, StudentRequest } from "@/types/requests";
 
 // ============================================================ Personal administrativo
 
@@ -50,20 +33,16 @@ export interface StaffMember {
  *
  * @backend catalog.staff
  */
-export function getStaffOptions(): StaffMember[] {
-  return MOCK_USERS.filter((u) => u.roles.includes("admin"))
-    .map((u) => ({ code: u.code, name: u.name, department: u.department }))
-    .sort((a, b) => a.name.localeCompare(b.name, "es"));
-}
+export const getStaffOptions = cache(() => apiRequest<StaffMember[]>("catalog.staff"));
 
 /**
  * Nombre de un integrante del personal, o `null` si el código no es de un administrativo.
  *
  * @backend catalog.staff
  */
-export function getStaffName(code: string | null): string | null {
+export async function getStaffName(code: string | null): Promise<string | null> {
   if (!code) return null;
-  return getStaffOptions().find((s) => s.code === code)?.name ?? null;
+  return (await getStaffOptions()).find((s) => s.code === code)?.name ?? null;
 }
 
 // ============================================================ Solicitudes de trámites
@@ -90,63 +69,42 @@ export interface AdminRequestView {
   closedAt: string | null;
 }
 
-/**
- * Resumen en una línea de los datos de una solicitud (para listas y tablas).
- *
- * @backend local — cálculo sobre datos ya obtenidos; no requiere endpoint.
- */
-export function requestSummary(details: RequestDetails): string {
-  switch (details.type) {
-    case "constancia":
-      return `${CONSTANCIA_KINDS[details.kind]} · ${details.purpose}`;
-    case "kardex-certificado":
-      return `${details.copies} ${details.copies === 1 ? "copia" : "copias"} · ${details.purpose}`;
-    case "alta-materia":
-    case "baja-materia":
-      return `${getCourse(details.courseKey).name} · NRC ${details.groupId}`;
-  }
+/** Filtros opcionales de la bandeja de solicitudes. */
+interface RequestFilters {
+  status?: string;
+  type?: string;
+  q?: string;
+  studentCode?: string;
 }
 
 /**
- * ¿La solicitud sigue esperando una resolución?
- *
- * @backend local — cálculo sobre datos ya obtenidos; no requiere endpoint.
- */
-export function isActiveRequest(request: StudentRequest): boolean {
-  return request.status === "enviada" || request.status === "en-revision";
-}
-
-/** Arma la vista administrativa de una solicitud. */
-function buildRequestView(request: StudentRequest, now: Date): AdminRequestView {
-  const info = REQUEST_TYPES[request.details.type];
-  const isActive = isActiveRequest(request);
-  // La fecha de cierre es la del último evento cuando la solicitud ya terminó.
-  const closedAt = isActive ? null : (request.history.at(-1)?.at ?? null);
-  const businessDays = businessDaysBetween(request.createdAt, closedAt ? new Date(closedAt) : now);
-  return {
-    request,
-    studentName: getStudentName(request.studentCode),
-    typeTitle: info.title,
-    summary: requestSummary(request.details),
-    area: info.area,
-    isActive,
-    businessDays,
-    processingDays: info.processingDays,
-    overdue: isActive && businessDays > info.processingDays,
-    closedAt,
-  };
-}
-
-/**
- * Todas las solicitudes, de la más reciente a la más antigua.
+ * Solicitudes (todas o filtradas), de la más reciente a la más antigua.
  *
  * @backend admin.requests
  */
-export function getAdminRequests(): AdminRequestView[] {
-  const now = new Date();
-  return [...getDb().requests]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((r) => buildRequestView(r, now));
+export function getAdminRequests(filters: RequestFilters = {}): Promise<AdminRequestView[]> {
+  return apiRequest("admin.requests", { query: { ...filters } });
+}
+
+/** Resultado de validar un alta o una baja contra la situación actual del alumno. */
+export interface EnrollmentCheck {
+  kind: "alta" | "baja";
+  course: Course;
+  section: string;
+  groupId: string;
+  professorName: string;
+  sessions: ClassSession[];
+  /** Lugares que quedan en el grupo (solo altas). */
+  seatsLeft: number | null;
+  /** Reglas revisadas; todas deben cumplirse para aplicar el movimiento. */
+  checks: { label: string; ok: boolean }[];
+  /** `true` si el movimiento se puede aplicar al aprobar. */
+  canApply: boolean;
+}
+
+/** Detalle administrativo de una solicitud. */
+interface AdminRequestDetail extends AdminRequestView {
+  enrollmentCheck: EnrollmentCheck | null;
 }
 
 /**
@@ -154,9 +112,19 @@ export function getAdminRequests(): AdminRequestView[] {
  *
  * @backend admin.request
  */
-export function getAdminRequest(id: string): AdminRequestView | null {
-  const request = getDb().requests.find((r) => r.id === id);
-  return request ? buildRequestView(request, new Date()) : null;
+export const getAdminRequest = cache((id: string) =>
+  orNull(apiRequest<AdminRequestDetail>("admin.request", { params: { requestId: id } })),
+);
+
+/**
+ * Validación de un alta o una baja contra la situación actual (cupo,
+ * traslapes, inscripción); `null` en constancias y kardex. La API la
+ * recalcula en cada consulta y otra vez al aprobar.
+ *
+ * @backend admin.request
+ */
+export async function getEnrollmentCheck(id: string): Promise<EnrollmentCheck | null> {
+  return (await getAdminRequest(id))?.enrollmentCheck ?? null;
 }
 
 /**
@@ -164,10 +132,8 @@ export function getAdminRequest(id: string): AdminRequestView | null {
  *
  * @backend admin.requests
  */
-export function getRequestQueue(): AdminRequestView[] {
-  return getAdminRequests()
-    .filter((v) => v.isActive)
-    .reverse();
+export async function getRequestQueue(): Promise<AdminRequestView[]> {
+  return (await getAdminRequests()).filter((v) => v.isActive).reverse();
 }
 
 /**
@@ -175,8 +141,8 @@ export function getRequestQueue(): AdminRequestView[] {
  *
  * @backend admin.requests
  */
-export function getRequestsOfStudent(code: string): AdminRequestView[] {
-  return getAdminRequests().filter((v) => v.request.studentCode === code);
+export function getRequestsOfStudent(code: string): Promise<AdminRequestView[]> {
+  return getAdminRequests({ studentCode: code });
 }
 
 /** Indicadores por tipo de trámite para el panel principal. */
@@ -195,101 +161,8 @@ export interface RequestTypeStats {
  *
  * @backend admin.requestStats
  */
-export function getRequestTypeStats(): RequestTypeStats[] {
-  const views = getAdminRequests();
-  return REQUEST_TYPE_ORDER.map((type) => {
-    const ofType = views.filter((v) => v.request.details.type === type);
-    const resolved = ofType.filter((v) => v.request.status === "aprobada" || v.request.status === "rechazada");
-    return {
-      type,
-      title: REQUEST_TYPES[type].title,
-      active: ofType.filter((v) => v.isActive).length,
-      approved: ofType.filter((v) => v.request.status === "aprobada").length,
-      rejected: ofType.filter((v) => v.request.status === "rechazada").length,
-      averageDays: average(resolved.map((v) => v.businessDays)),
-    };
-  });
-}
-
-// ============================================================ Validación de altas y bajas
-
-/** Resultado de validar un alta o una baja contra la situación actual del alumno. */
-export interface EnrollmentCheck {
-  kind: "alta" | "baja";
-  course: Course;
-  section: string;
-  groupId: string;
-  professorName: string;
-  sessions: ClassSession[];
-  /** Lugares que quedan en el grupo (solo altas). */
-  seatsLeft: number | null;
-  /** Reglas revisadas; todas deben cumplirse para aplicar el movimiento. */
-  checks: { label: string; ok: boolean }[];
-  /** `true` si el movimiento se puede aplicar al aprobar. */
-  canApply: boolean;
-}
-
-/**
- * Revisa si un alta o una baja todavía se puede aplicar. Entre que el alumno
- * envía la solicitud y que se resuelve pueden cambiar las cosas (se llena el
- * grupo, se aprueba otra alta que choca, el alumno ya no está inscrito…), por
- * eso se valida de nuevo al momento de aprobar. Devuelve `null` para trámites
- * que no son altas ni bajas.
- *
- * @backend admin.request
- */
-export function getEnrollmentCheck(request: StudentRequest): EnrollmentCheck | null {
-  const details = request.details;
-  const code = request.studentCode;
-
-  if (details.type === "alta-materia") {
-    const course = getCourse(details.courseKey);
-    const offered = offeringFor(details.courseKey).find((g) => g.id === details.groupId);
-    // `getAltaOptions` ya aplica las reglas del alumno: materia disponible o
-    // reprobada, lugares restantes y traslapes con su horario actual.
-    const option = getAltaOptions(code)
-      .find((o) => o.course.key === details.courseKey)
-      ?.groups.find((g) => g.id === details.groupId);
-    const seatsLeft = offered ? offeredSeatsLeft(offered) : 0;
-    const checks = [
-      { label: "El grupo sigue en la oferta del calendario", ok: !!offered },
-      { label: "La materia no está aprobada ni inscrita y cumple prerrequisitos", ok: !!option },
-      { label: "El grupo tiene lugares disponibles", ok: seatsLeft > 0 },
-      { label: "No se traslapa con el horario actual del alumno", ok: !!option && !option.conflict },
-    ];
-    return {
-      kind: "alta",
-      course,
-      section: offered?.section ?? "—",
-      groupId: details.groupId,
-      professorName: offered?.professorName ?? "—",
-      sessions: offered?.sessions ?? [],
-      seatsLeft,
-      checks,
-      canApply: checks.every((c) => c.ok),
-    };
-  }
-
-  if (details.type === "baja-materia") {
-    const group = getDb().classes.find((g) => g.id === details.groupId);
-    const checks = [
-      { label: "El grupo existe en el calendario en curso", ok: !!group },
-      { label: "El alumno sigue inscrito en el grupo", ok: !!group?.studentCodes.includes(code) },
-    ];
-    return {
-      kind: "baja",
-      course: getCourse(details.courseKey),
-      section: group?.section ?? "—",
-      groupId: details.groupId,
-      professorName: group?.professorName ?? "—",
-      sessions: group?.sessions ?? [],
-      seatsLeft: null,
-      checks,
-      canApply: checks.every((c) => c.ok),
-    };
-  }
-
-  return null;
+export function getRequestTypeStats(): Promise<RequestTypeStats[]> {
+  return apiRequest("admin.requestStats");
 }
 
 // ============================================================ Expediente del alumno
@@ -300,7 +173,7 @@ export interface StudentSnapshot {
   name: string;
   /** Correo de contacto (solo los alumnos con cuenta en la plataforma). */
   email: string | null;
-  /** Perfil escolar (solo los alumnos con expediente en la simulación). */
+  /** Perfil escolar (solo los alumnos con expediente). */
   profile: StudentProfile | null;
   generalAverage: number | null;
   semesterAverage: number | null;
@@ -313,31 +186,12 @@ export interface StudentSnapshot {
 }
 
 /**
- * Expediente resumido de un alumno, o `null` si el código no está en el directorio.
+ * Expediente resumido de un alumno, o `null` si el código no es de un alumno.
  *
  * @backend admin.studentSnapshot
  */
-export function getStudentSnapshot(code: string): StudentSnapshot | null {
-  if (!getStudentDirectory().some((s) => s.code === code)) return null;
-  const kardex = getKardexView(code);
-  const classes = getStudentClasses(code);
-  // Materias con algún intento reprobado y sin calificación aprobatoria.
-  const rows = kardex.calendars.flatMap((c) => c.rows);
-  const approved = new Set(rows.filter((r) => r.passed).map((r) => r.course.key));
-  const failedPending = [...new Set(rows.filter((r) => !approved.has(r.course.key)).map((r) => r.course.name))];
-
-  return {
-    code,
-    name: getStudentName(code),
-    email: MOCK_USERS.find((u) => u.code === code)?.email ?? null,
-    profile: getStudentProfile(code),
-    generalAverage: kardex.generalAverage,
-    semesterAverage: semesterAverage(classes),
-    approvedCredits: kardex.approvedCredits,
-    requiredCredits: kardex.requiredCredits,
-    enrolledCount: classes.length,
-    failedPending,
-  };
+export function getStudentSnapshot(code: string): Promise<StudentSnapshot | null> {
+  return orNull(apiRequest<StudentSnapshot>("admin.studentSnapshot", { params: { studentCode: code } }));
 }
 
 // ============================================================ Detección temprana
@@ -352,42 +206,15 @@ export interface RiskAlert {
   openCaseId: string | null;
 }
 
-/** Número de actividades faltantes a partir del cual se genera una alerta. */
-const MISSING_THRESHOLD = 2;
-
 /**
- * Recorre a todos los alumnos del directorio y detecta señales de riesgo:
- *  - Promedio actual reprobatorio (< 60) en alguna clase del calendario.
- *  - Dos o más actividades faltantes (vencidas sin entregar).
- *  - Materias reprobadas en el kardex que aún no se acreditan.
- * Los datos salen de las mismas funciones que usan el alumno y el profesor,
- * así una calificación que asienta un profesor cambia la alerta al instante.
+ * Alumnos con señales de riesgo: promedio < 60 en alguna clase, dos o más
+ * actividades faltantes o materias reprobadas sin acreditar. Primero los
+ * que no tienen seguimiento y los que acumulan más motivos.
  *
  * @backend admin.riskAlerts
  */
-export function getRiskAlerts(): RiskAlert[] {
-  const cases = getDb().cases;
-  const alerts: RiskAlert[] = [];
-
-  for (const { code, name } of getStudentDirectory()) {
-    const reasons: string[] = [];
-    for (const c of getStudentClasses(code)) {
-      if (c.grades.currentAverage !== null && c.grades.currentAverage < 60) {
-        reasons.push(`Promedio de ${formatGrade(c.grades.currentAverage)} en ${c.course.name}`);
-      }
-    }
-    const missing = getStudentTasks(code).filter((t) => t.status === "faltante").length;
-    if (missing >= MISSING_THRESHOLD) reasons.push(`${missing} actividades faltantes en el calendario`);
-    const snapshot = getStudentSnapshot(code);
-    for (const course of snapshot?.failedPending ?? []) reasons.push(`Reprobada sin acreditar: ${course}`);
-
-    if (reasons.length > 0) {
-      const openCase = cases.find((k) => k.studentCode === code && k.status !== "resuelto");
-      alerts.push({ studentCode: code, studentName: name, reasons, openCaseId: openCase?.id ?? null });
-    }
-  }
-  // Primero los que aún no tienen seguimiento y los que acumulan más motivos.
-  return alerts.sort((a, b) => Number(!!a.openCaseId) - Number(!!b.openCaseId) || b.reasons.length - a.reasons.length);
+export function getRiskAlerts(): Promise<RiskAlert[]> {
+  return apiRequest("admin.riskAlerts");
 }
 
 // ============================================================ Casos de problemáticas
@@ -401,42 +228,21 @@ export interface AdminCaseView {
   overdue: boolean;
 }
 
-/** Arma la vista de un caso con los nombres resueltos. */
-function buildCaseView(c: SchoolCase, now: Date): AdminCaseView {
-  return {
-    case: c,
-    studentName: c.studentCode ? getStudentName(c.studentCode) : null,
-    assigneeName: getStaffName(c.assigneeCode),
-    overdue: c.status !== "resuelto" && c.dueAt !== null && new Date(c.dueAt) < now,
-  };
-}
-
 /**
  * Todos los casos en orden de atención: primero los activos, luego por
  * prioridad (urgente → baja) y, a igual prioridad, el de actividad más reciente.
  *
  * @backend admin.cases
  */
-export function getCases(): AdminCaseView[] {
-  const now = new Date();
-  return [...getDb().cases]
-    .sort(
-      (a, b) =>
-        Number(a.status === "resuelto") - Number(b.status === "resuelto") ||
-        CASE_PRIORITY[b.priority].weight - CASE_PRIORITY[a.priority].weight ||
-        b.updatedAt.localeCompare(a.updatedAt),
-    )
-    .map((c) => buildCaseView(c, now));
-}
+export const getCases = cache(() => apiRequest<AdminCaseView[]>("admin.cases"));
 
 /**
  * Un caso por folio, o `null` si no existe.
  *
  * @backend admin.case
  */
-export function getCase(id: string): AdminCaseView | null {
-  const found = getDb().cases.find((c) => c.id === id);
-  return found ? buildCaseView(found, new Date()) : null;
+export function getCase(id: string): Promise<AdminCaseView | null> {
+  return orNull(apiRequest<AdminCaseView>("admin.case", { params: { caseId: id } }));
 }
 
 /**
@@ -444,8 +250,8 @@ export function getCase(id: string): AdminCaseView | null {
  *
  * @backend admin.cases
  */
-export function getCasesOfStudent(code: string): AdminCaseView[] {
-  return getCases().filter((v) => v.case.studentCode === code);
+export function getCasesOfStudent(code: string): Promise<AdminCaseView[]> {
+  return apiRequest("admin.cases", { query: { studentCode: code } });
 }
 
 // ============================================================ Actividad reciente
@@ -463,23 +269,6 @@ export interface ActivityItem {
  *
  * @backend admin.activity
  */
-export function getRecentActivity(limit: number): ActivityItem[] {
-  const db = getDb();
-  const fromRequests = db.requests.flatMap((r) =>
-    r.history.map((e) => ({
-      at: e.at,
-      by: e.by,
-      text: `${REQUEST_TYPES[r.details.type].title} ${r.id}: ${REQUEST_STATUS[e.status].label.toLowerCase()}`,
-      href: `/admin/solicitudes/${r.id}`,
-    })),
-  );
-  const fromCases = db.cases.flatMap((c) =>
-    c.log.map((e) => ({
-      at: e.at,
-      by: e.by,
-      text: `${CASE_EVENT_LABELS[e.kind]} en ${c.id}`,
-      href: `/admin/problematicas/${c.id}`,
-    })),
-  );
-  return [...fromRequests, ...fromCases].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+export function getRecentActivity(limit: number): Promise<ActivityItem[]> {
+  return apiRequest("admin.activity", { query: { limit } });
 }

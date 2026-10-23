@@ -49,17 +49,17 @@ const CATEGORY_ORDER: TaskCategory[] = ["Proyecto", "Examen", "Práctica", "Tare
 /** Título dinámico de la pestaña: nombre de la materia y sección. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { classId } = await params;
-  const user = await requireRole("profesor");
-  const data = getTeacherClass(user.code, classId);
+  await requireRole("profesor");
+  const data = await getTeacherClass(classId);
   return { title: data ? `${data.course.name} · ${data.group.section}` : "Clase" };
 }
 
 /** Renderiza la portada y las cuatro pestañas del grupo. */
 export default async function TeacherClassPage({ params, searchParams }: PageProps) {
   const [{ classId }, { tab }] = await Promise.all([params, searchParams]);
-  const user = await requireRole("profesor");
-  const data = getTeacherClass(user.code, classId);
-  const gradebook = getGradebook(user.code, classId);
+  await requireRole("profesor");
+  const data = await getTeacherClass(classId);
+  const gradebook = await getGradebook(classId);
   if (!data || !gradebook) notFound();
 
   const { group, course, tasks, announcements, roster, totalWeight, groupAverage } = data;
