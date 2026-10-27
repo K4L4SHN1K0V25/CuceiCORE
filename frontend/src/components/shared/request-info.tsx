@@ -42,11 +42,11 @@ async function detailRows(details: RequestDetails): Promise<[string, string][]> 
 export async function RequestDetailsList({ request }: { request: StudentRequest }) {
   const info = REQUEST_TYPES[request.details.type];
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm">
       {(await detailRows(request.details)).map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="break-words">{value}</dd>
+          <dd className="[overflow-wrap:anywhere]">{value}</dd>
         </div>
       ))}
       <dt className="text-muted-foreground">Costo</dt>
@@ -75,7 +75,7 @@ export function RequestTimeline({ request }: { request: StudentRequest }) {
           <p className="text-xs text-muted-foreground">
             {formatDateTime(event.at)} · {event.by}
           </p>
-          {event.note && <p className="mt-1 rounded-md bg-muted/60 p-2 text-sm">{event.note}</p>}
+          {event.note && <p className="mt-1 rounded-md bg-muted/60 p-2 text-sm [overflow-wrap:anywhere]">{event.note}</p>}
         </li>
       ))}
     </ol>

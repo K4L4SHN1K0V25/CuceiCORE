@@ -48,7 +48,7 @@ export function UserMenu({ user, activeRole }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="relative flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
         aria-label="Menú de usuario"
       >
         {/* Sin foto de perfil: el avatar muestra las iniciales del nombre */}

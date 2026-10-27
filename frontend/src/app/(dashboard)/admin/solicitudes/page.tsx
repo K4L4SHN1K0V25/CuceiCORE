@@ -113,7 +113,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps) {
       </div>
 
       <Tabs defaultValue={defaultTab}>
-        <TabsList className="mb-4 flex-wrap">
+        <TabsList className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
           {Object.keys(views).map((key) => (
             <TabsTrigger key={key} value={key}>
               {labels[key]} ({views[key].length})

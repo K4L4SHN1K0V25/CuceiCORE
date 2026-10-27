@@ -91,7 +91,7 @@ export default async function TeacherTasksPage({ searchParams }: PageProps) {
       </nav>
 
       <Tabs defaultValue={views.calificar.length > 0 ? "calificar" : "proximas"}>
-        <TabsList className="mb-4 flex-wrap">
+        <TabsList className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
           {(Object.keys(views) as (keyof typeof views)[]).map((key) => (
             <TabsTrigger key={key} value={key}>
               {labels[key]} ({views[key].length})

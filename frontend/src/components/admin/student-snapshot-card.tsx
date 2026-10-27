@@ -24,7 +24,8 @@ interface StudentSnapshotCardProps {
 
 /** Datos escolares, indicadores y relaciones del alumno. */
 export function StudentSnapshotCard({ snapshot: s, requests, cases }: StudentSnapshotCardProps) {
-  const creditsPct = (s.approvedCredits / s.requiredCredits) * 100;
+  // Sin créditos requeridos (dato incompleto) la división daría NaN/Infinity
+  const creditsPct = s.requiredCredits ? (s.approvedCredits / s.requiredCredits) * 100 : 0;
 
   return (
     <Card>
@@ -36,14 +37,14 @@ export function StudentSnapshotCard({ snapshot: s, requests, cases }: StudentSna
           <p className="font-medium">{s.name}</p>
           <p className="font-mono text-xs text-muted-foreground">{s.code}</p>
           {s.email && (
-            <a href={`mailto:${s.email}`} className="mt-1 flex items-center gap-1 text-xs text-primary hover:underline">
-              <Mail className="size-3" aria-hidden /> {s.email}
+            <a href={`mailto:${s.email}`} className="mt-1 flex min-w-0 items-center gap-1 text-xs text-primary [overflow-wrap:anywhere] hover:underline">
+              <Mail className="size-3 shrink-0" aria-hidden /> <span className="min-w-0 [overflow-wrap:anywhere]">{s.email}</span>
             </a>
           )}
         </div>
 
         {s.profile ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs">
             <dt className="text-muted-foreground">Semestre</dt>
             <dd>
               {s.profile.currentSemester}.º · ingreso {s.profile.admissionCalendar}

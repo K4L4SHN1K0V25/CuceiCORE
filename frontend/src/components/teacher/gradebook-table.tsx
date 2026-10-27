@@ -58,7 +58,7 @@ export function GradebookTable({ gradebook }: { gradebook: Gradebook }) {
             <TableRow>
               {/* Primera columna fija para no perder el nombre al desplazarse; más angosta en
                   móvil (el nombre pasa a dos líneas) para que se vean más actividades */}
-              <TableHead className="sticky left-0 z-10 min-w-36 bg-background sm:min-w-52">Alumno</TableHead>
+              <TableHead className="sticky left-0 z-10 max-w-40 min-w-36 bg-background sm:max-w-64 sm:min-w-52">Alumno</TableHead>
               {tasks.map((t) => (
                 <TableHead key={t.id} className="min-w-20 text-center align-bottom">
                   <Link
@@ -79,8 +79,9 @@ export function GradebookTable({ gradebook }: { gradebook: Gradebook }) {
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.student.code}>
-                <TableCell className="sticky left-0 z-10 bg-background">
-                  <span className="block font-medium whitespace-normal sm:truncate">{row.student.name}</span>
+                {/* Con tope de ancho: un nombre largo no puede tapar las calificaciones */}
+                <TableCell className="sticky left-0 z-10 max-w-40 bg-background sm:max-w-64">
+                  <span className="block font-medium whitespace-normal [overflow-wrap:anywhere] sm:truncate" title={row.student.name}>{row.student.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{row.student.code}</span>
                 </TableCell>
                 {row.cells.map((cell, i) => (
@@ -95,7 +96,7 @@ export function GradebookTable({ gradebook }: { gradebook: Gradebook }) {
                   {row.grades.currentAverage === null ? (
                     <span className="text-xs text-muted-foreground">Sin evaluar</span>
                   ) : isPassing(row.grades.currentAverage) ? (
-                    <Badge className="border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Aprobando</Badge>
+                    <Badge className="border-transparent bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">Aprobando</Badge>
                   ) : (
                     <Badge className="border-transparent bg-destructive/10 text-destructive">En riesgo</Badge>
                   )}

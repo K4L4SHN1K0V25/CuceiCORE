@@ -55,7 +55,7 @@ export function TeacherTaskRow({ view, now, showGroup = false }: TeacherTaskRowP
         </span>
       </div>
       {toReviewCount > 0 && (
-        <Badge className="shrink-0 border-transparent bg-amber-500/15 text-amber-700 tabular-nums dark:text-amber-300">
+        <Badge className="shrink-0 border-transparent bg-amber-500/15 text-amber-800 tabular-nums dark:text-amber-300">
           {toReviewCount} por revisar
         </Badge>
       )}

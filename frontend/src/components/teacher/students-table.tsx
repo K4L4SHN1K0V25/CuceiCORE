@@ -99,8 +99,9 @@ export function StudentsTable({ rows, groups }: { rows: StudentTableRow[]; group
           <TableBody>
             {visible.map((r) => (
               <TableRow key={`${r.groupId}-${r.code}`}>
-                <TableCell>
-                  <span className="block font-medium">{r.name}</span>
+                {/* El nombre pasa a dos líneas en vez de empujar las demás columnas fuera de vista */}
+                <TableCell className="max-w-56 min-w-40 whitespace-normal">
+                  <span className="block font-medium [overflow-wrap:anywhere]">{r.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
                 </TableCell>
                 <TableCell>
@@ -125,7 +126,7 @@ export function StudentsTable({ rows, groups }: { rows: StudentTableRow[]; group
                       </Badge>
                     )}
                     {r.lateCount > 0 && (
-                      <Badge className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300">{r.lateCount} con retraso</Badge>
+                      <Badge className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">{r.lateCount} con retraso</Badge>
                     )}
                     {r.missingCount === 0 && r.lateCount === 0 && <span className="text-xs text-muted-foreground">Al corriente</span>}
                   </div>

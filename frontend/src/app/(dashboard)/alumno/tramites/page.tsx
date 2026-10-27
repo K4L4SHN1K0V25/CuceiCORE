@@ -81,7 +81,7 @@ export default async function StudentRequestsPage() {
               {requests.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-mono text-xs">
-                    <Link href={`/alumno/tramites/${r.id}`} className="text-primary hover:underline">
+                    <Link href={`/alumno/tramites/${r.id}`} className="tap-target text-primary hover:underline">
                       {r.id}
                     </Link>
                   </TableCell>

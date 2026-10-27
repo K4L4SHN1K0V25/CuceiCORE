@@ -70,9 +70,9 @@ export const CONSTANCIA_KINDS: Record<ConstanciaKind, string> = {
 
 /** Etiqueta y estilo de insignia de cada estado de solicitud. */
 export const REQUEST_STATUS: Record<RequestStatus, { label: string; className: string }> = {
-  enviada: { label: "Enviada", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  "en-revision": { label: "En revisión", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  aprobada: { label: "Aprobada", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  enviada: { label: "Enviada", className: "bg-sky-500/10 text-sky-800 dark:text-sky-300" },
+  "en-revision": { label: "En revisión", className: "bg-amber-500/15 text-amber-800 dark:text-amber-300" },
+  aprobada: { label: "Aprobada", className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" },
   rechazada: { label: "Rechazada", className: "bg-destructive/10 text-destructive" },
   cancelada: { label: "Cancelada", className: "bg-muted text-muted-foreground" },
 };

@@ -37,16 +37,16 @@ export function RequestsTable({ views, now }: { views: AdminRequestView[]; now: 
           {views.map((v) => (
             <TableRow key={v.request.id}>
               <TableCell className="font-mono text-xs">
-                <Link href={`/admin/solicitudes/${v.request.id}`} className="text-primary hover:underline">
+                <Link href={`/admin/solicitudes/${v.request.id}`} className="tap-target text-primary hover:underline">
                   {v.request.id}
                 </Link>
               </TableCell>
               <TableCell>
-                <span className="block max-w-48 truncate font-medium">{v.studentName}</span>
+                <span className="block max-w-48 truncate font-medium" title={v.studentName}>{v.studentName}</span>
                 <span className="font-mono text-xs text-muted-foreground">{v.request.studentCode}</span>
               </TableCell>
               <TableCell>
-                <span className="block">{v.typeTitle}</span>
+                <span className="block max-w-64 min-w-40 whitespace-normal">{v.typeTitle}</span>
                 <span className="block max-w-64 truncate text-xs text-muted-foreground" title={v.summary}>
                   {v.summary}
                 </span>
@@ -62,7 +62,8 @@ export function RequestsTable({ views, now }: { views: AdminRequestView[]; now: 
               <TableCell>
                 <RequestStatusBadge status={v.request.status} />
               </TableCell>
-              <TableCell className="text-right">
+              {/* Columna de acción fija a la derecha: en móvil "Tomar"/"Atender" siempre queda a la vista */}
+              <TableCell className="sticky right-0 bg-background text-right">
                 {v.request.status === "enviada" ? (
                   <TakeRequestButton requestId={v.request.id} size="sm" variant="outline" />
                 ) : (

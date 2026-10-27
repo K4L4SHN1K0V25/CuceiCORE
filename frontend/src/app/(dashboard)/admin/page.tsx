@@ -142,7 +142,7 @@ export default async function AdminDashboardPage() {
               <ol className="flex flex-col gap-3">
                 {activity.map((a, i) => (
                   <li key={i}>
-                    <Link href={a.href} className="block rounded-md text-sm hover:underline">
+                    <Link href={a.href} className="tap-target block rounded-md text-sm hover:underline">
                       {a.text}
                     </Link>
                     <p className="text-xs text-muted-foreground" title={formatDateTime(a.at)}>
@@ -213,7 +213,7 @@ export default async function AdminDashboardPage() {
                   {typeStats.map((s) => (
                     <TableRow key={s.type}>
                       <TableCell>
-                        <Link href={`/admin/solicitudes?tipo=${s.type}`} className="font-medium hover:underline">
+                        <Link href={`/admin/solicitudes?tipo=${s.type}`} className="tap-target font-medium hover:underline">
                           {s.title}
                         </Link>
                       </TableCell>

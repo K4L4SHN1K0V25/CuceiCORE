@@ -90,7 +90,7 @@ export default async function TeacherGradesPage({ searchParams }: PageProps) {
                   <TableCell className="text-right tabular-nums">{gb.rows.length}</TableCell>
                   <TableCell className="text-right tabular-nums">{evaluated} %</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{formatGrade(gb.groupAverage)}</TableCell>
-                  <TableCell className="text-right text-emerald-700 tabular-nums dark:text-emerald-300">{gb.passingCount}</TableCell>
+                  <TableCell className="text-right text-emerald-800 tabular-nums dark:text-emerald-300">{gb.passingCount}</TableCell>
                   <TableCell className={cn("text-right tabular-nums", gb.failingCount > 0 && "text-destructive")}>{gb.failingCount}</TableCell>
                 </TableRow>
               );

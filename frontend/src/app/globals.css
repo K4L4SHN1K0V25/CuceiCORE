@@ -83,7 +83,7 @@
   --accent-foreground: oklch(0.21 0.045 263);
   --highlight: oklch(0.83 0.165 85); /* Dorado UdeG: acentos, "hoy", el león */
   --highlight-foreground: oklch(0.26 0.06 70); /* Texto sobre dorado (AA) */
-  --destructive: oklch(0.55 0.21 25);
+  --destructive: oklch(0.51 0.2 25); /* AA también sobre su propio tinte (bg-destructive/10) */
   --border: oklch(0.9 0.015 255);
   --input: oklch(0.86 0.02 255);
   --ring: oklch(0.6 0.17 262);
@@ -161,6 +161,22 @@
 }
 
 /*
+ * Zona táctil para enlaces de texto en línea (folios, nombres en tablas):
+ * en pantallas táctiles un ::after invisible, centrado, mide siempre 44px de
+ * alto sin importar el tamaño del texto, sin moverlo ni cambiar el diseño.
+ */
+@utility tap-target {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(50% - 22px) -4px;
+    }
+  }
+}
+
+/*
  * Movimiento reducido: si el sistema operativo lo pide, se anulan animaciones
  * y transiciones (diálogos, toasts, skeletons) para evitar mareos.
  */
@@ -170,7 +186,9 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

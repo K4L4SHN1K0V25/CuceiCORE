@@ -70,7 +70,7 @@ export function NowNextCard({ todaySessions, nowMinutes, urgent, now }: NowNextC
           <>
             <p className="text-sm text-muted-foreground">Hoy</p>
             <p className="mt-1 font-heading text-2xl font-semibold tracking-tight">Ya no tienes más clases</p>
-            <Link href="/alumno/horario" className="mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
+            <Link href="/alumno/horario" className="tap-target mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
               Ver el horario de la semana <ArrowRight className="size-4" aria-hidden />
             </Link>
           </>

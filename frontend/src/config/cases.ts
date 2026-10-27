@@ -58,8 +58,8 @@ export const CASE_CATEGORY_ORDER: CaseCategory[] = ["control-escolar", "coordina
 /** Etiqueta, color y peso de orden de cada prioridad (mayor peso = más urgente). */
 export const CASE_PRIORITY: Record<CasePriority, { label: string; className: string; weight: number }> = {
   urgente: { label: "Urgente", className: "bg-destructive/10 text-destructive", weight: 4 },
-  alta: { label: "Alta", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300", weight: 3 },
-  media: { label: "Media", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300", weight: 2 },
+  alta: { label: "Alta", className: "bg-amber-500/15 text-amber-800 dark:text-amber-300", weight: 3 },
+  media: { label: "Media", className: "bg-sky-500/10 text-sky-800 dark:text-sky-300", weight: 2 },
   baja: { label: "Baja", className: "bg-muted text-muted-foreground", weight: 1 },
 };
 
@@ -68,9 +68,9 @@ export const CASE_PRIORITY_ORDER: CasePriority[] = ["urgente", "alta", "media", 
 
 /** Etiqueta y color de cada estado de caso. */
 export const CASE_STATUS: Record<CaseStatus, { label: string; className: string }> = {
-  abierto: { label: "Abierto", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  "en-seguimiento": { label: "En seguimiento", className: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
-  resuelto: { label: "Resuelto", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  abierto: { label: "Abierto", className: "bg-sky-500/10 text-sky-800 dark:text-sky-300" },
+  "en-seguimiento": { label: "En seguimiento", className: "bg-violet-500/10 text-violet-800 dark:text-violet-300" },
+  resuelto: { label: "Resuelto", className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" },
 };
 
 /** Estados en el orden del ciclo de vida. */

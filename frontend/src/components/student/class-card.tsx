@@ -28,7 +28,7 @@ export function ClassCard({ view, now }: ClassCardProps) {
   return (
     <Link
       href={`/alumno/clases/${group.id}`}
-      className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {/* Franja superior + encabezado teñido con el color de la materia; al pasar el cursor la
           tarjeta se eleva 2px y el borde toma el azul primario */}
@@ -38,7 +38,7 @@ export function ClassCard({ view, now }: ClassCardProps) {
           <p className="font-mono text-xs text-muted-foreground">
             {course.key} · {group.section} · NRC {group.id}
           </p>
-          <p className="truncate text-sm">{group.professorName}</p>
+          <p className="truncate text-sm" title={group.professorName}>{group.professorName}</p>
         </div>
 
         {/* Resumen del alumno en la clase */}

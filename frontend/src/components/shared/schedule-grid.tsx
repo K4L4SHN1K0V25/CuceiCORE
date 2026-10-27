@@ -71,7 +71,7 @@ export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: Sc
                           <br />
                           {session.end}
                         </span>
-                        <span className="min-w-0">
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                           <span className="block text-sm font-medium">{course.name}</span>
                           <span className="block text-xs text-muted-foreground">{session.room}</span>
                         </span>

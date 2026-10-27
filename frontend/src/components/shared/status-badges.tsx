@@ -15,12 +15,12 @@ import type { RequestStatus } from "@/types/requests";
 
 /** Etiqueta y clases de color de cada estado de tarea. */
 const TASK_STATUS: Record<StudentTaskStatus, { label: string; className: string }> = {
-  pendiente: { label: "Pendiente", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
+  pendiente: { label: "Pendiente", className: "bg-sky-500/10 text-sky-800 dark:text-sky-300" },
   faltante: { label: "Faltante", className: "bg-destructive/10 text-destructive" },
-  entregada: { label: "Entregada", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  "entregada-tarde": { label: "Entregada tarde", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  entregada: { label: "Entregada", className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" },
+  "entregada-tarde": { label: "Entregada tarde", className: "bg-amber-500/15 text-amber-800 dark:text-amber-300" },
   calificada: { label: "Calificada", className: "bg-primary/10 text-primary" },
-  presencial: { label: "Presencial", className: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
+  presencial: { label: "Presencial", className: "bg-violet-500/10 text-violet-800 dark:text-violet-300" },
 };
 
 /** Insignia del estado de una tarea desde el punto de vista del alumno. */

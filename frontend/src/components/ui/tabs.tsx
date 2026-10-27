@@ -55,6 +55,8 @@ const tabsListVariants = cva(
 
 /**
  * Contenedor de los botones de pestaña. `variant="line"` usa un subrayado en lugar de fondo.
+ * Con muchas pestañas en móvil se usa `max-w-full overflow-x-auto` (se desliza):
+ * `flex-wrap` no sirve porque la lista tiene alto fijo (h-8).
  */
 function TabsList({
   className,

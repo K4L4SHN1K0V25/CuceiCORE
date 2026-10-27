@@ -32,7 +32,7 @@ export function RequestDeadline({ isActive, businessDays, processingDays, overdu
   return (
     <Badge
       variant="outline"
-      className={cn("tabular-nums", day >= processingDays && "border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300")}
+      className={cn("tabular-nums", day >= processingDays && "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300")}
     >
       Día {Math.min(day, processingDays)} de {processingDays}
     </Badge>

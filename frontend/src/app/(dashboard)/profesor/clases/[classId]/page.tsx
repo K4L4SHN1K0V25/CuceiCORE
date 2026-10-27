@@ -103,7 +103,7 @@ export default async function TeacherClassPage({ params, searchParams }: PagePro
       </header>
 
       <Tabs defaultValue={initialTab}>
-        <TabsList className="mb-4 flex-wrap">
+        <TabsList className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
           <TabsTrigger value="tablon">Tablón</TabsTrigger>
           <TabsTrigger value="trabajo">Trabajo de clase</TabsTrigger>
           <TabsTrigger value="alumnos">Alumnos</TabsTrigger>
@@ -233,7 +233,7 @@ export default async function TeacherClassPage({ params, searchParams }: PagePro
                           </Badge>
                         )}
                         {r.lateCount > 0 && (
-                          <Badge className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          <Badge className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">
                             {r.lateCount} con retraso
                           </Badge>
                         )}

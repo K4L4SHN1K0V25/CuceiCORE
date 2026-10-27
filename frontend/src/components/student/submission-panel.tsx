@@ -103,7 +103,7 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
         {submission.feedback && (
           <div>
             <p className="mb-1 text-sm font-medium">Comentario del profesor</p>
-            <p className="rounded-lg border bg-muted/40 p-3 text-sm">{submission.feedback}</p>
+            <p className="rounded-lg border bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">{submission.feedback}</p>
           </div>
         )}
         <SubmittedFiles submission={submission} />
@@ -205,7 +205,7 @@ function SubmittedFiles({ submission }: { submission: Submission }) {
           </li>
         ))}
       </ul>
-      {submission.comment && <p className="text-sm text-muted-foreground italic">“{submission.comment}”</p>}
+      {submission.comment && <p className="text-sm text-muted-foreground italic [overflow-wrap:anywhere]">“{submission.comment}”</p>}
     </div>
   );
 }

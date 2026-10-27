@@ -142,7 +142,7 @@ export default async function ProfesorDashboardPage() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         {late && (
-                          <Badge className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300">Tarde</Badge>
+                          <Badge className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">Tarde</Badge>
                         )}
                         <span className="text-xs text-muted-foreground" title={formatDateTime(submission.submittedAt!)}>
                           {formatRelative(submission.submittedAt!, now)}
@@ -233,7 +233,7 @@ export default async function ProfesorDashboardPage() {
                             <div className="flex items-center gap-3">
                               <span className={cn("h-8 w-1 shrink-0 rounded-full", CLASS_COLORS[c.group.lms.color].cover)} aria-hidden />
                               <div>
-                                <Link href={`/profesor/clases/${c.group.id}`} className="font-medium hover:underline">
+                                <Link href={`/profesor/clases/${c.group.id}`} className="tap-target font-medium hover:underline">
                                   {c.course.name}
                                 </Link>
                                 <span className="block text-xs text-muted-foreground">

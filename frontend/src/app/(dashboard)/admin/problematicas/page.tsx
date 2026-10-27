@@ -152,7 +152,7 @@ export default async function AdminCasesPage({ searchParams }: PageProps) {
       </div>
 
       <Tabs defaultValue={views.abiertos.length > 0 ? "abiertos" : "seguimiento"} className="mb-8">
-        <TabsList className="mb-4 flex-wrap">
+        <TabsList className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
           {Object.keys(views).map((key) => (
             <TabsTrigger key={key} value={key}>
               {labels[key]} ({views[key].length})

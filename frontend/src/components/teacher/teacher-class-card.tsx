@@ -20,7 +20,7 @@ export function TeacherClassCard({ view }: { view: TeacherClassView }) {
   const pending = toReviewCount + presencialPendingCount;
 
   return (
-    <Link href={`/profesor/clases/${group.id}`} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+    <Link href={`/profesor/clases/${group.id}`} className="group min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
       {/* Franja superior + encabezado teñido con el color de la materia; al pasar el cursor la
           tarjeta se eleva 2px y el borde toma el azul primario */}
       <Card className={cn("h-full gap-0 border-t-4 py-0 transition group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-primary/10 group-hover:ring-primary/40", CLASS_COLORS[group.lms.color].border)}>
@@ -49,7 +49,7 @@ export function TeacherClassCard({ view }: { view: TeacherClassView }) {
             </span>
           </div>
           {pending > 0 ? (
-            <p className="mt-auto flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
+            <p className="mt-auto flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
               <CircleAlert className="size-4" aria-hidden />
               {pending} {pending === 1 ? "calificación pendiente" : "calificaciones pendientes"}
             </p>
