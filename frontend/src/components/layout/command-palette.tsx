@@ -117,13 +117,14 @@ export function CommandPalette({ roles }: { roles: Role[] }) {
         variant="outline"
         size="sm"
         onClick={() => changeOpen(true)}
+        data-tour="buscar"
         className="hidden w-56 justify-start gap-2 text-muted-foreground md:flex"
       >
         <Search />
         Buscar…
         <kbd className="ml-auto rounded border bg-muted px-1.5 font-sans text-xs">{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </Button>
-      <Button variant="ghost" size="icon" onClick={() => changeOpen(true)} className="md:hidden" aria-label="Buscar">
+      <Button variant="ghost" size="icon" onClick={() => changeOpen(true)} className="md:hidden" aria-label="Buscar" data-tour="buscar">
         <Search />
       </Button>
 

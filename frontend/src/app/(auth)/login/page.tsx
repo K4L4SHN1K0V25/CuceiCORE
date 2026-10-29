@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-8">
-      {/* En móviles el panel institucional está oculto, así que se muestra el logo aquí */}
+      {/* En móviles el panel institucional va debajo y sin logo, así que el logo se muestra aquí */}
       <BrandLogo showSubtitle className="lg:hidden" />
 
       <div className="flex flex-col gap-1.5">

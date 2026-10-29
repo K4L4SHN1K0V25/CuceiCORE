@@ -8,20 +8,25 @@ Fuente de verdad del diseño de la interfaz (`frontend/`). Quien toque la UI emp
 
 ## 1. Mapa: qué leer según lo que quieras hacer
 
-| Quiero… | Lee / edita | Skill recomendada |
-|---|---|---|
-| Cambiar colores, radios, fuentes o animaciones globales | `frontend/src/app/globals.css` (tokens `:root` / `.dark`, `@utility`, keyframes) · fuentes en `frontend/src/app/layout.tsx` | `impeccable` (colorize, typeset) |
-| Ajustar un componente base (botón, diálogo, tabla, tabs…) | `frontend/src/components/ui/` (shadcn sobre Base UI) | `emil-design-eng` |
-| Tocar la navegación (sidebar, barra inferior, Ctrl+K, menú) | `frontend/src/config/navigation.ts` + `frontend/src/components/layout/` | `apple-design`, `mobile-native` |
-| Marca: león, bienvenida, video del login | `frontend/src/components/brand/`, `frontend/src/app/(auth)/layout.tsx`, `frontend/public/brand/` | `impeccable` (delight) |
-| Colores de estado (trámites, casos, tareas) | `frontend/src/config/request-types.ts`, `frontend/src/config/cases.ts`, `frontend/src/components/shared/status-badges.tsx` | — |
-| Colores por materia | `frontend/src/config/class-colors.ts` | — |
-| Pantallas de cada portal | `frontend/src/app/(dashboard)/{alumno,profesor,admin}/` + `frontend/src/components/{student,teacher,admin}/` | `design-taste-frontend` (modo app) |
-| Componentes compartidos (estado vacío, KPI, horario, línea de tiempo) | `frontend/src/components/shared/` | `break-ui` |
-| De dónde vienen los datos | `frontend/src/services/*.ts` → `frontend/src/lib/api/client.ts` (contrato en `docs/PropuestaBACKEND.md`) | — |
-| Formato de fechas, números y moneda | `frontend/src/lib/format.ts` | — |
-| Animar algo | §5 de este documento | `animate`, `animation-performance` |
-| Revisar calidad antes de cerrar | §7 de este documento | `impeccable` (audit), `web-design-guidelines` |
+| Quiero… | Lee / edita |
+|---|---|
+| Cambiar colores, radios, fuentes o animaciones globales | `frontend/src/app/globals.css` (temas `:root` claro, `.dark` oscuro y `.daltonismo`; `@utility`, keyframes) · fuentes en `frontend/src/app/layout.tsx` |
+| Cambiar el selector de tema | `frontend/src/components/layout/theme-toggle.tsx` + `frontend/src/components/providers.tsx` (`themes`) |
+| Ajustar un componente base (botón, diálogo, tabla, tabs…) | `frontend/src/components/ui/` (shadcn sobre Base UI) |
+| Tocar la navegación (sidebar, barra inferior, Ctrl+K, menú) | `frontend/src/config/navigation.ts` (título, descripción y ayuda de cada sección) + `frontend/src/components/layout/` |
+| Cambiar la ayuda "Qué puedes hacer aquí" | campo `help` de cada entrada en `frontend/src/config/navigation.ts` · recuadro en `frontend/src/components/layout/page-help.tsx` |
+| Cambiar el tutorial (recorrido guiado y página Guía) | `frontend/src/config/guide.ts` · `frontend/src/components/layout/guided-tour.tsx` · `frontend/src/components/shared/role-guide.tsx` |
+| Cambiar los avisos internos (inicio de cada portal, solo con sesión) | `frontend/src/config/notices.ts` · `frontend/src/components/shared/notice-board.tsx` |
+| Cambiar las noticias públicas del login (carrusel) | `frontend/src/config/news.ts` · `frontend/src/components/auth/news-carousel.tsx` |
+| Marca: logotipo y bienvenida | `frontend/src/components/brand/`, `frontend/src/app/(auth)/layout.tsx` |
+| Colores de estado (trámites, casos, tareas) | `frontend/src/config/request-types.ts`, `frontend/src/config/cases.ts`, `frontend/src/components/shared/status-badges.tsx` (ícono por estado) |
+| Colores por materia | `frontend/src/config/class-colors.ts` |
+| Pantallas de cada portal | `frontend/src/app/(dashboard)/{alumno,profesor,admin}/` + `frontend/src/components/{student,teacher,admin}/` |
+| Componentes compartidos (estado vacío, KPI, horario, línea de tiempo) | `frontend/src/components/shared/` |
+| De dónde vienen los datos | `frontend/src/services/*.ts` → `frontend/src/lib/api/client.ts` (contrato en `docs/PropuestaBACKEND.md`) |
+| Formato de fechas, números y moneda | `frontend/src/lib/format.ts` |
+| Animar algo | §5 de este documento |
+| Revisar calidad antes de cerrar | §7 de este documento |
 
 ---
 
@@ -31,7 +36,8 @@ Fuente de verdad del diseño de la interfaz (`frontend/`). Quien toque la UI emp
 
 - **Seria** en la estructura: líneas finas, alineación estricta, datos en mono, nada de adornos que no informen.
 - **Juvenil** en el color y el tono: el color de cada materia es protagonista, títulos con carácter (Space Grotesk), microtextos directos y cercanos ("Te toca entregar hoy"), y un único momento de celebración bien hecho (el sello del león, §8).
-- **UdeG** siempre: azul UdeG como primario, dorado como acento, azul marino con retícula para los bloques de marca.
+- **UdeG** siempre: en tema oscuro los colores principales (azul marino y dorado como primario); en claro los secundarios (gris azulado y azul medio, con dorado suave como acento). Tema para daltonismo con paleta Okabe-Ito.
+- **Fácil de entender** para todas las personas, incluidas quienes tienen TDAH, autismo o dificultades cognitivas: cada sección dice qué hay y qué se puede hacer, los estados llevan ícono y texto (nunca solo color), botones con texto, nada se mueve solo y siempre hay una Guía y un recorrido guiado. Se toma como referencia la claridad de las plataformas de entregas, sin copiar su diseño.
 - **Modo de superficie: Operate.** La gente viene a hacer algo (entregar, calificar, resolver). La personalidad vive en los detalles, nunca a costa de encontrar la acción.
 
 ---

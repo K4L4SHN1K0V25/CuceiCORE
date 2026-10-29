@@ -70,18 +70,24 @@ export function SidebarNav({ role, onNavigate, collapsed = false }: SidebarNavPr
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav:${item.href}`}
                 className={cn(
-                  // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena
-                  "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                  collapsed && "justify-center px-0",
+                  // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena.
+                  // Ícono de 20px y texto de ~15px para leer el menú sin esfuerzo
+                  "relative flex items-start gap-3 rounded-md px-3 py-2 text-[0.95rem] transition-colors",
+                  collapsed && "items-center justify-center px-0 py-2.5",
                   active
                     ? "bg-sidebar-accent font-semibold text-sidebar-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
                     : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                 )}
               >
-                <Icon className="size-4 shrink-0" aria-hidden />
+                <Icon className={cn("size-5 shrink-0", !collapsed && "mt-0.5")} aria-hidden />
                 {/* sr-only en modo compacto: el lector de pantalla sigue leyendo el nombre */}
-                <span className={cn(collapsed && "sr-only")}>{item.title}</span>
+                <span className={cn("flex min-w-0 flex-col", collapsed && "sr-only")}>
+                  {item.title}
+                  {/* Descripción corta: qué hay en la sección, para no tener que adivinarlo */}
+                  <span className="text-xs font-normal text-sidebar-foreground/70">{item.description}</span>
+                </span>
               </Link>
             );
             if (!collapsed) return link;
@@ -89,7 +95,10 @@ export function SidebarNav({ role, onNavigate, collapsed = false }: SidebarNavPr
             return (
               <Tooltip key={item.href}>
                 <TooltipTrigger render={link} />
-                <TooltipContent side="right">{item.title}</TooltipContent>
+                <TooltipContent side="right" className="flex flex-col items-start">
+                  <span className="font-medium">{item.title}</span>
+                  <span className="opacity-80">{item.description}</span>
+                </TooltipContent>
               </Tooltip>
             );
           })}

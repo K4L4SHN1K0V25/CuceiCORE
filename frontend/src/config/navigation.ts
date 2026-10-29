@@ -5,6 +5,10 @@
  * navegación, de modo que agregar un módulo nuevo solo requiere añadir una
  * entrada aquí. Si una ruta del menú no tiene una página creada en
  * `src/app`, Next.js muestra la página 404 (`src/app/not-found.tsx`).
+ *
+ * Cada entrada lleva además una descripción corta (se ve bajo el título) y la
+ * ayuda "Qué puedes hacer aquí" de su página: escritas en lenguaje sencillo,
+ * con verbos de acción, para quien no conoce el sistema.
  */
 import type { LucideIcon } from "lucide-react";
 import {
@@ -14,6 +18,7 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
+  LifeBuoy,
   Inbox,
   LayoutDashboard,
   ListChecks,
@@ -34,6 +39,10 @@ export interface NavItem {
   href: string;
   /** Ícono de Lucide que acompaña al texto. */
   icon: LucideIcon;
+  /** Frase corta bajo el título en el menú: qué hay en esa sección. */
+  description: string;
+  /** "Qué puedes hacer aquí": 2-4 acciones, en el recuadro de ayuda de la página. */
+  help: string[];
 }
 
 /** Grupo de enlaces con un encabezado opcional (p. ej. "Aula virtual"). */
@@ -81,34 +90,79 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
   // --- Portal del alumno: aula virtual, información académica y trámites ---
   alumno: [
     {
-      items: [{ title: "Inicio", href: "/alumno", icon: LayoutDashboard }],
+      items: [{ title: "Inicio", href: "/alumno", icon: LayoutDashboard,
+          description: "Resumen de tu día y avisos",
+          help: ["Ver qué clase tienes ahora y qué entrega vence primero", "Revisar los avisos y fechas de la UdeG", "Ir rápido a tus clases, horario y trámites"],
+        }],
     },
     {
       label: "Aula virtual",
       items: [
-        { title: "Mis clases", href: "/alumno/clases", icon: BookOpen },
-        { title: "Pendientes", href: "/alumno/pendientes", icon: ListChecks },
-        { title: "Calificaciones", href: "/alumno/calificaciones", icon: ClipboardCheck },
+        { title: "Mis clases", href: "/alumno/clases", icon: BookOpen,
+          description: "Tus materias, avisos y tareas",
+          help: ["Entrar a una materia para ver avisos del profesor", "Abrir una tarea, descargar el material y entregar tu trabajo", "Ver tus calificaciones de cada actividad"],
+        },
+        { title: "Pendientes", href: "/alumno/pendientes", icon: ListChecks,
+          description: "Lo que tienes por entregar",
+          help: ["Ver todas tus tareas de todas las materias en una lista", "Separarlas en por entregar, vencidas, en revisión y calificadas", "Abrir una tarea para entregarla"],
+        },
+        { title: "Calificaciones", href: "/alumno/calificaciones", icon: ClipboardCheck,
+          description: "Cómo vas en cada materia",
+          help: ["Ver tu promedio actual en cada materia", "Revisar tu promedio del semestre"],
+        },
       ],
     },
     {
       label: "Información académica",
       items: [
-        { title: "Horario", href: "/alumno/horario", icon: CalendarDays },
-        { title: "Kardex y promedios", href: "/alumno/kardex", icon: GraduationCap },
-        { title: "Malla curricular", href: "/alumno/malla", icon: Network },
+        { title: "Horario", href: "/alumno/horario", icon: CalendarDays,
+          description: "Tus clases de la semana",
+          help: ["Ver a qué hora y en qué aula es cada clase", "Consultar profesor, NRC y créditos de tus materias"],
+        },
+        { title: "Kardex y promedios", href: "/alumno/kardex", icon: GraduationCap,
+          description: "Tu historial de calificaciones",
+          help: ["Ver tu promedio general y tus créditos aprobados", "Revisar las calificaciones de semestres anteriores"],
+        },
+        { title: "Malla curricular", href: "/alumno/malla", icon: Network,
+          description: "Todas las materias de tu carrera",
+          help: ["Ver qué materias ya aprobaste, cuáles cursas y cuáles siguen", "Saber qué materias necesitas antes de inscribir otra"],
+        },
       ],
     },
     {
       label: "Inscripción",
-      items: [{ title: "Armar horario", href: "/alumno/registro", icon: CalendarPlus }],
+      items: [{ title: "Armar horario", href: "/alumno/registro", icon: CalendarPlus,
+          description: "Elige grupos y registra materias",
+          help: ["Buscar materias y grupos con lugares disponibles", "Agregar un grupo por materia y ver cómo queda tu semana", "Registrar tu selección"],
+        }],
     },
     {
       label: "Servicios",
       items: [
-        { title: "Trámites", href: "/alumno/tramites", icon: FileText },
-        { title: "Mi tutor", href: "/alumno/tutor", icon: UsersRound },
-        { title: "Mi perfil", href: "/alumno/perfil", icon: UserRoundCog },
+        { title: "Trámites", href: "/alumno/tramites", icon: FileText,
+          description: "Constancias, kardex y altas o bajas",
+          help: ["Pedir constancias, kardex certificado o altas y bajas de materias", "Ver en qué va cada solicitud", "Descargar tu documento cuando lo aprueben"],
+        },
+        { title: "Mi tutor", href: "/alumno/tutor", icon: UsersRound,
+          description: "Quién es tu tutor y cómo contactarlo",
+          help: ["Ver los datos de tu tutor", "Enviarle un mensaje"],
+        },
+        { title: "Mi perfil", href: "/alumno/perfil", icon: UserRoundCog,
+          description: "Tus datos y tu contraseña",
+          help: ["Actualizar tu correo y teléfono de contacto", "Cambiar tu contraseña"],
+        },
+      ],
+    },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/alumno/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
+        },
       ],
     },
   ],
@@ -116,21 +170,51 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
   // --- Portal del profesor: clases, tareas, horario y evaluación ---
   profesor: [
     {
-      items: [{ title: "Inicio", href: "/profesor", icon: LayoutDashboard }],
+      items: [{ title: "Inicio", href: "/profesor", icon: LayoutDashboard,
+          description: "Resumen de tus grupos y avisos",
+          help: ["Ver qué entregas faltan por calificar", "Revisar tus clases de hoy y las fechas próximas", "Leer los avisos y fechas de la UdeG"],
+        }],
     },
     {
       label: "Aula virtual",
       items: [
-        { title: "Mis clases", href: "/profesor/clases", icon: BookOpen },
-        { title: "Tareas", href: "/profesor/tareas", icon: ListChecks },
-        { title: "Horario", href: "/profesor/horario", icon: CalendarDays },
+        { title: "Mis clases", href: "/profesor/clases", icon: BookOpen,
+          description: "Tus grupos y su aula virtual",
+          help: ["Crear una clase nueva o configurar una existente", "Publicar avisos para tus alumnos", "Ver la lista de alumnos de cada grupo"],
+        },
+        { title: "Tareas", href: "/profesor/tareas", icon: ListChecks,
+          description: "Crear y calificar actividades",
+          help: ["Crear una actividad en línea o presencial", "Calificar las entregas pendientes", "Ver qué actividades están próximas o cerradas"],
+        },
+        { title: "Horario", href: "/profesor/horario", icon: CalendarDays,
+          description: "Tus clases de la semana",
+          help: ["Ver a qué hora y en qué aula das cada clase", "Revisar tus horas frente a grupo"],
+        },
       ],
     },
     {
       label: "Evaluación",
       items: [
-        { title: "Calificaciones", href: "/profesor/calificaciones", icon: ClipboardCheck },
-        { title: "Alumnos", href: "/profesor/alumnos", icon: Users },
+        { title: "Calificaciones", href: "/profesor/calificaciones", icon: ClipboardCheck,
+          description: "Libreta y promedios por grupo",
+          help: ["Ver la libreta de calificaciones de un grupo", "Revisar los promedios finales", "Descargar la libreta en CSV"],
+        },
+        { title: "Alumnos", href: "/profesor/alumnos", icon: Users,
+          description: "Todos tus alumnos",
+          help: ["Buscar a un alumno por nombre o código", "Ver quién está en riesgo de reprobar"],
+        },
+      ],
+    },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/profesor/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
+        },
       ],
     },
   ],
@@ -138,13 +222,34 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
   // --- Portal administrativo: solicitudes y problemáticas escolares ---
   admin: [
     {
-      items: [{ title: "Inicio", href: "/admin", icon: LayoutDashboard }],
+      items: [{ title: "Inicio", href: "/admin", icon: LayoutDashboard,
+          description: "Resumen de solicitudes y casos",
+          help: ["Ver las solicitudes más urgentes", "Revisar los casos por atender y los alumnos en riesgo", "Leer los avisos y fechas de la UdeG"],
+        }],
     },
     {
       label: "Gestión",
       items: [
-        { title: "Solicitudes", href: "/admin/solicitudes", icon: Inbox },
-        { title: "Problemáticas", href: "/admin/problematicas", icon: ShieldAlert },
+        { title: "Solicitudes", href: "/admin/solicitudes", icon: Inbox,
+          description: "Trámites que enviaron los alumnos",
+          help: ["Tomar una solicitud para revisarla", "Aprobarla o rechazarla con un motivo", "Validar altas y bajas de materias"],
+        },
+        { title: "Problemáticas", href: "/admin/problematicas", icon: ShieldAlert,
+          description: "Casos de alumnos y seguimiento",
+          help: ["Abrir un caso de tutoría, coordinación o control escolar", "Registrar notas y darle seguimiento", "Ver alumnos en riesgo y resolver casos"],
+        },
+      ],
+    },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/admin/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
+        },
       ],
     },
   ],

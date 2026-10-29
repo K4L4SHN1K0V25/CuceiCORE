@@ -15,6 +15,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, CalendarClock, CalendarDays, FileCheck2 } from "lucide-react";
 
 import { WelcomeHero } from "@/components/brand/welcome-hero";
+import { NoticeBoard } from "@/components/shared/notice-board";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CLASS_COLORS } from "@/config/class-colors";
+import { getNotices } from "@/config/notices";
 import { requireRole } from "@/lib/auth/dal";
 import { getCurrentCalendar } from "@/services/student";
 import { formatDateTime, formatGrade, formatLongDate, formatRelative, weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
@@ -85,6 +87,9 @@ export default async function ProfesorDashboardPage() {
         title={`Hola, ${shortName}`}
         description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
+
+      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
+      <NoticeBoard notices={getNotices("profesor", now, 4)} now={now} className="mb-6" />
 
       {/* --- Indicadores --- */}
       <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

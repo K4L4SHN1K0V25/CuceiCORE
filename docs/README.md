@@ -39,6 +39,14 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 - Inicio de sesión con el **código institucional de 9 dígitos** y contraseña.
 - No hay registro de cuentas: las cuentas las da de alta la institución.
 - Cada usuario llega a su portal según su rol. Una persona puede tener más de un rol (por ejemplo, un profesor que también tiene funciones administrativas) y cambia de portal desde su menú.
+- La pantalla de acceso muestra un carrusel de **noticias públicas de la UdeG**. Los avisos internos (fechas de trámites y del calendario) solo se ven después de iniciar sesión.
+
+### Para todos los portales
+
+- **Fácil de usar para cualquier persona**, incluidas quienes tienen TDAH, autismo o dificultades para ubicar las secciones: cada opción del menú dice qué contiene, cada sección muestra "Qué puedes hacer aquí" y los estados llevan ícono y texto.
+- **Tres temas de color:** claro (colores secundarios de la UdeG), oscuro (azul marino y dorado) y modo para daltonismo.
+- **Avisos** del calendario escolar, trámites y materias en el inicio de cada portal.
+- **Tutorial:** un recorrido guiado la primera vez y una página **Guía** con las tareas más comunes paso a paso.
 
 ### Portal del alumno
 
