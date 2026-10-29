@@ -45,7 +45,9 @@ Fuente de verdad del diseño de la interfaz (`frontend/`). Cualquier sesión o e
 | `highlight` (dorado) | "Hoy / ahora", destino activo del sidebar, el león | No es decoración: si brilla, es porque es ahora |
 | `destructive` (rojo) | Vencido, rechazado, en riesgo, borrar | **Solo** para lo que ya es un problema; un pendiente normal no es rojo |
 | `sidebar` / bloques `.dark` | Marca (sidebar, login, bienvenida) | Ahí vive la retícula `.bg-blueprint` |
-| Colores de materia | Identificar cada clase en clases, horario e inicio | Mismo color en todas las pantallas |
+| Colores de materia | Identificar cada clase en clases, horario, inicio y armador de horario | Mismo color en todas las pantallas; en el aula tiñen la pestaña activa, las sesiones y las próximas entregas |
+| Estado de la tarea (`TASK_STATUS`) | Insignias y encabezado de Fecha límite / Ponderación / Modalidad | Morado presencial, azul pendiente, verde entregada… |
+| Rango de calificación (kardex) | Verde 90–100, azul 80–89, ámbar 60–79, rojo NA | Solo en el kardex; la leyenda va al pie |
 
 - Estados con tinte: fondo `color-500/10–15` + texto `color-800` (claro) / `color-300` (oscuro). Con `-700` no se llega a AA en 12px.
 - Contraste mínimo **AA**: 4.5:1 texto normal, 3:1 texto grande e íconos.
@@ -94,7 +96,7 @@ Fuente de verdad del diseño de la interfaz (`frontend/`). Cualquier sesión o e
 - Enlace "Saltar al contenido", `aria-label` en botones de ícono, errores con `aria-invalid` + `aria-describedby`.
 
 ### Anti-patrones (no usar)
-- Bordes laterales de color (`border-l-4`) como acento de tarjeta.
+- Bordes laterales de color (`border-l-4`) como acento de tarjeta. Excepción aprobada por el usuario: franja del color de la materia en próximas entregas, "Materias inscritas", selección del armador y tarjetas del kardex.
 - Ícono dentro de un cuadro teñido como cabecera de tarjeta.
 - Fila de 4 KPI como inicio por defecto de cada pantalla.
 - Saludo ("Hola, X") como título principal.
@@ -121,7 +123,7 @@ Estados: **pendiente** · **en curso** · **hecha** · **descartada** (con motiv
 | P2 | Inicio que responde "¿qué me toca hoy?" en lugar del saludo | pendiente | El título lleva el dato del día ("Viernes 23 · 1 entrega vencida"); el león pasa a estados vacíos o de logro. |
 | P3 | Sello del león al entregar una tarea o aprobar un trámite | pendiente | Único momento de celebración; corto (≤400 ms), respeta movimiento reducido. |
 | P4 | Rojo solo para lo vencido o en riesgo | pendiente | Tarjetas de clase y libreta hoy marcan todo; ver §3 Color. |
-| P5 | Retirar los anti-patrones de §6 que siguen en el código | pendiente | `border-l-4` en clase, malla y "ahora/siguiente"; íconos en cuadro en Trámites; numeración del login. |
+| P5 | Retirar los anti-patrones de §6 que siguen en el código | pendiente | `border-l-4` en malla y "ahora/siguiente" (las franjas de materia del aula, horario y kardex se quedan por decisión del usuario); íconos en cuadro en Trámites; numeración del login. |
 | P6 | Movimiento más ágil | pendiente | Transición de página solo con opacidad 150 ms; stagger 300 ms con tope; brillo del león una sola vez; Ctrl+K sin animación. |
 | P7 | Explicar bloqueos (ponderación sin espacio, motivo del rechazo) | pendiente | Mostrar el motivo del rechazo solo si la API ya lo envía. |
 | P8 | Tablas como tarjetas apiladas en móvil | pendiente | Por ahora se resolvió con columnas fijas (§4); evaluar si sigue haciendo falta. |

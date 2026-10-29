@@ -17,6 +17,7 @@ La API está construida en `backend/app` y el frontend ya la usa (`frontend/src/
 | Documento oficial | Al aprobar una constancia o un kardex se genera el PDF y se guarda en `lms.files` (kind `documento`). `StudentRequest` incluye además `documentFileId` (opcional) para descargarlo por `/api/archivos/[id]`. |
 | `admin.request` | Incluye `enrollmentCheck`; el frontend ya no lo calcula por su cuenta. |
 | `catalog.offering` | Implementado, pero el frontend lo usa solo a través de `student.altaOptions` (que ya trae la oferta). |
+| Armar horario | `/alumno/registro` reutiliza `student.altaOptions` y `student.schedule`. "Registrar materias" **no tiene endpoint todavía**: guarda la selección en `localStorage` (`components/student/schedule-builder.tsx`). Propuesta: `POST /me/enrollment` con `{ groupIds: string[] }` que valide cupo, traslapes y un grupo por materia, y deje el registro visible para Control Escolar. |
 | Archivos | Disco local (volumen `backend-files`) detrás de `core/storage.py`; en serverless se sustituye por un almacenamiento de objetos. |
 | Pruebas | `frontend/scripts/e2e/flujos.mjs` 52/52 contra la API y `backend/tests` (pytest). |
 

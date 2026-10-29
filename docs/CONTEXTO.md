@@ -13,6 +13,8 @@
 - **API:** los 59 endpoints del contrato (`backend/app/api/`), reglas de negocio en `backend/app/services/`. Prueba de flujos 52/52 contra la API y 10 pruebas de pytest.
 - **Git:** el último commit es `db843ca` (cierre de la Fase 4). Los cambios de las Fases 5 y 6 y de los ajustes están sin commit. Los renombrados (`Frontend/` → `frontend/`) y el borrado de `module-preview-grid.tsx` están preparados en el índice con `git mv`/`git rm`. **El commit lo hace el usuario.**
 - **Siguiente:** visto bueno de la Fase 8 (§9).
+- **Ajustes visuales del alumno (rama `ajustes-visuales`, aprobados):** colores de materia en el aula virtual (pestañas, sesiones y próximas entregas), color del estado en los datos clave de cada tarea, color de materia en "Materias inscritas" y colores por rango en el kardex. La versión previa quedó en la etiqueta `antes-ajustes-visuales`.
+- **Armar horario (`/alumno/registro`, solo frontend):** armador estilo SIIAU sobre la oferta de `student.altaOptions`; el registro es simulado y se guarda en `localStorage` (no llega a Control Escolar).
 
 **Pendientes y observaciones:**
 - La página 404 dice "…un módulo que se desarrollará en una fase posterior". El usuario no ha decidido si se cambia.
@@ -32,6 +34,8 @@
 | Ajustes | Todos los datos de prueba en `src/mocks/`, persistencia en un volumen de Docker, `Frontend/` → `frontend/`, `BACKEND.md` → `PropuestaBACKEND.md`. | 52/52 flujos; datos conservados tras `restart`, `down`/`up` y `up --build` |
 | 7 · Base de datos | PostgreSQL 18: 31 tablas en 4 esquemas, Alembic, seed desde los mocks (`PropuestaBASEDATOS.md`). | Migración y seed desde cero, idempotencia |
 | 8 · API | FastAPI con los 59 endpoints, JWT HS256 + revocación, Argon2id, límite de intentos, PDF del documento oficial; frontend conectado y `src/mocks/` borrado. | 52/52 flujos contra la API, 10 pruebas pytest, recorrido de todas las páginas |
+| Ajustes visuales | Colores de materia y de estado en aula virtual, detalle de tarea, horario y kardex (`tab` nuevo en `CLASS_COLORS`, `TASK_STATUS` exportado). | `tsc` + ESLint; revisión visual del usuario |
+| Armar horario | `/alumno/registro`: oferta con buscador, un grupo por materia, bloqueo por cupo o traslape, vista previa en `ScheduleGrid` (`basePath={null}` = bloques sin enlace) y registro simulado en `localStorage`. | `tsc` + ESLint; página renderizada con sesión real |
 
 ---
 
@@ -75,6 +79,7 @@ CuceiCORE/
 | | `/alumno/clases/[classId]/tareas/[taskId]` | Instrucciones, plantillas y material, panel de entrega (o calificación presencial) |
 | | `/alumno/pendientes` · `/alumno/calificaciones` | Por entregar / Vencidas / En revisión / Calificadas · desempeño y promedio del semestre |
 | | `/alumno/horario` · `/alumno/kardex` · `/alumno/malla` | Cuadrícula semanal · promedio, créditos e historial · malla con el estado de cada materia |
+| | `/alumno/registro` | Armar horario: oferta del calendario, selección con créditos, vista previa y registro simulado |
 | | `/alumno/tramites`, `/nuevo?tipo=`, `/[id]`, `/[id]/documento` | Catálogo + historial; formulario (constancia, kardex, alta, baja); detalle con línea de tiempo y cancelar; documento imprimible si está aprobada |
 | Profesor | `/profesor` · `/profesor/horario` | Indicadores, entregas por revisar, clases de hoy, grupos, fechas de 7 días · horario y horas frente a grupo |
 | | `/profesor/clases`, `/nueva`, `/[classId]` (`?tab=`), `/[classId]/configuracion` | Grupos; crear; aula con Tablón / Trabajo / Alumnos / Calificaciones; configurar |
@@ -88,7 +93,7 @@ CuceiCORE/
 | | `/api/profesor/calificaciones/[classId]` | Libreta en CSV con BOM UTF-8 (solo el profesor del grupo) |
 | | `/api/health` | `{ status, dataSource, persistence, seededAt, uptimeSeconds }` (público) |
 
-Menús (`config/navigation.ts`): alumno 8 entradas, profesor 6 y administrativo 3.
+Menús (`config/navigation.ts`): alumno 9 entradas (sección "Inscripción" con Armar horario), profesor 6 y administrativo 3.
 
 ---
 
@@ -284,3 +289,5 @@ Se sobrescriben con un `.env` en la raíz (plantilla: `.env.example`). Se leen e
 1. Visto bueno de la Fase 8 y marcar B1-B7 en `CLAUDE.md`.
 2. Producción: HTTPS, secreto real, almacenamiento de objetos para los archivos (serverless) y antivirus.
 3. Pendiente del usuario: el texto "fase posterior" de la página 404.
+4. Armar horario: conectar "Registrar materias" a un endpoint de inscripción (hoy solo guarda en `localStorage`) y mostrar esos registros a Control Escolar.
+5. Revisión visual pendiente de los portales de profesor y administrativo.

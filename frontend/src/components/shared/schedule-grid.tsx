@@ -7,7 +7,8 @@
  * partir de su hora de inicio y fin, por eso ocupa exactamente su duración.
  *
  * Lo comparten el portal del alumno y el del profesor: `basePath` indica a
- * qué ruta enlaza cada bloque de clase.
+ * qué ruta enlaza cada bloque de clase (`null` = bloques sin enlace, como en
+ * el armador de horario, donde los grupos aún no tienen aula virtual).
  */
 import Link from "next/link";
 
@@ -24,8 +25,13 @@ interface ScheduleGridProps {
   entries: ScheduleEntry[];
   /** Día actual (0-6); resalta su columna. */
   today: number;
-  /** Ruta base de las clases; cada bloque enlaza a `${basePath}/[NRC]`. */
-  basePath?: string;
+  /** Ruta base de las clases; cada bloque enlaza a `${basePath}/[NRC]`. `null` = sin enlace. */
+  basePath?: string | null;
+}
+
+/** Enlace a la clase, o un bloque simple si no hay ruta. */
+function Block({ href, ...props }: { href: string | null; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return href === null ? <div {...props} /> : <Link href={href} {...props} />;
 }
 
 /** Horario semanal con un bloque de color por sesión. */
@@ -60,8 +66,8 @@ export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: Sc
                   .sort((a, b) => toMinutes(a.session.start) - toMinutes(b.session.start))
                   .map(({ session, group, course }) => (
                     <li key={`${group.id}-${session.day}`}>
-                      <Link
-                        href={`${basePath}/${group.id}`}
+                      <Block
+                        href={basePath === null ? null : `${basePath}/${group.id}`}
                         className="flex items-stretch gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-muted/60"
                       >
                         {/* Franja con el color de la materia, igual que los bloques de la cuadrícula */}
@@ -75,7 +81,7 @@ export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: Sc
                           <span className="block text-sm font-medium">{course.name}</span>
                           <span className="block text-xs text-muted-foreground">{session.room}</span>
                         </span>
-                      </Link>
+                      </Block>
                     </li>
                   ))}
               </ul>
@@ -137,9 +143,9 @@ export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: Sc
             const rowStart = 2 + (toMinutes(session.start) - dayStart) / SLOT_MINUTES;
             const span = Math.ceil((toMinutes(session.end) - toMinutes(session.start)) / SLOT_MINUTES);
             return (
-              <Link
+              <Block
                 key={`${group.id}-${session.day}`}
-                href={`${basePath}/${group.id}`}
+                href={basePath === null ? null : `${basePath}/${group.id}`}
                 className={cn(
                     // Tinte + franja izquierda del color de la materia; texto en tinta para leerse igual en todas
                   "m-0.5 flex flex-col overflow-hidden rounded-sm border-l-[3px] p-2 transition-colors hover:bg-accent",
@@ -153,7 +159,7 @@ export function ScheduleGrid({ entries, today, basePath = "/alumno/clases" }: Sc
                   {session.start}–{session.end}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">{session.room}</span>
-              </Link>
+              </Block>
             );
           })}
         </div>

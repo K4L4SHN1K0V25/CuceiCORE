@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   CalendarDays,
+  CalendarPlus,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -95,6 +96,10 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         { title: "Kardex y promedios", href: "/alumno/kardex", icon: GraduationCap },
         { title: "Malla curricular", href: "/alumno/malla", icon: Network },
       ],
+    },
+    {
+      label: "Inscripción",
+      items: [{ title: "Armar horario", href: "/alumno/registro", icon: CalendarPlus }],
     },
     {
       label: "Servicios",

@@ -47,6 +47,7 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | **Aula virtual** | Clases inscritas al estilo Classroom: tablón de avisos, tareas con fechas límite, material de apoyo, entrega de archivos y calificaciones por actividad. |
 | **Pendientes** | Todas las tareas de todas las clases en un solo lugar: por entregar, vencidas, en revisión y calificadas. |
 | **Información académica** | Horario semanal, créditos aprobados, promedio general y del semestre, kardex por calendario y malla curricular interactiva con el estado de cada materia. |
+| **Armar horario** | Registro de materias al estilo SIIAU: buscar grupos de la oferta, elegir un NRC por materia (se bloquean los que no tienen cupo o se traslapan), ver los créditos y la vista previa de la semana, y registrar la selección (simulado por ahora). |
 | **Trámites** | Constancias (de estudios, calificaciones u horario), kardex certificado, y alta o baja de materias. Cada solicitud tiene un folio, una línea de tiempo con su estado y, al aprobarse, un documento listo para imprimir. |
 
 ### Portal del profesor
