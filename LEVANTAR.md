@@ -83,7 +83,7 @@ El inicio de sesión es con un código de 9 dígitos y una contraseña.
 
 ## Desplegar en Vercel
 
-`vercel.json` (en la raíz) declara dos servicios en un solo proyecto: `web` (Next.js, `frontend/`) en `/` y `api` (FastAPI, `backend/`) en `/api/v1`. Antes de cada despliegue, la API aplica las migraciones y carga el seed si la base está vacía.
+`vercel.json` (en la raíz) declara dos servicios en un solo proyecto: `web` (Next.js, `frontend/`) y `api` (FastAPI, `backend/`), que recibe todo lo que va a `/api/v1`. Al arrancar en Vercel, la API aplica las migraciones y carga el seed si la base está vacía.
 
 1. Importa el repo en Vercel con **Root Directory `./`** (no cambies nada en Build and Output Settings).
 2. En **Environment Variables** agrega `SESSION_SECRET` con una cadena larga y aleatoria (la comparten front y API).

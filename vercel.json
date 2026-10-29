@@ -1,16 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "experimentalServices": {
+  "services": {
     "web": {
-      "entrypoint": "frontend",
-      "framework": "nextjs",
-      "routePrefix": "/"
+      "root": "frontend",
+      "framework": "nextjs"
     },
     "api": {
-      "entrypoint": "backend/app/main.py",
-      "routePrefix": "/api/v1",
-      "preDeployCommand": "python -m alembic upgrade head && python -m app.db.seed",
-      "excludeFiles": "{data/**,tests/**,**/__pycache__/**}"
+      "root": "backend",
+      "entrypoint": "app/main.py"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/v1/(.*)", "destination": { "service": "api" } }
+  ]
 }

@@ -447,12 +447,15 @@ def main() -> None:
     """Punto de entrada: `python -m app.db.seed [--reset]`."""
     parser = argparse.ArgumentParser(description="Carga los datos de prueba del mock en PostgreSQL.")
     parser.add_argument("--reset", action="store_true", help="borra todos los datos antes de sembrar")
-    args = parser.parse_args()
+    seed(parser.parse_args().reset)
 
+
+def seed(reset: bool = False) -> None:
+    """Siembra la base; sin `reset` no hace nada si ya hay usuarios (lo usa también el arranque en Vercel)."""
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     # Una sola transacción: o se siembra todo o nada.
     with SessionLocal.begin() as session:
-        if args.reset:
+        if reset:
             reset(session)
         elif session.scalar(select(User.code).limit(1)) is not None:
             print("Seed: la base ya tiene datos; no se hizo nada (usa --reset para volver a sembrar).")

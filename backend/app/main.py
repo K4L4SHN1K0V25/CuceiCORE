@@ -9,6 +9,7 @@ documentación interactiva queda en /docs mientras APP_ENV no sea production.
 El contrato de endpoints es `frontend/src/lib/api/endpoints.ts`.
 """
 import os
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
 
@@ -54,3 +55,24 @@ class RestoreRoutePrefix:
 
 if os.getenv("VERCEL_SERVICE_ROUTE_PREFIX_STRIP"):
     app.add_middleware(RestoreRoutePrefix)
+
+
+def migrate_and_seed() -> None:
+    """
+    En Vercel no hay servicio `db-migrate`: cada instancia, al arrancar, aplica
+    las migraciones pendientes y siembra la base si está vacía (ambos pasos son
+    idempotentes y casi instantáneos cuando ya no hay nada que hacer).
+    shortcut: dos arranques simultáneos sobre una base vacía pueden chocar y uno
+    falla (la siguiente petición ya funciona); usar un paso de despliegue si crece.
+    """
+    from alembic import command
+    from alembic.config import Config
+
+    from app.db.seed import seed
+
+    command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    seed()
+
+
+if os.getenv("VERCEL"):
+    migrate_and_seed()
