@@ -17,6 +17,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, History, ShieldCheck } from "lucide-react";
 
 import { WelcomeHero } from "@/components/brand/welcome-hero";
+import { NoticeBoard } from "@/components/shared/notice-board";
 import { CaseRow } from "@/components/admin/case-row";
 import { RequestDeadline } from "@/components/admin/request-deadline";
 import { RiskAlertList } from "@/components/admin/risk-alert-list";
@@ -26,6 +27,7 @@ import { RequestStatusBadge } from "@/components/shared/status-badges";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getNotices } from "@/config/notices";
 import { requireRole } from "@/lib/auth/dal";
 import { getCurrentCalendar } from "@/services/student";
 import { formatDateTime, formatLongDate, formatRelative } from "@/lib/format";
@@ -66,6 +68,9 @@ export default async function AdminDashboardPage() {
         title={`Hola, ${shortName}`}
         description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
       />
+
+      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
+      <NoticeBoard notices={getNotices("admin", now, 4)} now={now} className="mb-6" />
 
       {/* --- Indicadores --- */}
       <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

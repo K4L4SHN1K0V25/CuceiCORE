@@ -14,6 +14,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpenCheck, CalendarDays, FileText } from "lucide-react";
 
 import { WelcomeHero } from "@/components/brand/welcome-hero";
+import { NoticeBoard } from "@/components/shared/notice-board";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { RequestStatusBadge } from "@/components/shared/status-badges";
@@ -24,6 +25,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Progress } from "@/components/ui/progress";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { REQUEST_TYPES } from "@/config/request-types";
+import { getNotices } from "@/config/notices";
 import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
 import { formatDate, formatGrade, formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
@@ -77,6 +79,9 @@ export default async function AlumnoDashboardPage() {
 
       {/* --- Bloque principal: ahora/siguiente + lo más urgente --- */}
       <NowNextCard todaySessions={todaySessions} nowMinutes={minutesInTimeZone(now)} urgent={upcoming[0]} now={now} />
+
+      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
+      <NoticeBoard notices={getNotices("alumno", now, 4)} now={now} className="mb-6" />
 
       {/* --- Indicadores --- */}
       <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
