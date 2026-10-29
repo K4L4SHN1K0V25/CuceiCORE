@@ -19,6 +19,7 @@ import type { ClassGradeSummary, CurriculumStatus } from "@/lib/academic";
 import { apiRequest, orNull } from "@/lib/api/client";
 import type { ClassGroup, ClassSession, Course, KardexEntry, ScheduleEntry, StudentProfile } from "@/types/academic";
 import type { Announcement, StudentTaskStatus, Submission, Task } from "@/types/lms";
+import type { CaseStatus } from "@/types/cases";
 import type { StudentRequest } from "@/types/requests";
 
 // ============================================================ Catálogos compartidos
@@ -53,7 +54,14 @@ export async function getCourse(key: string): Promise<Course> {
  *
  * @backend catalog.calendar
  */
-export const getCurrentCalendar = cache(async () => (await apiRequest<{ calendar: string }>("catalog.calendar")).calendar);
+export const getCurrentCalendar = cache(async () => (await getCalendarInfo()).calendar);
+
+/**
+ * Calendario en curso con sus fechas de inicio y fin ("AAAA-MM-DD").
+ *
+ * @backend catalog.calendar
+ */
+export const getCalendarInfo = cache(() => apiRequest<{ calendar: string; startsOn: string; endsOn: string }>("catalog.calendar"));
 
 // ============================================================ Perfil
 
@@ -64,6 +72,60 @@ export const getCurrentCalendar = cache(async () => (await apiRequest<{ calendar
  */
 export async function getStudentProfile(): Promise<StudentProfile | null> {
   return orNull(apiRequest<StudentProfile>("student.profile"));
+}
+
+/** Datos de contacto de la cuenta ('' = sin dato). */
+export interface ContactInfo {
+  /** Correo institucional con el que se registró la cuenta (solo lectura). */
+  email: string;
+  altEmail: string;
+  homePhone: string;
+  mobilePhone: string;
+}
+
+/**
+ * Correo y teléfonos de contacto de quien tiene la sesión.
+ *
+ * @backend auth.contact
+ */
+export function getContactInfo(): Promise<ContactInfo> {
+  return apiRequest("auth.contact");
+}
+
+// ============================================================ Tutor
+
+/** Mensaje que el alumno envió a su tutor (caso de tutorías) con las respuestas recibidas. */
+export interface TutorMessage {
+  /** Folio del caso, p. ej. "CS-2026-0036". */
+  id: string;
+  topic: string;
+  title: string;
+  description: string;
+  status: CaseStatus;
+  createdAt: string;
+  /** Cómo se resolvió (solo en casos resueltos). */
+  resolution: string | null;
+  /** Notas de seguimiento del tutor o del personal, en orden. */
+  replies: { at: string; by: string; text: string }[];
+}
+
+/** Página "Mi tutor". */
+export interface TutorView {
+  /** `null` si el alumno no tiene tutor asignado. */
+  tutor: { code: string; name: string; email: string | null } | null;
+  /** Temas de tutoría que puede elegir al escribir. */
+  topics: string[];
+  /** Mensajes enviados, del más reciente al más antiguo. */
+  messages: TutorMessage[];
+}
+
+/**
+ * Tutor asignado, temas y mensajes del alumno.
+ *
+ * @backend student.tutor
+ */
+export function getTutorView(): Promise<TutorView> {
+  return apiRequest("student.tutor");
 }
 
 // ============================================================ Aula virtual (LMS)

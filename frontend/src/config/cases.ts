@@ -83,6 +83,7 @@ export const CASE_CHANNELS: Record<CaseChannel, string> = {
   profesor: "Reporte de profesor",
   tutor: "Reporte de tutor",
   deteccion: "Detección temprana (sistema)",
+  alumno: "Mensaje del alumno al tutor (portal)",
 };
 
 /** Etiqueta corta de cada tipo de registro de la bitácora. */

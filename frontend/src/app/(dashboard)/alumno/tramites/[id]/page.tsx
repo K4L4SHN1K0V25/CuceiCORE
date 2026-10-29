@@ -1,23 +1,26 @@
 /**
  * Detalle de una solicitud ("/alumno/tramites/[id]", donde id es el folio).
  *
- * Muestra los datos capturados, el historial de estados como línea de tiempo
- * y las acciones disponibles:
+ * Muestra la respuesta de Control Escolar, los datos capturados (con la
+ * referencia de pago de los documentos), el historial de estados como línea
+ * de tiempo y las acciones disponibles:
+ *  - "Comprobante" en PDF, siempre.
  *  - "Cancelar solicitud" mientras esté en estado "enviada".
- *  - "Ver documento" cuando una constancia o kardex fue aprobado.
+ *  - "Ver documento" cuando una constancia o kardex fue aprobado (las copias
+ *    certificadas se entregan impresas en ventanilla).
  * Si el folio no existe o pertenece a otro alumno, responde con 404.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileDown } from "lucide-react";
+import { ArrowLeft, FileDown, Receipt } from "lucide-react";
 
-import { RequestDetailsList, RequestTimeline } from "@/components/shared/request-info";
+import { RequestDetailsList, RequestResponse, RequestTimeline } from "@/components/shared/request-info";
 import { RequestStatusBadge } from "@/components/shared/status-badges";
 import { CancelRequestButton } from "@/components/student/cancel-request-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { REQUEST_TYPES } from "@/config/request-types";
+import { hasPrintableDocument, REQUEST_TYPES } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
 import { getStudentRequest } from "@/services/student";
@@ -40,9 +43,8 @@ export default async function StudentRequestDetailPage({ params }: PageProps) {
   if (!request) notFound();
 
   const info = REQUEST_TYPES[request.details.type];
-  // Solo los documentos (constancia y kardex) generan un archivo descargable.
-  const hasDocument =
-    request.status === "aprobada" && (request.details.type === "constancia" || request.details.type === "kardex-certificado");
+  // Solo las constancias y el kardex generan un documento que se puede ver.
+  const hasDocument = request.status === "aprobada" && hasPrintableDocument(request.details.type);
 
   return (
     <>
@@ -58,7 +60,10 @@ export default async function StudentRequestDetailPage({ params }: PageProps) {
             <RequestStatusBadge status={request.status} />
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <a href={`/api/tramites/${request.id}/comprobante`} className={buttonVariants({ variant: "outline" })}>
+            <Receipt /> Comprobante
+          </a>
           {hasDocument && (
             <Link href={`/alumno/tramites/${request.id}/documento`} className={buttonVariants()}>
               <FileDown /> Ver documento
@@ -66,6 +71,10 @@ export default async function StudentRequestDetailPage({ params }: PageProps) {
           )}
           {request.status === "enviada" && <CancelRequestButton requestId={request.id} />}
         </div>
+      </div>
+
+      <div className="mb-6 empty:hidden">
+        <RequestResponse request={request} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

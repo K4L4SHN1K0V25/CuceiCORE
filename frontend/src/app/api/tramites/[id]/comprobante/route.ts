@@ -1,0 +1,35 @@
+/**
+ * Route Handler "GET /api/tramites/[id]/comprobante": comprobante de trámite en PDF.
+ *
+ * Proxy de `GET /me/requests/{id}/receipt` (como `/api/archivos/[id]`): el
+ * token viaja desde aquí, tomado de la cookie `httpOnly`, y la API responde
+ * 404 si la solicitud no es del alumno de la sesión.
+ *
+ * El proxy de Next no protege las rutas `/api`, así que la sesión se verifica aquí mismo.
+ */
+import { ApiError, apiRequest } from "@/lib/api/client";
+import { readSession } from "@/lib/auth/session";
+
+/**
+ * Descarga el comprobante: 401 sin sesión y 404 si la solicitud no existe o es de otra persona.
+ *
+ * @backend student.receipt
+ */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await readSession())) return new Response("No autorizado", { status: 401 });
+  const { id } = await params;
+  try {
+    const response = await apiRequest("student.receipt", { params: { requestId: id }, raw: true });
+    return new Response(response.body, {
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": response.headers.get("content-disposition") ?? `attachment; filename="comprobante-${id}.pdf"`,
+        "cache-control": "private, no-store",
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error; // API caída: error 500 real, no un falso 404
+    if (error.status === 401) return new Response("No autorizado", { status: 401 });
+    return new Response("Solicitud no encontrada", { status: 404 });
+  }
+}

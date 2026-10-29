@@ -57,6 +57,7 @@ from app.models import (
     Request,
     RequestDocumentDetails,
     RequestEnrollmentDetails,
+    RequestInquiryDetails,
     RequestEvent,
     RequestType,
     StudentProfile,
@@ -111,7 +112,8 @@ APP_TABLES = (
     "lms.files", "lms.tasks", "lms.task_attachments", "lms.submissions", "lms.submission_files",
     "lms.announcements",
     "adm.request_types", "adm.requests", "adm.request_document_details",
-    "adm.request_enrollment_details", "adm.request_events", "adm.case_topics", "adm.cases",
+    "adm.request_enrollment_details", "adm.request_inquiry_details", "adm.request_credential_details",
+    "adm.request_events", "adm.case_topics", "adm.cases",
     "adm.case_events",
 )
 #: Tablas con ids explícitos en el seed: hay que avanzar su secuencia identity.
@@ -177,6 +179,9 @@ class Seeder:
                 "code": account["code"],
                 "name": account["name"],
                 "email": account["email"],
+                "alt_email": account.get("altEmail"),
+                "home_phone": account.get("homePhone"),
+                "mobile_phone": account.get("mobilePhone"),
                 "password_hash": hasher.hash(account["password"]),
                 "area_id": self.area_ids[area] if area else None,
             })
@@ -355,11 +360,12 @@ class Seeder:
     def requests(self) -> None:
         """Catálogo de trámites, solicitudes con su detalle y su línea de tiempo."""
         self.add(RequestType, [{
-            "type": t["type"], "title": t["title"], "description": t["description"], "cost": t["cost"],
+            "type": t["type"], "category": t["category"], "title": t["title"], "description": t["description"], "cost": t["cost"],
             "processing_days": t["processingDays"], "area_id": self.area_ids[REQUEST_AREA[t["area"]]],
         } for t in self.d["requestTypes"]])
 
-        requests, documents, moves, events = [], [], [], []
+        category = {t["type"]: t["category"] for t in self.d["requestTypes"]}
+        requests, documents, inquiries, moves, events = [], [], [], [], []
         for r in self.d["requests"]:
             details = r["details"]
             requests.append({
@@ -367,11 +373,13 @@ class Seeder:
                 "status": r["status"], "created_at": self.ts(r["createdAt"]),
                 "updated_at": self.ts(r["history"][-1]["at"]),
             })
-            if details["type"] in ("constancia", "kardex-certificado"):
+            # El detalle va en la tabla de su categoría (el mock no trae credenciales: llevan archivos).
+            if category[details["type"]] == "documento":
                 documents.append({
-                    "request_id": r["id"], "constancia_kind": details.get("kind"),
-                    "purpose": details["purpose"], "copies": details["copies"], "format": details["format"],
+                    "request_id": r["id"], "purpose": details["purpose"], "copies": details["copies"], "format": details["format"],
                 })
+            elif category[details["type"]] == "aclaracion":
+                inquiries.append({"request_id": r["id"], "option": details["option"], "message": details["message"]})
             else:
                 moves.append({
                     "request_id": r["id"], "course_key": details["courseKey"],
@@ -384,6 +392,7 @@ class Seeder:
             } for e in r["history"]]
         self.add(Request, requests)
         self.add(RequestDocumentDetails, documents)
+        self.add(RequestInquiryDetails, inquiries)
         self.add(RequestEnrollmentDetails, moves)
         self.add(RequestEvent, events)
 
@@ -437,7 +446,7 @@ class Seeder:
         self.counters()
 
 
-def reset(session: Session) -> None:
+def truncate_all(session: Session) -> None:
     """Vacía todas las tablas de la aplicación y reinicia identidades y NRC."""
     session.execute(text(f"TRUNCATE {', '.join(APP_TABLES)} RESTART IDENTITY CASCADE"))
     session.execute(text("ALTER SEQUENCE acad.nrc_seq RESTART WITH 209001"))
@@ -456,7 +465,7 @@ def seed(reset: bool = False) -> None:
     # Una sola transacción: o se siembra todo o nada.
     with SessionLocal.begin() as session:
         if reset:
-            reset(session)
+            truncate_all(session)
         elif session.scalar(select(User.code).limit(1)) is not None:
             print("Seed: la base ya tiene datos; no se hizo nada (usa --reset para volver a sembrar).")
             return

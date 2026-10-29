@@ -12,7 +12,7 @@
  */
 import { useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Loader2, LogOut } from "lucide-react";
+import { ArrowLeftRight, Loader2, LogOut, UserRoundCog } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -66,6 +66,17 @@ export function UserMenu({ user, activeRole }: UserMenuProps) {
             <span className="text-xs">{user.department}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
+
+        {/* Contraseña y datos de contacto (por ahora solo el portal del alumno los tiene) */}
+        {user.roles.includes("alumno") && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link href="/alumno/perfil" />}>
+              <UserRoundCog />
+              Mi perfil
+            </DropdownMenuItem>
+          </>
+        )}
 
         {otherRoles.length > 0 && (
           <>

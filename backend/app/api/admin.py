@@ -13,9 +13,10 @@ router = APIRouter(prefix="/admin", tags=["administrativo"])
 
 
 @router.get("/requests")
-def requests(_: Admin, db: DB, status: str | None = None, type: str | None = None, q: str | None = None, studentCode: str | None = None):
+def requests(_: Admin, db: DB, status: str | None = None, type: str | None = None, q: str | None = None,
+             studentCode: str | None = None, category: str | None = None):
     """`AdminRequestView[]`, las más recientes primero."""
-    return admin.requests(Data(db), status, type, q, studentCode)
+    return admin.requests(Data(db), status, type, q, studentCode, category)
 
 
 # Va antes de /requests/{request_id} para que "stats" no se tome como folio.
@@ -39,7 +40,7 @@ def take(request_id: str, user: Admin, db: DB):
 
 @router.post("/requests/{request_id}/resolve")
 def resolve(request_id: str, body: ResolveBody, user: Admin, db: DB):
-    """Aprueba o rechaza; en altas y bajas aplica el movimiento."""
+    """Aprueba o rechaza; en altas y bajas aplica el movimiento; en documentos emite el PDF."""
     body.check()
     return admin.resolve(db, user, request_id, body.decision, body.note)
 

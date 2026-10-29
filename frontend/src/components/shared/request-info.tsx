@@ -1,46 +1,66 @@
 /**
  * Piezas de una solicitud de trámite que comparten el portal del alumno y el
  * administrativo:
- *  - `RequestDetailsList`: datos capturados (tipo, propósito, materia, NRC…),
- *    costo y fecha, como lista de definiciones.
+ *  - `RequestDetailsList`: datos capturados (propósito, opción, archivos,
+ *    materia, NRC…), costo, referencia de pago y fecha, como lista de definiciones.
+ *  - `RequestResponse`: respuesta escrita de Control Escolar, resaltada.
  *  - `RequestTimeline`: historial de estados como línea de tiempo.
  * Son Server Components: la materia se busca en la malla del servidor.
  */
-import { CONSTANCIA_KINDS, REQUEST_STATUS, REQUEST_TYPES } from "@/config/request-types";
+import type { ReactNode } from "react";
+import { MessageSquareReply } from "lucide-react";
+
+import { INQUIRY_OPTIONS, isDocumentType, isInquiryType, REQUEST_STATUS, REQUEST_TYPES, responseNote } from "@/config/request-types";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getCourse } from "@/services/student";
 import type { RequestDetails, StudentRequest } from "@/types/requests";
 
-/** Convierte los detalles de la solicitud en pares etiqueta/valor para mostrarlos. */
-async function detailRows(details: RequestDetails): Promise<[string, string][]> {
-  switch (details.type) {
-    case "constancia":
-      return [
-        ["Tipo", CONSTANCIA_KINDS[details.kind]],
-        ["Propósito", details.purpose],
-        ["Copias", String(details.copies)],
-        ["Formato", details.format === "digital" ? "Digital (PDF)" : "Impreso"],
-      ];
-    case "kardex-certificado":
-      return [
-        ["Propósito", details.purpose],
-        ["Copias", String(details.copies)],
-        ["Formato", details.format === "digital" ? "Digital (PDF)" : "Impreso"],
-      ];
-    case "alta-materia":
-    case "baja-materia":
-      return [
-        ["Materia", `${details.courseKey} · ${(await getCourse(details.courseKey)).name}`],
-        ["NRC", details.groupId],
-        ["Motivo", details.reason],
-      ];
-  }
+/** Enlace de descarga de un archivo de la solicitud (credencial). */
+function FileLink({ id, label }: { id: string; label: string }) {
+  return (
+    <a href={`/api/archivos/${id}`} className="tap-target text-primary hover:underline">
+      {label}
+    </a>
+  );
 }
 
-/** Datos de la solicitud, su costo y la fecha en que se envió. */
+/** Convierte los detalles de la solicitud en pares etiqueta/valor para mostrarlos. */
+async function detailRows(details: RequestDetails): Promise<[string, ReactNode][]> {
+  if (details.type === "alta-materia" || details.type === "baja-materia") {
+    return [
+      ["Materia", `${details.courseKey} · ${(await getCourse(details.courseKey)).name}`],
+      ["NRC", details.groupId],
+      ["Motivo", details.reason],
+    ];
+  }
+  if (details.type === "credencial") {
+    return [
+      ["Fotografía", <FileLink key="f" id={details.photoFileId} label="Ver fotografía" />],
+      ["Firma", <FileLink key="s" id={details.signatureFileId} label="Ver firma" />],
+      ["Identificación", <FileLink key="i" id={details.idCardFileId} label="Ver identificación" />],
+    ];
+  }
+  if (isInquiryType(details.type) && "option" in details) {
+    return [
+      ["Opción", INQUIRY_OPTIONS[details.type][details.option] ?? details.option],
+      ["Mensaje", details.message],
+    ];
+  }
+  if ("copies" in details) {
+    return [
+      ["Propósito", details.purpose],
+      ["Cantidad", String(details.copies)],
+      ["Formato", details.format === "digital" ? "Digital (PDF)" : "Impreso en ventanilla"],
+    ];
+  }
+  return [];
+}
+
+/** Datos de la solicitud, su costo (por la cantidad pedida), su referencia de pago y la fecha en que se envió. */
 export async function RequestDetailsList({ request }: { request: StudentRequest }) {
   const info = REQUEST_TYPES[request.details.type];
+  const copies = isDocumentType(request.details.type) && "copies" in request.details ? request.details.copies : 1;
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm">
       {(await detailRows(request.details)).map(([label, value]) => (
@@ -50,10 +70,37 @@ export async function RequestDetailsList({ request }: { request: StudentRequest 
         </div>
       ))}
       <dt className="text-muted-foreground">Costo</dt>
-      <dd>{info.cost > 0 ? formatCurrency(info.cost) : "Sin costo"}</dd>
+      <dd>{info.cost > 0 ? formatCurrency(info.cost * copies) : "Sin costo"}</dd>
+      {request.paymentReference && (
+        <>
+          <dt className="text-muted-foreground">Referencia de pago</dt>
+          <dd className="font-mono text-xs [overflow-wrap:anywhere]">{request.paymentReference}</dd>
+        </>
+      )}
       <dt className="text-muted-foreground">Fecha de solicitud</dt>
       <dd>{formatDateTime(request.createdAt)}</dd>
     </dl>
+  );
+}
+
+/** Respuesta de Control Escolar (comentario al aprobar o rechazar); nada si aún no hay. */
+export function RequestResponse({ request }: { request: StudentRequest }) {
+  const note = responseNote(request.history);
+  if (!note) return null;
+  const approved = request.status === "aprobada";
+  return (
+    <div
+      className={cn(
+        "flex gap-3 rounded-xl border p-4 text-sm",
+        approved ? "border-emerald-500/30 bg-emerald-500/5" : "border-destructive/30 bg-destructive/5",
+      )}
+    >
+      <MessageSquareReply className={cn("mt-0.5 size-5 shrink-0", approved ? "text-emerald-700 dark:text-emerald-300" : "text-destructive")} aria-hidden />
+      <div className="min-w-0">
+        <p className="font-medium">Respuesta de {request.history.at(-1)?.by}</p>
+        <p className="mt-1 [overflow-wrap:anywhere]">{note}</p>
+      </div>
+    </div>
   );
 }
 

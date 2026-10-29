@@ -2,10 +2,14 @@
  * Documento generado de una solicitud aprobada ("/alumno/tramites/[id]/documento").
  *
  * Rellena una plantilla de documento oficial (constancia o kardex) con los
- * datos del alumno. Según el tipo, incluye:
- *  - Constancia de estudios: texto de inscripción vigente.
- *  - Constancia de calificaciones / kardex certificado: historial completo.
+ * datos del alumno; las secciones son las mismas del PDF que emite la API
+ * (`backend/app/services/documents.py`). Según el tipo, incluye:
+ *  - Constancia sin calificaciones: calendario vigente con sus fechas.
+ *  - Constancia con calificaciones / kardex certificado: créditos, promedio e historial.
  *  - Constancia con horario: materias inscritas y sus sesiones.
+ *  - Constancia de ficha técnica: créditos, promedio general y por calendario.
+ *  - Constancia para beca: créditos, promedio general y del calendario anterior.
+ * Las copias certificadas no tienen documento (se entregan en ventanilla).
  * Se imprime o guarda como PDF desde el navegador; el AppShell oculta su
  * navegación al imprimir (clases `print:hidden`).
  *
@@ -21,12 +25,12 @@ import { ArrowLeft, Download } from "lucide-react";
 
 import { PrintButton } from "@/components/shared/print-button";
 import { buttonVariants } from "@/components/ui/button";
-import { CONSTANCIA_KINDS } from "@/config/request-types";
+import { hasPrintableDocument, REQUEST_TYPES } from "@/config/request-types";
 import { siteConfig } from "@/config/site";
 import { requireRole } from "@/lib/auth/dal";
 import { formatLongDate, WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getKardexView, getStudentClasses, getStudentProfile, getStudentRequest, getCurrentCalendar } from "@/services/student";
+import { getCalendarInfo, getKardexView, getStudentClasses, getStudentProfile, getStudentRequest } from "@/services/student";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -47,7 +51,7 @@ export default async function RequestDocumentPage({ params }: PageProps) {
   const details = request?.details;
 
   // Solo existe documento para constancias y kardex aprobados.
-  if (!request || request.status !== "aprobada" || !details || (details.type !== "constancia" && details.type !== "kardex-certificado")) {
+  if (!request || request.status !== "aprobada" || !details || !hasPrintableDocument(details.type) || !("purpose" in details)) {
     notFound();
   }
 
@@ -57,10 +61,17 @@ export default async function RequestDocumentPage({ params }: PageProps) {
   const seal = createHash("sha256").update(`${request.id}:${user.code}`).digest("hex").toUpperCase();
 
   // Contenido según el tipo de documento.
-  const title = details.type === "constancia" ? CONSTANCIA_KINDS[details.kind] : "Kardex certificado";
-  const showKardex = details.type === "kardex-certificado" || details.kind === "calificaciones";
-  const showSchedule = details.type === "constancia" && details.kind === "horario";
+  const kind = details.type;
+  const title = REQUEST_TYPES[kind].title;
+  const showKardex = kind === "kardex-certificado" || kind === "constancia-calificaciones";
+  const showCredits = showKardex || kind === "constancia-ficha";
+  const showSchedule = kind === "constancia-horario";
   const classes = showSchedule ? await getStudentClasses() : [];
+  const calendar = await getCalendarInfo();
+  // Calendario inmediato anterior con calificaciones (constancia para beca).
+  const previous = kardex.calendars.at(-1);
+  /** "2026-08-17" → "17 de agosto de 2026" (mediodía para no cambiar de día por la zona horaria). */
+  const day = (iso: string) => formatLongDate(new Date(`${iso}T12:00:00`)).replace(/^[^,]+, /, "");
 
   return (
     <>
@@ -96,12 +107,50 @@ export default async function RequestDocumentPage({ params }: PageProps) {
           <strong>{user.name.toUpperCase()}</strong>, con código <strong>{user.code}</strong>, es alumno(a) de la
           carrera de <strong>{profile?.career}</strong> ({profile?.careerKey}), con ingreso en el calendario{" "}
           {profile?.admissionCalendar}, y se encuentra inscrito(a) en el {profile?.currentSemester}.º semestre durante
-          el calendario escolar <strong>{(await getCurrentCalendar())}</strong>, con estatus <strong>{profile?.status}</strong>.
+          el calendario escolar <strong>{calendar.calendar}</strong>, con estatus <strong>{profile?.status}</strong>.
         </p>
-        <p className="mb-6 text-justify">
-          Ha acreditado <strong>{kardex.approvedCredits}</strong> de {kardex.requiredCredits} créditos del plan de
-          estudios, con un promedio general de <strong>{kardex.generalAverage?.toFixed(2)}</strong>.
-        </p>
+        {kind === "constancia-estudios" && (
+          <p className="mb-6 text-justify">
+            El calendario escolar {calendar.calendar} inicia el <strong>{day(calendar.startsOn)}</strong> y termina el{" "}
+            <strong>{day(calendar.endsOn)}</strong>.
+          </p>
+        )}
+        {(showCredits || kind === "constancia-beca") && (
+          <p className="mb-6 text-justify">
+            Ha acreditado <strong>{kardex.approvedCredits}</strong> de {kardex.requiredCredits} créditos del plan de
+            estudios, con un promedio general de <strong>{kardex.generalAverage?.toFixed(2)}</strong>
+            {kind === "constancia-beca" && previous ? (
+              <>
+                {" "}y un promedio de <strong>{previous.average?.toFixed(2)}</strong> en el calendario inmediato anterior (
+                {previous.calendar}).
+              </>
+            ) : (
+              "."
+            )}
+          </p>
+        )}
+
+        {/* Promedio por calendario (ficha técnica) */}
+        {kind === "constancia-ficha" && (
+          <table className="mb-6 w-full border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-neutral-800 text-left">
+                <th className="py-1">Calendario</th>
+                <th className="text-right">Materias</th>
+                <th className="text-right">Promedio</th>
+              </tr>
+            </thead>
+            <tbody>
+              {kardex.calendars.map(({ calendar: code, rows, average }) => (
+                <tr key={code} className="border-b border-neutral-200">
+                  <td className="py-1">{code}</td>
+                  <td className="text-right">{rows.length}</td>
+                  <td className="text-right">{average?.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
         {/* Historial académico (constancia de calificaciones y kardex) */}
         {showKardex && (

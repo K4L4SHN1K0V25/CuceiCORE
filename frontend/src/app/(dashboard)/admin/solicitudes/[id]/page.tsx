@@ -26,6 +26,7 @@ import { RequestDetailsList, RequestTimeline } from "@/components/shared/request
 import { RequestStatusBadge } from "@/components/shared/status-badges";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { hasPrintableDocument } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatDateTime, WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -49,20 +50,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `Solicitud ${id} · Administrativo` };
 }
 
-/** Comentario sugerido al aprobar, según el trámite y el formato de entrega. */
+/** Comentario sugerido al aprobar, según el trámite y el formato de entrega ('' = lo escribe el administrativo). */
 function approveHint(request: StudentRequest, check: EnrollmentCheck | null): string {
   const d = request.details;
-  switch (d.type) {
-    case "constancia":
-    case "kardex-certificado":
-      return d.format === "digital"
-        ? "Tu documento ya está disponible para consulta e impresión en la plataforma."
-        : "Recoge tu documento impreso en la ventanilla de Control Escolar a partir del siguiente día hábil, de 9:00 a 14:00, con tu credencial.";
-    case "alta-materia":
-      return `Se registró tu alta en ${check?.course.name} (${check?.section}, NRC ${d.groupId}). Ya aparece en tu horario y en tus clases.`;
-    case "baja-materia":
-      return `Se registró tu baja de ${check?.course.name} (NRC ${d.groupId}). La materia ya no aparece en tu horario.`;
+  if (d.type === "alta-materia") {
+    return `Se registró tu alta en ${check?.course.name} (${check?.section}, NRC ${d.groupId}). Ya aparece en tu horario y en tus clases.`;
   }
+  if (d.type === "baja-materia") {
+    return `Se registró tu baja de ${check?.course.name} (NRC ${d.groupId}). La materia ya no aparece en tu horario.`;
+  }
+  if (d.type === "credencial") {
+    return "Tus documentos son correctos. Recoge tu credencial en la ventanilla de Control Escolar en 10 días hábiles, de 9:00 a 17:00.";
+  }
+  if (!("format" in d)) return "";
+  return d.format === "digital" && hasPrintableDocument(d.type)
+    ? "Tu documento ya está disponible para consulta e impresión en la plataforma."
+    : "Recoge tu documento impreso en la ventanilla de Control Escolar a partir del siguiente día hábil, de 9:00 a 17:00, con tu comprobante de trámite.";
 }
 
 /** Texto del diálogo de aprobación que explica el cambio que se aplicará al grupo. */
@@ -200,6 +203,7 @@ export default async function AdminRequestDetailPage({ params }: PageProps) {
                     approveHint={approveHint(request, check)}
                     effect={approveEffect(view.studentName, check)}
                     canApprove={!check || check.canApply}
+                    answerRequired={view.category === "aclaracion" || view.category === "credencial"}
                   />
                   {check && !check.canApply && (
                     <p className="text-xs text-destructive">El movimiento ya no se puede aplicar; solo es posible rechazarlo.</p>
@@ -212,8 +216,7 @@ export default async function AdminRequestDetailPage({ params }: PageProps) {
                     {formatDateTime(lastEvent.at)} · {lastEvent.by}
                   </p>
                   {lastEvent.note && <p className="mt-2 rounded-md bg-muted/60 p-2">{lastEvent.note}</p>}
-                  {request.status === "aprobada" &&
-                    (request.details.type === "constancia" || request.details.type === "kardex-certificado") && (
+                  {request.status === "aprobada" && hasPrintableDocument(request.details.type) && (
                       <p className="mt-2 text-xs text-muted-foreground">El alumno ya puede consultar e imprimir el documento en su portal.</p>
                     )}
                 </div>

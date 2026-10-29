@@ -17,7 +17,7 @@ import { FilePlus2, Search, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NAVIGATION } from "@/config/navigation";
-import { REQUEST_TYPE_ORDER, REQUEST_TYPES } from "@/config/request-types";
+import { newRequestHref, REQUEST_TYPE_ORDER, REQUEST_TYPES } from "@/config/request-types";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type Role } from "@/types/roles";
 
@@ -52,7 +52,7 @@ export function CommandPalette({ roles }: { roles: Role[] }) {
     );
     if (roles.includes("alumno")) {
       for (const type of REQUEST_TYPE_ORDER) {
-        list.push({ title: `Solicitar ${REQUEST_TYPES[type].title.toLowerCase()}`, group: "Trámites", href: `/alumno/tramites/nuevo?tipo=${type}`, icon: FilePlus2 });
+        list.push({ title: `Solicitar ${REQUEST_TYPES[type].title.toLowerCase()}`, group: "Trámites", href: newRequestHref(type), icon: FilePlus2 });
       }
     }
     return list;

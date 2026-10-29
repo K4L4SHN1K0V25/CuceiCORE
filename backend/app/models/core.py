@@ -78,6 +78,10 @@ class User(Base):
     code: Mapped[str] = mapped_column(CHAR(9), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str | None] = mapped_column(String(254))
+    #: Datos de contacto que la persona actualiza desde su perfil.
+    alt_email: Mapped[str | None] = mapped_column(String(254))
+    home_phone: Mapped[str | None] = mapped_column(String(15))
+    mobile_phone: Mapped[str | None] = mapped_column(String(15))
     #: Hash Argon2id; None = sin acceso a la plataforma.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     area_id: Mapped[int | None] = mapped_column(SmallInteger, ForeignKey("core.areas.id"))

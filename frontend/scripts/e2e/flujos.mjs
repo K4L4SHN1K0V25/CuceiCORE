@@ -4,8 +4,10 @@
  * Recorre, contra la app en ejecución, los flujos que conectan a alumno,
  * profesor y administrativo, tal como los haría una persona en el navegador:
  *  1. Salud del servicio y autenticación de las 5 cuentas.
- *  2. Trámite de documento: el alumno solicita → el administrativo toma y
- *     aprueba → el alumno ve su documento. También rechazo y cancelación.
+ *  2. Trámites: el alumno pide varios documentos a la vez → el administrativo
+ *     toma y aprueba → el alumno ve su documento y descarga el comprobante.
+ *     También rechazo, cancelación, aclaración con respuesta obligatoria,
+ *     credencial con archivos, datos de contacto y mensaje al tutor.
  *  3. Alta y baja: el administrativo aprueba y cambian el horario del alumno
  *     y la lista del profesor.
  *  4. Aula virtual: el profesor crea una clase y una actividad con material →
@@ -81,9 +83,9 @@ async function harvestActions(html) {
     chunks.map(async (chunk) => {
       seenChunks.add(chunk);
       const js = await (await fetch(BASE + chunk)).text();
-      for (const m of js.matchAll(/createServerReference\)?\("([0-9a-f]{20,})"([^;]{0,200})/g)) {
-        const name = m[2].match(/"(\w+)"\)/)?.[1];
-        if (name) actionIds[name] = m[1];
+      // Búsqueda perezosa: dos referencias seguidas (`a=…("id1",…,"x"),b=…("id2",…)`) no se mezclan.
+      for (const m of js.matchAll(/createServerReference\)?\("([0-9a-f]{20,})"[^;]{0,200}?"(\w+)"\)/g)) {
+        actionIds[m[2]] = m[1];
       }
     }),
   );
@@ -164,18 +166,27 @@ check("Rol mixto (Navarro) también entra a /admin", (await get("navarro", "/adm
 check("Alumno no entra a /admin (redirige a su portal)", (await get("ana", "/admin")).location?.endsWith("/alumno"));
 check("Sin sesión se redirige al login", (await get(null, "/profesor")).location?.includes("/login"));
 
-// ============================================================ 2. Trámite de documento
+// ============================================================ 2. Trámites (documentos, aclaraciones, credencial, perfil y tutor)
 
-section("2. Trámite: el alumno solicita y el administrativo resuelve");
-await get("ana", "/alumno/tramites/nuevo?tipo=constancia");
-r = await action("ana", "createRequest", [{}, form({ type: "constancia", kind: "estudios", purpose: "Trámite de beca", copies: "1", format: "digital" })], "/alumno/tramites/nuevo");
-const constancia = folioFrom(r, /TR-\d{4}-\d{5}/);
-check("Ana crea una constancia y llega a su detalle", !!constancia, r.text);
+section("2. Trámites: el alumno solicita y el administrativo resuelve");
+await get("ana", "/alumno/tramites/documentos");
+r = await action("ana", "createDocuments", [{}, form({
+  doc: ["constancia-estudios", "copia-acta"], "copies-constancia-estudios": "1", "copies-copia-acta": "2",
+  purpose: "Trámite de beca", format: "digital",
+})], "/alumno/tramites/documentos");
+const [constancia, copia] = r.redirect?.match(/TR-\d{4}-\d{5}/g) ?? [];
+check("Ana pide dos documentos a la vez (una solicitud por documento)", !!constancia && !!copia, r.text);
+// El encabezado de redirección termina en ";push" (lo agrega Next para el router del cliente).
+let hub = await get("ana", r.redirect?.split(";")[0] ?? "/alumno/tramites");
+check("El menú de trámites confirma los folios creados", hub.text.includes("Se registraron 2 solicitudes") && hub.text.includes(copia));
+const receipt = await get("ana", `/api/tramites/${copia}/comprobante`);
+check("Ana descarga el comprobante en PDF", receipt.status === 200 && receipt.res.headers.get("content-type") === "application/pdf");
+check("El comprobante de otro alumno no existe (404)", (await get("diego", `/api/tramites/${copia}/comprobante`)).status === 404);
 
-let adminInbox = await get("laura", "/admin/solicitudes");
-check("La solicitud aparece en la bandeja del administrativo", adminInbox.text.includes(constancia));
+let adminInbox = await get("laura", "/admin/solicitudes?categoria=documento");
+check("La solicitud aparece en la bandeja del administrativo (filtro Documentos)", adminInbox.text.includes(constancia));
 let studentView = await get("ana", `/alumno/tramites/${constancia}`);
-check("Ana la ve como Enviada", studentView.text.includes("Enviada"));
+check("Ana la ve como Enviada con su referencia de pago", studentView.text.includes("Enviada") && studentView.text.includes("Referencia de pago"));
 
 await get("laura", `/admin/solicitudes/${constancia}`);
 r = await action("laura", "takeRequest", [constancia], "/admin/solicitudes");
@@ -185,9 +196,12 @@ check("Ana la ve En revisión con el nombre de quien la atiende", studentView.te
 r = await action("laura", "resolveRequest", [{}, form({ id: constancia, decision: "aprobada", note: "Documento disponible en la plataforma." })], "/admin/solicitudes");
 check("Laura aprueba la constancia", ok(r), r.text);
 const documento = await get("ana", `/alumno/tramites/${constancia}/documento`);
-check("Ana ve su constancia imprimible", documento.status === 200 && !is404(documento) && documento.text.includes("Constancia de estudios"));
+check("Ana ve su constancia imprimible con las fechas del calendario", documento.status === 200 && !is404(documento) && documento.text.includes("Constancia sin calificaciones") && documento.text.includes("termina el"));
+r = await action("laura", "resolveRequest", [{}, form({ id: copia, decision: "aprobada", note: "Recoge tu copia en ventanilla." })], "/admin/solicitudes");
+studentView = await get("ana", `/alumno/tramites/${copia}`);
+check("La copia certificada aprobada muestra la respuesta y no tiene documento descargable", ok(r) && studentView.text.includes("Recoge tu copia en ventanilla") && !studentView.text.includes("Ver documento"));
 
-r = await action("ana", "createRequest", [{}, form({ type: "kardex-certificado", purpose: "Solicitud de movilidad estudiantil", copies: "1", format: "impreso" })], "/alumno/tramites/nuevo");
+r = await action("ana", "createDocuments", [{}, form({ doc: "kardex-certificado", "copies-kardex-certificado": "1", purpose: "Solicitud de movilidad estudiantil", format: "impreso" })], "/alumno/tramites/documentos");
 const kardex = folioFrom(r, /TR-\d{4}-\d{5}/);
 r = await action("laura", "resolveRequest", [{}, form({ id: kardex, decision: "rechazada", note: "Falta el comprobante de pago del arancel." })], "/admin/solicitudes");
 check("Laura rechaza un kardex directamente desde Enviada", ok(r), r.text);
@@ -195,13 +209,47 @@ studentView = await get("ana", `/alumno/tramites/${kardex}`);
 check("Ana ve el rechazo con su motivo y el ciclo completo", studentView.text.includes("Rechazada") && studentView.text.includes("comprobante de pago") && studentView.text.includes("En revisión"));
 check("El documento de una solicitud rechazada no existe (404)", is404(await get("ana", `/alumno/tramites/${kardex}/documento`)));
 
-r = await action("ana", "createRequest", [{}, form({ type: "constancia", kind: "horario", purpose: "Trámite personal", copies: "1", format: "digital" })], "/alumno/tramites/nuevo");
+r = await action("ana", "createDocuments", [{}, form({ doc: "constancia-horario", "copies-constancia-horario": "1", purpose: "Trámite personal", format: "digital" })], "/alumno/tramites/documentos");
 const cancelable = folioFrom(r, /TR-\d{4}-\d{5}/);
 await get("ana", `/alumno/tramites/${cancelable}`);
 r = await action("ana", "cancelRequest", [cancelable], "/alumno/tramites");
 check("Ana cancela una solicitud que aún no se toma", ok(r), r.text);
 r = await action("laura", "takeRequest", [cancelable], "/admin/solicitudes");
 check("El administrativo ya no puede tomar una solicitud cancelada", r.text.includes("resuelta o cancelada"), r.text);
+
+// --- Solicitudes varias y aclaraciones
+check("El módulo de aclaraciones lista los trámites", (await get("ana", "/alumno/tramites/aclaraciones")).text.includes("Recuperación de NIP de SIIAU"));
+await get("ana", "/alumno/tramites/nuevo?tipo=aclaracion-estatus");
+r = await action("ana", "createRequest", [{}, form({ type: "aclaracion-estatus", option: "egresado", message: "Ya cubrí todos mis créditos y SIIAU no me marca egresada." })], "/alumno/tramites/nuevo");
+const aclaracion = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Ana envía una aclaración de estatus", !!aclaracion, r.text);
+r = await action("laura", "resolveRequest", [{}, form({ id: aclaracion, decision: "aprobada", note: "" })], "/admin/solicitudes");
+check("Aprobar una aclaración sin respuesta escrita se rechaza", r.text.includes("Escribe la respuesta"), r.text);
+r = await action("laura", "resolveRequest", [{}, form({ id: aclaracion, decision: "aprobada", note: "Tu estatus ya aparece como egresada en SIIAU." })], "/admin/solicitudes");
+studentView = await get("ana", `/alumno/tramites/${aclaracion}`);
+check("Ana ve la respuesta de Control Escolar", ok(r) && studentView.text.includes("ya aparece como egresada"));
+
+// --- Credencial: foto, firma e identificación
+await get("ana", "/alumno/tramites/credencial");
+const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], { type: "image/png" });
+r = await action("ana", "createCredential", [{}, form({}, [["photo", png, "foto.png"], ["signature", png, "firma.png"], ["idCard", new Blob(["%PDF-1.4"], { type: "application/pdf" }), "ine.pdf"]])], "/alumno/tramites/credencial");
+const credencial = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Ana sube foto, firma e identificación", !!credencial, r.text);
+const credencialAdmin = await get("laura", `/admin/solicitudes/${credencial}`);
+check("El administrativo ve los archivos de la credencial", credencialAdmin.text.includes("Ver fotografía"));
+check("La página de credencial avisa que ya hay una en proceso", (await get("ana", "/alumno/tramites/credencial")).text.includes("Ya tienes una solicitud de credencial"));
+
+// --- Perfil y tutor
+await get("ana", "/alumno/perfil");
+r = await action("ana", "updateContact", [{}, form({ altEmail: "ana.e2e@gmail.com", homePhone: "33 1234 5678", mobilePhone: "" })], "/alumno/perfil");
+check("Ana actualiza sus datos de contacto", ok(r) && (await get("ana", "/alumno/perfil")).html.includes("3312345678"), r.text);
+r = await action("ana", "changePassword", [{}, form({ currentPassword: "incorrecta", newPassword: "NuevaClave2026", confirmPassword: "NuevaClave2026" })], "/alumno/perfil");
+check("Cambiar la contraseña exige la actual", r.text.includes("no es correcta"), r.text);
+// Lo envía Diego: un mensaje al tutor es un caso activo y la sección 4 revisa los casos de Ana.
+await get("diego", "/alumno/tutor");
+r = await action("diego", "sendTutorMessage", [{}, form({ topic: "Orientación de trayectoria", title: "Elección de especialidad", description: "Quisiera orientación para elegir mi especialidad el próximo calendario." })], "/alumno/tutor");
+check("Diego le escribe a su tutor", ok(r), r.text);
+check("El mensaje llega a Problemáticas (Tutorías)", (await get("navarro", "/admin/problematicas")).text.includes("Elección de especialidad"));
 
 // ============================================================ 3. Alta y baja
 

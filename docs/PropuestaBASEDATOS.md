@@ -125,6 +125,9 @@ erDiagram
         char code PK "9 digitos"
         varchar name
         varchar email UK "obligatorio si tiene acceso"
+        varchar alt_email "perfil"
+        varchar home_phone "perfil"
+        varchar mobile_phone "perfil"
         varchar password_hash "NULL = sin acceso"
         smallint area_id FK
         boolean is_active
@@ -384,7 +387,6 @@ erDiagram
     }
     request_document_details {
         varchar request_id PK, FK
-        varchar constancia_kind "estudios | calificaciones | horario"
         varchar purpose
         smallint copies "1 a 3"
         varchar format "digital | impreso"
@@ -646,6 +648,9 @@ CREATE TABLE core.users (
   code          CHAR(9)      NOT NULL CONSTRAINT pk_users PRIMARY KEY,
   name          VARCHAR(120) NOT NULL,
   email         VARCHAR(254) NULL,                   -- correo administrativo (Gmail en pruebas)
+  alt_email     VARCHAR(254) NULL,                   -- contacto que edita la persona desde su perfil
+  home_phone    VARCHAR(15)  NULL,                   -- 10 dígitos
+  mobile_phone  VARCHAR(15)  NULL,
   password_hash VARCHAR(255) NULL,                   -- Argon2id; NULL = sin acceso
   area_id       SMALLINT     NULL CONSTRAINT fk_users_area_id REFERENCES core.areas(id),
   is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
@@ -883,7 +888,7 @@ CREATE TABLE lms.files (
   mime_type   VARCHAR(100) NOT NULL,
   storage_key VARCHAR(400) NOT NULL CONSTRAINT uq_files_storage_key UNIQUE,
   sha256      BYTEA        NULL CONSTRAINT ck_files_sha256 CHECK (octet_length(sha256) = 32),
-  kind        VARCHAR(10)  NOT NULL CONSTRAINT ck_files_kind CHECK (kind IN ('plantilla','material','entrega','documento')),
+  kind        VARCHAR(10)  NOT NULL CONSTRAINT ck_files_kind CHECK (kind IN ('plantilla','material','entrega','documento','credencial')),
   owner_code  CHAR(9)      NULL CONSTRAINT fk_files_owner_code REFERENCES core.users(code),
   nrc         CHAR(6)      NULL CONSTRAINT fk_files_nrc REFERENCES acad.class_groups(nrc),
   created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
@@ -891,7 +896,7 @@ CREATE TABLE lms.files (
   -- documento emitido pertenece al alumno (sin grupo).
   CONSTRAINT ck_files_scope CHECK (
     kind = 'plantilla'
-    OR (kind = 'documento' AND owner_code IS NOT NULL)
+    OR (kind IN ('documento','credencial') AND owner_code IS NOT NULL)
     OR (kind IN ('material','entrega') AND nrc IS NOT NULL AND owner_code IS NOT NULL))
 );
 CREATE INDEX ix_files_nrc ON lms.files (nrc, kind);
@@ -974,9 +979,13 @@ CREATE INDEX ix_announcements_nrc ON lms.announcements (nrc, created_at DESC);
    ADM
    ============================================================================= */
 
--- Catálogo de trámites (hoy en frontend/src/config/request-types.ts).
+-- Catálogo de trámites (espejo: frontend/src/config/request-types.ts). Un tipo
+-- por documento de SIATCE (cada uno con su costo y plazo); `category` agrupa
+-- los trámites en el portal: documento, aclaracion, credencial, inscripcion.
 CREATE TABLE adm.request_types (
-  type            VARCHAR(20)  NOT NULL CONSTRAINT pk_request_types PRIMARY KEY,
+  type            VARCHAR(30)  NOT NULL CONSTRAINT pk_request_types PRIMARY KEY,
+  category        VARCHAR(12)  NOT NULL
+                  CONSTRAINT ck_request_types_category CHECK (category IN ('documento','aclaracion','credencial','inscripcion')),
   title           VARCHAR(60)  NOT NULL,
   description     VARCHAR(300) NOT NULL,
   cost            NUMERIC(8,2) NOT NULL CONSTRAINT ck_request_types_cost CHECK (cost >= 0),  -- MXN
@@ -984,7 +993,10 @@ CREATE TABLE adm.request_types (
   area_id         SMALLINT     NOT NULL CONSTRAINT fk_request_types_area_id REFERENCES core.areas(id),
   is_enabled      BOOLEAN      NOT NULL DEFAULT TRUE,
   CONSTRAINT ck_request_types_type
-    CHECK (type IN ('constancia','kardex-certificado','alta-materia','baja-materia'))
+    CHECK (type IN ('copia-acta','copia-certificado','copia-dictamen','constancia-calificaciones','constancia-horario',
+                    'constancia-ficha','constancia-beca','constancia-estudios','kardex-certificado',
+                    'aclaracion-estatus','oportunidad','recuperacion-nip','baja-voluntaria','uniqueid',
+                    'credencial','alta-materia','baja-materia'))
 );
 
 -- Solicitud de trámite (datos comunes). Los datos de cada tipo van en una
@@ -992,7 +1004,7 @@ CREATE TABLE adm.request_types (
 CREATE TABLE adm.requests (
   id           VARCHAR(13) NOT NULL CONSTRAINT pk_requests PRIMARY KEY,            -- 'TR-2026-00019'
   student_code CHAR(9)     NOT NULL CONSTRAINT fk_requests_student_code REFERENCES core.users(code),
-  type         VARCHAR(20) NOT NULL CONSTRAINT fk_requests_type REFERENCES adm.request_types(type),
+  type         VARCHAR(30) NOT NULL CONSTRAINT fk_requests_type REFERENCES adm.request_types(type),
   status       VARCHAR(12) NOT NULL DEFAULT 'enviada'
                CONSTRAINT ck_requests_status
                CHECK (status IN ('enviada','en-revision','aprobada','rechazada','cancelada')),
@@ -1009,15 +1021,32 @@ CREATE INDEX ix_requests_status ON adm.requests (status, type, created_at);
 CREATE TRIGGER trg_requests_updated_at BEFORE UPDATE ON adm.requests
   FOR EACH ROW EXECUTE FUNCTION core.set_updated_at();
 
--- Detalle de constancia y kardex certificado.
+-- Detalle de un documento (constancia, copia certificada o kardex certificado).
+-- La referencia de pago no se guarda: se recalcula del código y el folio.
 CREATE TABLE adm.request_document_details (
   request_id      VARCHAR(13)  NOT NULL CONSTRAINT pk_request_document_details PRIMARY KEY
                   CONSTRAINT fk_request_document_details_request_id REFERENCES adm.requests(id) ON DELETE CASCADE,
-  constancia_kind VARCHAR(15)  NULL                  -- solo en constancias
-                  CONSTRAINT ck_request_document_details_kind CHECK (constancia_kind IN ('estudios','calificaciones','horario')),
   purpose         VARCHAR(120) NOT NULL,
   copies          SMALLINT     NOT NULL CONSTRAINT ck_request_document_details_copies CHECK (copies BETWEEN 1 AND 3),
   format          VARCHAR(8)   NOT NULL CONSTRAINT ck_request_document_details_format CHECK (format IN ('digital','impreso'))
+);
+
+-- Detalle de una solicitud varia o aclaración: opción elegida (la valida la API
+-- contra INQUIRY_OPTIONS) y mensaje del alumno.
+CREATE TABLE adm.request_inquiry_details (
+  request_id VARCHAR(13)   NOT NULL CONSTRAINT pk_request_inquiry_details PRIMARY KEY
+             CONSTRAINT fk_request_inquiry_details_request_id REFERENCES adm.requests(id) ON DELETE CASCADE,
+  option     VARCHAR(30)   NOT NULL,
+  message    VARCHAR(1000) NOT NULL
+);
+
+-- Archivos de una solicitud de credencial (lms.files, kind 'credencial').
+CREATE TABLE adm.request_credential_details (
+  request_id        VARCHAR(13) NOT NULL CONSTRAINT pk_request_credential_details PRIMARY KEY
+                    CONSTRAINT fk_request_credential_details_request_id REFERENCES adm.requests(id) ON DELETE CASCADE,
+  photo_file_id     UUID NOT NULL CONSTRAINT fk_request_credential_details_photo_file_id REFERENCES lms.files(id),
+  signature_file_id UUID NOT NULL CONSTRAINT fk_request_credential_details_signature_file_id REFERENCES lms.files(id),
+  id_card_file_id   UUID NOT NULL CONSTRAINT fk_request_credential_details_id_card_file_id REFERENCES lms.files(id)
 );
 
 -- Detalle de alta o baja de materia.
@@ -1067,7 +1096,7 @@ CREATE TABLE adm.cases (
   student_code  CHAR(9)       NULL CONSTRAINT fk_cases_student_code REFERENCES core.users(code),
   reported_by   VARCHAR(120)  NOT NULL,
   channel       VARCHAR(12)   NOT NULL
-                CONSTRAINT ck_cases_channel CHECK (channel IN ('ventanilla','correo','profesor','tutor','deteccion')),
+                CONSTRAINT ck_cases_channel CHECK (channel IN ('ventanilla','correo','profesor','tutor','deteccion','alumno')),  -- alumno: mensaje al tutor
   description   VARCHAR(2000) NOT NULL,
   assignee_code CHAR(9)       NULL CONSTRAINT fk_cases_assignee_code REFERENCES core.users(code),
   created_by    CHAR(9)       NOT NULL CONSTRAINT fk_cases_created_by REFERENCES core.users(code),
@@ -1297,7 +1326,7 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 | No hay traslape de horario (propio, con otros grupos del profesor o en el alta del alumno) | `acad.class_sessions`, `acad.enrollments` | Consulta de intersección `a.start_time < b.end_time AND b.start_time < a.end_time` en el mismo `weekday`. |
 | Alta: materia disponible o reprobada, con cupo y sin traslape | `acad.vw_curriculum_status`, `acad.vw_group_seats` | Se revalida al aprobar, no solo al enviar, con el grupo bloqueado. |
 | Sin solicitudes activas duplicadas del mismo grupo | `adm.requests` + `adm.request_enrollment_details` | `EXISTS` con `status IN ('enviada','en-revision')` y el mismo `nrc` y alumno, con el perfil del alumno bloqueado. |
-| El detalle corresponde al tipo de solicitud | `adm.requests` + detalles | Constancia y kardex → `request_document_details` (`constancia_kind` solo en constancia); alta y baja → `request_enrollment_details`. Opcional: trigger de verificación. |
+| El detalle corresponde al tipo de solicitud | `adm.requests` + detalles | Documentos → `request_document_details`; aclaraciones → `request_inquiry_details`; credencial → `request_credential_details`; alta y baja → `request_enrollment_details`. Opcional: trigger de verificación. |
 | Aprobar un alta o baja la aplica al grupo | `adm.requests`, `acad.enrollments` | En una misma transacción: evento `aprobada` + `INSERT ... ON CONFLICT (nrc, student_code) DO UPDATE` de `enrollments` con `request_id`. |
 | Solo se entrega en actividades en línea, sin calificar y sin entrega previa | `lms.tasks`, `lms.submissions` | Validación en el servicio; la PK evita la doble entrega. |
 | No se cambia la modalidad si ya hay entregas | `lms.tasks`, `lms.submissions` | `EXISTS` sobre `submissions` antes de actualizar `mode`. |

@@ -32,7 +32,7 @@ from app.models.acad import ClassGroup
 from app.models.core import User
 
 #: Tipo de archivo; define quién puede descargarlo.
-FILE_KINDS = ("plantilla", "material", "entrega", "documento")
+FILE_KINDS = ("plantilla", "material", "entrega", "documento", "credencial")
 #: Modalidad de la actividad (frontend: TaskMode).
 TASK_MODES = ("online", "presencial")
 #: Categoría de evaluación (frontend: TaskCategory).
@@ -50,6 +50,8 @@ class File(Base):
       - entrega: archivo de un alumno; el alumno y el profesor del grupo.
       - documento: PDF oficial emitido al aprobar un trámite (constancia,
         kardex); lo descargan el alumno dueño y el personal administrativo.
+      - credencial: foto, firma o identificación que sube el alumno para su
+        credencial; mismas reglas de descarga que un documento.
     """
 
     __tablename__ = "files"
@@ -61,7 +63,7 @@ class File(Base):
         # documento emitido pertenece al alumno (sin grupo).
         CheckConstraint(
             "kind = 'plantilla' "
-            "OR (kind = 'documento' AND owner_code IS NOT NULL) "
+            "OR (kind IN ('documento', 'credencial') AND owner_code IS NOT NULL) "
             "OR (kind IN ('material', 'entrega') AND nrc IS NOT NULL AND owner_code IS NOT NULL)",
             name="scope",
         ),

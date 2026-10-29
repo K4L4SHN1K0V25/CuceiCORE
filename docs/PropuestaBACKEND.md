@@ -278,7 +278,9 @@ Sin sesión → `401`. Sin permiso o inexistente → `404`. Límites de subida (
 | `GET /me/requests` · `GET /me/requests/{id}` | `StudentRequest` (ver abajo) |
 | `GET /me/enrollment-options/alta` | `{ course, groups: (OfferedGroup & { conflict: boolean })[] }[]` — materias `disponible` o `reprobada` |
 | `GET /me/enrollment-options/baja` | `{ group: ClassGroup, course }[]` — grupos inscritos |
-| `GET /me/requests/{id}/document` | PDF oficial. Solo si `status = aprobada` y el tipo es `constancia` o `kardex-certificado`; si no, `404`. Hoy el frontend genera una página imprimible con un "sello" SHA-256 de folio + código. |
+| `GET /me/requests/{id}/document` | PDF oficial. Solo si `status = aprobada` y el tipo es una constancia o el kardex certificado (las copias certificadas no tienen); si no, `404`. El frontend también muestra una página imprimible con un "sello" SHA-256 de folio + código. |
+| `GET /me/requests/{id}/receipt` | Comprobante de trámite en PDF (cualquier tipo): folio, trámite, referencia de pago, costo, estado y respuesta. Se genera con el estado actual. |
+| `GET /me/tutor` | `TutorView = { tutor: { code, name, email } \| null, topics: string[], messages: TutorMessage[] }` |
 
 **Entregar tarea** — `POST /me/classes/{classId}/tasks/{taskId}/submission` (multipart: `files[]`, `comment?`)
 - La tarea es de una clase del alumno (si no, `404`), es `online`, no está calificada y no tiene entrega previa (`409`: "Ya entregaste esta tarea. Anula la entrega para modificarla.").
@@ -291,13 +293,24 @@ Sin sesión → `401`. Sin permiso o inexistente → `404`. Límites de subida (
 **Crear solicitud** — `POST /me/requests`, cuerpo `RequestDetails` (unión discriminada por `type`):
 
 ```json
-{ "type": "constancia", "kind": "estudios", "purpose": "Trámite de beca", "copies": 1, "format": "digital" }
+{ "type": "constancia-estudios", "purpose": "Trámite de beca", "copies": 1, "format": "digital" }
 { "type": "kardex-certificado", "purpose": "Solicitud de movilidad estudiantil", "copies": 1, "format": "impreso" }
+{ "type": "aclaracion-estatus", "option": "articulo-34", "message": "SIIAU me marca en artículo 34, pero ya acredité la materia." }
 { "type": "alta-materia", "courseKey": "FI200", "groupId": "205023", "reason": "Recursar la materia reprobada." }
 { "type": "baja-materia", "groupId": "203441", "reason": "Baja por carga académica." }
 ```
 
-- Validación: `kind ∈ estudios|calificaciones|horario`; `purpose` 3-120; `copies` 1-3; `format ∈ digital|impreso`; `reason` 10-500; `groupId` obligatorio.
+- Documentos (9 tipos, con costo y referencia de pago de 30 dígitos): `purpose` 3-120; `copies` 1-3; `format ∈ digital|impreso`; las copias certificadas (`copia-*`) solo `impreso` (`fieldErrors.format`).
+- Aclaraciones (5 tipos, sin costo): `option` de la lista del tipo (`INQUIRY_OPTIONS`); `message` 10-1000; una sola activa por tipo (`409`).
+- Altas y bajas: `reason` 10-500; `groupId` obligatorio.
+
+**Varios documentos** — `POST /me/requests/documents` con `{ items: [{ type, copies }], purpose, format }` (el carrito de SIATCE): crea una solicitud por documento (`StudentRequest[]`, `201`); cada tipo una sola vez.
+
+**Credencial** — `POST /me/requests/credential` (multipart: `photo`, `signature`, `idCard`; JPG o PNG, la identificación también PDF; 2 MB cada uno). Una sola activa (`409`). Los archivos (`kind = credencial`) los descargan el alumno y el administrativo.
+
+**Mensaje al tutor** — `POST /me/tutor/messages` con `{ topic, title, description }`: crea un caso de tutorías con canal `alumno`; si el tutor también es administrativo, se le asigna. Response `{ id }`.
+
+**Contacto y contraseña** (cualquier rol) — `GET`/`PUT /auth/contact` (`{ altEmail, homePhone, mobilePhone }`, teléfonos de 10 dígitos, vacío = sin dato) y `POST /auth/password` (`{ currentPassword, newPassword }`, 8+ caracteres con letras y números; revoca las demás sesiones, `204`).
 - Alta: la materia está en las opciones de alta del alumno, el grupo existe, tiene lugares (`fieldErrors.groupId: "El grupo no tiene cupo."`) y no se traslapa con su horario (`"El grupo se traslapa con tu horario actual."`).
 - Baja: el alumno está inscrito en el grupo (`"No estás inscrito en ese grupo."`); el backend completa `courseKey`.
 - Sin duplicados activos (`enviada` o `en-revision`) del mismo tipo y grupo → `409 "Ya tienes una solicitud activa para ese grupo."`.
@@ -440,13 +453,14 @@ Ve **todo**, sin filtro por área. Tipos en `frontend/src/services/admin.ts`.
 ```
 
 - Solo solicitudes activas (`409 "La solicitud ya fue resuelta o cancelada."`).
-- `note` ≤ 500; **obligatoria con ≥ 10 caracteres al rechazar** (`fieldErrors.note`).
+- `note` ≤ 500; **obligatoria con ≥ 10 caracteres al rechazar**, y también al aprobar una aclaración o una credencial (es la respuesta que ve el alumno) (`fieldErrors.note`).
 - Si estaba `enviada`, registra primero el evento `en-revision` con la misma fecha (el alumno ve el ciclo completo).
 - **Aprobar un alta o una baja aplica el movimiento en la misma transacción:**
   - Se revalida con la situación actual (`EnrollmentCheck`); si `canApply = false` → `400 "No se puede aplicar el movimiento: … Rechaza la solicitud."`.
   - Alta: inserta en `enrollments` (`source = 'alta'`). El grupo aparece en el horario y las clases del alumno.
   - Baja: borra la fila de `enrollments`. **Las entregas se conservan.**
-- Aprobar una constancia o un kardex habilita `GET /me/requests/{id}/document`.
+- Aprobar una constancia o un kardex habilita `GET /me/requests/{id}/document` (las copias certificadas se entregan impresas y no generan PDF).
+- La bandeja acepta `?category=documento|aclaracion|credencial|inscripcion` además de `?type=`; cada vista trae `category`. `GET /admin/requests/stats` solo lista los tipos con alguna solicitud.
 
 **Crear caso** — `POST /admin/cases`
 

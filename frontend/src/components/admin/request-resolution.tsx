@@ -4,9 +4,10 @@
  * Botones "Aprobar" y "Rechazar" de una solicitud activa, cada uno con su
  * diálogo de confirmación.
  *
- *  - Aprobar: comentario opcional para el alumno (p. ej. dónde recoger un
- *    documento impreso). En altas y bajas explica el cambio que se aplicará
- *    al grupo y se deshabilita si la validación no pasa.
+ *  - Aprobar: comentario para el alumno (p. ej. dónde recoger un documento
+ *    impreso); en aclaraciones y credenciales es la respuesta y es
+ *    obligatoria. En altas y bajas explica el cambio que se aplicará al grupo
+ *    y se deshabilita si la validación no pasa.
  *  - Rechazar: el motivo es obligatorio; se ofrecen motivos frecuentes que
  *    rellenan la caja de texto.
  * Ambos envían el formulario a la Server Action `resolveRequest`.
@@ -50,10 +51,12 @@ interface RequestResolutionProps {
   effect?: string;
   /** `false` cuando el alta o la baja ya no se puede aplicar. */
   canApprove: boolean;
+  /** `true` si al aprobar hay que escribir la respuesta (aclaraciones y credenciales). */
+  answerRequired?: boolean;
 }
 
 /** Par de botones con sus diálogos. */
-export function RequestResolution({ requestId, approveHint, effect, canApprove }: RequestResolutionProps) {
+export function RequestResolution({ requestId, approveHint, effect, canApprove, answerRequired = false }: RequestResolutionProps) {
   const [state, formAction, isPending] = useActionState(resolveRequest, INITIAL);
   const [, startTransition] = useTransition();
   // Diálogo abierto: ninguno, aprobar o rechazar.
@@ -107,7 +110,11 @@ export function RequestResolution({ requestId, approveHint, effect, canApprove }
 
       <div className="flex flex-col gap-2">
         <Label htmlFor={`note-${decision}`}>
-          {decision === "aprobada" ? "Comentario para el alumno (opcional)" : "Motivo del rechazo"}
+          {decision === "rechazada"
+            ? "Motivo del rechazo"
+            : answerRequired
+              ? "Respuesta para el alumno"
+              : "Comentario para el alumno (opcional)"}
         </Label>
         <Textarea
           id={`note-${decision}`}

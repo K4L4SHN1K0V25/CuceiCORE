@@ -12,6 +12,7 @@ frontend pregunta `grade !== undefined`; los campos `| null` sí van como null.
 """
 from __future__ import annotations
 
+import hashlib
 import unicodedata
 from functools import cached_property
 
@@ -19,6 +20,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.clock import hhmm, iso
+from app.models.adm import DOCUMENT_TYPES
 from app.models import (
     Calendar,
     Career,
@@ -66,6 +68,16 @@ def to_int_id(value: str) -> int | None:
 def file_json(f: File) -> dict:
     """`FileAttachment`."""
     return {"id": str(f.id), "name": f.name, "size": f.size_bytes, "mimeType": f.mime_type}
+
+
+def payment_reference(code: str, folio: str) -> str:
+    """
+    Referencia de pago de 30 dígitos al estilo SIATCE: código del alumno + 21
+    dígitos derivados del folio. Es estable (no se guarda: siempre se recalcula
+    igual) y no se repite porque el folio es único.
+    """
+    digits = str(int.from_bytes(hashlib.sha256(folio.encode()).digest()[:12], "big")).zfill(21)[-21:]
+    return f"{code}{digits}"
 
 
 def _drop_none(data: dict) -> dict:
@@ -336,9 +348,13 @@ class Data:
         """`StudentRequest` con su detalle según el tipo y su historial en orden."""
         if r.document_details is not None:
             d = r.document_details
-            details = {"type": r.type, "kind": d.constancia_kind, "purpose": d.purpose, "copies": d.copies, "format": d.format}
-            if r.type != "constancia":
-                del details["kind"]
+            details = {"type": r.type, "purpose": d.purpose, "copies": d.copies, "format": d.format}
+        elif r.inquiry_details is not None:
+            details = {"type": r.type, "option": r.inquiry_details.option, "message": r.inquiry_details.message}
+        elif r.credential_details is not None:
+            c = r.credential_details
+            details = {"type": r.type, "photoFileId": str(c.photo_file_id), "signatureFileId": str(c.signature_file_id),
+                       "idCardFileId": str(c.id_card_file_id)}
         else:
             e = r.enrollment_details
             details = {"type": r.type, "courseKey": e.course_key, "groupId": e.nrc, "reason": e.reason}
@@ -352,13 +368,18 @@ class Data:
             "history": [_drop_none({"status": e.status, "at": iso(e.at), "by": e.by_label, "note": e.note}) for e in events],
             # Extra del contrato: id del PDF emitido (constancia o kardex aprobado).
             "documentFileId": str(r.document_file_id) if r.document_file_id else None,
+            # Solo los documentos con costo llevan referencia de pago.
+            "paymentReference": payment_reference(r.student_code, r.id) if r.type in DOCUMENT_TYPES else None,
         })
 
     def requests(self, *conditions) -> list[Request]:
         """Solicitudes (modelos) con su detalle e historial, las más recientes primero."""
         return list(self.db.scalars(
             select(Request).where(*conditions)
-            .options(selectinload(Request.document_details), selectinload(Request.enrollment_details), selectinload(Request.events))
+            .options(
+                selectinload(Request.document_details), selectinload(Request.enrollment_details),
+                selectinload(Request.inquiry_details), selectinload(Request.credential_details), selectinload(Request.events),
+            )
             .order_by(Request.created_at.desc(), Request.id.desc())
         ))
 

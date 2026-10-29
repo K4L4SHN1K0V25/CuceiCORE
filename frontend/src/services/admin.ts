@@ -17,7 +17,7 @@ import { cache } from "react";
 import { apiRequest, orNull } from "@/lib/api/client";
 import type { ClassSession, Course, StudentProfile } from "@/types/academic";
 import type { SchoolCase } from "@/types/cases";
-import type { RequestType, StudentRequest } from "@/types/requests";
+import type { RequestCategory, RequestType, StudentRequest } from "@/types/requests";
 
 // ============================================================ Personal administrativo
 
@@ -51,8 +51,10 @@ export async function getStaffName(code: string | null): Promise<string | null> 
 export interface AdminRequestView {
   request: StudentRequest;
   studentName: string;
-  /** Nombre del trámite ("Constancia", "Alta de materia"…). */
+  /** Nombre del trámite ("Kardex certificado", "Alta de materia"…). */
   typeTitle: string;
+  /** Grupo del trámite (documento, aclaración, credencial o alta/baja). */
+  category: RequestCategory;
   /** Resumen de una línea de lo que se pide. */
   summary: string;
   /** Área que resuelve el trámite. */
@@ -73,6 +75,7 @@ export interface AdminRequestView {
 interface RequestFilters {
   status?: string;
   type?: string;
+  category?: string;
   q?: string;
   studentCode?: string;
 }

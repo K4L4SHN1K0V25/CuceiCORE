@@ -1,7 +1,7 @@
 """
 Catálogos, directorio y archivos (docs/PropuestaBACKEND.md §6.2 y §6.3).
 
-  GET /catalog/calendar/current   calendario en curso
+  GET /catalog/calendar/current   calendario en curso con sus fechas
   GET /catalog/curriculum         malla con créditos requeridos
   GET /catalog/offering           grupos ofertados con lugares restantes
   GET /catalog/templates          plantillas institucionales
@@ -19,7 +19,7 @@ from sqlalchemy import select
 from app.core import storage
 from app.core.deps import DB, Admin, AuthUser, CurrentUser
 from app.core.errors import ApiError
-from app.models import ClassGroup, Enrollment, File
+from app.models import Calendar, ClassGroup, Enrollment, File
 from app.services.data import Data, file_json, matches
 
 router = APIRouter(tags=["catálogos"])
@@ -27,8 +27,9 @@ router = APIRouter(tags=["catálogos"])
 
 @router.get("/catalog/calendar/current")
 def calendar(_: CurrentUser, db: DB):
-    """`{ calendar }`, p. ej. `{ "calendar": "2026B" }`."""
-    return {"calendar": Data(db).calendar}
+    """`{ calendar, startsOn, endsOn }`, p. ej. `{ "calendar": "2026B", "startsOn": "2026-08-17", ... }`."""
+    current = db.scalar(select(Calendar).where(Calendar.is_current))
+    return {"calendar": current.code, "startsOn": current.starts_on.isoformat(), "endsOn": current.ends_on.isoformat()}
 
 
 @router.get("/catalog/curriculum")
@@ -73,13 +74,13 @@ def _can_download(db: DB, f: File, user: AuthUser) -> bool:
     """
     Reglas de descarga (404 si no se cumplen, para no revelar que existe):
       - plantilla: cualquiera con sesión.
-      - documento: el alumno dueño y el personal administrativo.
+      - documento y credencial: el alumno dueño y el personal administrativo.
       - material: quien lo subió, el profesor del grupo y los alumnos inscritos.
       - entrega: quien la subió y el profesor del grupo.
     """
     if f.kind == "plantilla" or f.owner_code == user.code:
         return True
-    if f.kind == "documento":
+    if f.kind in ("documento", "credencial"):
         return "admin" in user.roles
     group = db.get(ClassGroup, f.nrc) if f.nrc else None
     if group is None:
