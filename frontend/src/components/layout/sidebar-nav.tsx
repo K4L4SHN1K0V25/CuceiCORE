@@ -71,15 +71,16 @@ export function SidebarNav({ role, onNavigate, collapsed = false }: SidebarNavPr
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena
-                  "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                  // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena.
+                  // Ícono de 20px y texto de ~15px para leer el menú sin esfuerzo
+                  "relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[0.95rem] transition-colors",
                   collapsed && "justify-center px-0",
                   active
                     ? "bg-sidebar-accent font-semibold text-sidebar-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
                     : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                 )}
               >
-                <Icon className="size-4 shrink-0" aria-hidden />
+                <Icon className="size-5 shrink-0" aria-hidden />
                 {/* sr-only en modo compacto: el lector de pantalla sigue leyendo el nombre */}
                 <span className={cn(collapsed && "sr-only")}>{item.title}</span>
               </Link>

@@ -14,7 +14,6 @@ import { BrandLogo } from "@/components/layout/brand-logo";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_COOKIE } from "@/config/navigation";
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types/roles";
 
@@ -53,15 +52,17 @@ export function DesktopSidebar({ role, initialCollapsed }: DesktopSidebarProps) 
       </div>
       {/* Pie: botón para colapsar/expandir y, expandido, el nombre de la institución */}
       <div className={cn("flex items-center gap-2 border-t py-2", collapsed ? "justify-center" : "pr-2 pl-5")}>
-        {!collapsed && <p className="flex-1 text-xs text-muted-foreground">{siteConfig.institution}</p>}
+        {/* Expandido, el botón dice lo que hace; compacto, solo el ícono (con aria-label) */}
         <Button
           variant="ghost"
-          size="icon-sm"
+          size={collapsed ? "icon-sm" : "sm"}
           onClick={toggle}
           aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
           aria-expanded={!collapsed}
+          className={cn(!collapsed && "flex-1 justify-start text-muted-foreground")}
         >
           <Icon />
+          {!collapsed && "Contraer menú"}
         </Button>
       </div>
     </aside>
