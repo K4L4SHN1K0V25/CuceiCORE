@@ -72,15 +72,17 @@ jobs:
       - run: python -m app.db.seed
       - run: python -m pytest
 
-  # josh / andy en verde → se fusionan solos a dev. dev → main sigue siendo un PR manual.
-  # El push con GITHUB_TOKEN no vuelve a disparar el CI en dev; el código ya mezclado
-  # se prueba en el PR de dev → main (y Vercel sí despliega el Preview de dev).
+  # josh / andy en verde → se fusionan solos a dev y dev se trae a ambas ramas; si hay
+  # conflicto se abre un PR para resolverlo (ver .github/scripts/merge-dev.sh).
+  # dev → main sigue siendo un PR manual. Los push con GITHUB_TOKEN no vuelven a
+  # disparar el CI (sin ciclos); lo ya mezclado se prueba en el PR de dev → main.
   merge-dev:
     needs: [frontend, backend]
     if: github.event_name == 'push' && (github.ref_name == 'josh' || github.ref_name == 'andy')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     # Una fusión a la vez: si josh y andy terminan juntos, la segunda espera.
     concurrency:
       group: merge-dev
@@ -88,11 +90,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
           fetch-depth: 0
-      # Se fusiona el commit exacto que pasó el CI; si hay conflicto el job falla y dev no cambia.
+      # El script se toma del commit probado (dev puede no tenerlo aún) y luego se pasa a dev.
       - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge --no-edit -m "Fusionar ${{ github.ref_name }} en dev (CI en verde)" ${{ github.sha }}
-          git push origin dev
+          cp .github/scripts/merge-dev.sh "$RUNNER_TEMP/"
+          git checkout -q -B dev origin/dev
+          bash "$RUNNER_TEMP/merge-dev.sh"
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
