@@ -9,8 +9,8 @@ from app.core import storage
 from app.core.deps import DB, Alumno
 from app.core.errors import ApiError
 from app.models import File
-from app.schemas.bodies import parse_request_details
-from app.services import student
+from app.schemas.bodies import DocumentBatchBody, TutorMessageBody, parse_request_details
+from app.services import documents, student
 from app.services.data import Data
 
 router = APIRouter(prefix="/me", tags=["alumno"])
@@ -116,6 +116,23 @@ def create_request(user: Alumno, db: DB, body: dict = Body(...)):
     return student.create_request(db, user, parse_request_details(body))
 
 
+@router.post("/requests/documents", status_code=201)
+def create_documents(body: DocumentBatchBody, user: Alumno, db: DB):
+    """Varios documentos a la vez (una solicitud por documento): `StudentRequest[]`."""
+    return student.create_documents(db, user, body.model_dump())
+
+
+@router.post("/requests/credential", status_code=201)
+async def create_credential(request: Request, user: Alumno, db: DB):
+    """Credencial (multipart: `photo`, `signature` e `idCard`, un archivo cada uno)."""
+    uploads = {}
+    for field in student.CREDENTIAL_FILES:
+        _, files = await read_uploads(request, field)
+        if files:
+            uploads[field] = files[0]
+    return student.create_credential(db, user, uploads)
+
+
 @router.post("/requests/{request_id}/cancel")
 def cancel_request(request_id: str, user: Alumno, db: DB):
     """Cancela una solicitud "enviada"."""
@@ -131,6 +148,30 @@ def document(request_id: str, user: Alumno, db: DB) -> Response:
     if request.status != "aprobada" or content is None:
         raise ApiError(404, "El documento no existe.")
     return file_response(f, content)
+
+
+@router.get("/requests/{request_id}/receipt")
+def receipt(request_id: str, user: Alumno, db: DB) -> Response:
+    """Comprobante de trámite en PDF (se genera al vuelo con el estado actual)."""
+    data = Data(db)
+    as_json = Data.request_json(student.own_request(data, user.code, request_id))
+    pdf = documents.render_pdf(documents.receipt_lines(data, as_json))
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="comprobante-{request_id}.pdf"',
+        "Cache-Control": "private, no-store",
+    })
+
+
+@router.get("/tutor")
+def tutor(user: Alumno, db: DB):
+    """`TutorView`: tutor asignado, temas y mensajes enviados con sus respuestas."""
+    return student.tutor(Data(db), user.code)
+
+
+@router.post("/tutor/messages", status_code=201)
+def tutor_message(body: TutorMessageBody, user: Alumno, db: DB):
+    """Envía un mensaje al tutor (se registra como caso de tutorías): `{ id }`."""
+    return student.send_tutor_message(db, user, body.model_dump())
 
 
 @router.get("/enrollment-options/alta")

@@ -1,11 +1,17 @@
 """
-Documento oficial (PDF) de una constancia o un kardex certificado aprobado.
+PDFs de trámites: el documento oficial de una constancia o un kardex
+certificado aprobado y el comprobante de trámite de cualquier solicitud.
 
-Al aprobar, la API genera el PDF y lo guarda en `lms.files` (kind
+Al aprobar, la API genera el documento y lo guarda en `lms.files` (kind
 'documento') y en `requests.document_file_id`: así el documento emitido no
 cambia aunque después cambien los datos del alumno (decisión #6 de
 docs/PropuestaBASEDATOS.md). El contenido es el mismo de la página
-imprimible del frontend (`alumno/tramites/[id]/documento`).
+imprimible del frontend (`alumno/tramites/[id]/documento`). Las copias
+certificadas (acta, certificado, dictamen) no generan PDF: se entregan
+impresas en ventanilla.
+
+El comprobante (como el de SIATCE) se genera al vuelo: folio, trámite,
+referencia de pago, estado y respuesta.
 
 El PDF se escribe a mano (texto en Courier con codificación WinAnsi, que
 cubre acentos y ñ) para no agregar una dependencia por un documento de texto.
@@ -13,24 +19,26 @@ cubre acentos y ñ) para no agregar una dependencia por un documento de texto.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime
+from datetime import date, datetime
 
-from app.core.clock import TZ
+from sqlalchemy import select
+
+from app.core.clock import TZ, parse_iso
+from app.models import Calendar, RequestType
+from app.models.adm import INQUIRY_OPTIONS
 from app.services import student
 from app.services.data import Data
 
-#: Nombres de las variantes de constancia (frontend: CONSTANCIA_KINDS).
-CONSTANCIA_TITLES = {
-    "estudios": "Constancia de estudios",
-    "calificaciones": "Constancia de calificaciones",
-    "horario": "Constancia con horario",
-}
+#: Etiquetas de estado de solicitud (frontend: REQUEST_STATUS).
+REQUEST_STATUS = {"enviada": "Enviada", "en-revision": "En revisión", "aprobada": "Aprobada", "rechazada": "Rechazada", "cancelada": "Cancelada"}
 _DAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 _MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
            "septiembre", "octubre", "noviembre", "diciembre")
 _WEEKDAYS = ("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
 #: Institución (frontend: siteConfig.institution).
 INSTITUTION = "Centro Universitario de Ciencias Exactas e Ingenierías"
+_HEADER = ["UNIVERSIDAD DE GUADALAJARA", INSTITUTION, "Coordinación de Control Escolar", ""]
+_FOOTER = "Documento generado por CuceiCORE con datos simulados. Sin validez oficial."
 
 
 def long_date(value: datetime) -> str:
@@ -39,24 +47,50 @@ def long_date(value: datetime) -> str:
     return f"{_DAYS[local.weekday()]}, {local.day} de {_MONTHS[local.month - 1]} de {local.year}"
 
 
+def _day(value: date) -> str:
+    """'17 de agosto de 2026'."""
+    return f"{value.day} de {_MONTHS[value.month - 1]} de {value.year}"
+
+
+def _avg(value: float | None) -> str:
+    """Promedio con dos decimales ('' si no hay calificaciones)."""
+    return "" if value is None else f"{value:.2f}"
+
+
 def seal(folio: str, code: str) -> str:
     """Sello digital: SHA-256 de folio y código (el mismo que muestra el frontend)."""
     return hashlib.sha256(f"{folio}:{code}".encode()).hexdigest().upper()
 
 
+def type_info(data: Data, kind: str) -> RequestType:
+    """Fila del catálogo de un tipo de trámite (título, costo, plazo y área)."""
+    return data.db.get(RequestType, kind)
+
+
+def response_note(request: dict) -> str | None:
+    """Respuesta de Control Escolar: el comentario con que se aprobó o rechazó."""
+    last = request["history"][-1]
+    return last.get("note") if last["status"] in ("aprobada", "rechazada") else None
+
+
 def document_lines(data: Data, request: dict, student_name: str, approved_at: datetime) -> tuple[str, list[str]]:
-    """Título y renglones del documento según el tipo de trámite."""
-    details = request["details"]
+    """
+    Título y renglones del documento según el tipo (mismas secciones que la
+    página imprimible del frontend):
+      - constancia-estudios: calendario vigente con sus fechas.
+      - constancia-calificaciones y kardex-certificado: créditos, promedio e historial.
+      - constancia-horario: materias inscritas con sus horarios.
+      - constancia-ficha: créditos, promedio general y promedio por calendario.
+      - constancia-beca: créditos, promedio general y del semestre anterior.
+    """
+    kind = request["details"]["type"]
     code = request["studentCode"]
-    title = CONSTANCIA_TITLES[details["kind"]] if details["type"] == "constancia" else "Kardex certificado"
+    title = type_info(data, kind).title
     profile = data.profile(code) or {}
     kardex = student.kardex_view(data, code)
-    average = kardex["generalAverage"]
+    credits = f"Ha acreditado {kardex['approvedCredits']} de {kardex['requiredCredits']} créditos del plan de estudios"
     lines = [
-        "UNIVERSIDAD DE GUADALAJARA",
-        INSTITUTION,
-        "Coordinación de Control Escolar",
-        "",
+        *_HEADER,
         f"Guadalajara, Jalisco, a {long_date(approved_at)}",
         "",
         title.upper(),
@@ -69,11 +103,13 @@ def document_lines(data: Data, request: dict, student_name: str, approved_at: da
         f"{profile.get('currentSemester', '')}.º semestre durante el calendario escolar {data.calendar}, "
         f"con estatus {profile.get('status', '')}.",
         "",
-        f"Ha acreditado {kardex['approvedCredits']} de {kardex['requiredCredits']} créditos del plan de estudios, "
-        f"con un promedio general de {'' if average is None else f'{average:.2f}'}.",
-        "",
     ]
-    if details["type"] == "kardex-certificado" or details.get("kind") == "calificaciones":
+    if kind == "constancia-estudios":
+        calendar = data.db.scalar(select(Calendar).where(Calendar.is_current))
+        lines += [f"El calendario escolar {calendar.code} inicia el {_day(calendar.starts_on)} y termina el {_day(calendar.ends_on)}.", ""]
+    if kind in ("constancia-calificaciones", "kardex-certificado", "constancia-ficha"):
+        lines += [f"{credits}, con un promedio general de {_avg(kardex['generalAverage'])}.", ""]
+    if kind in ("constancia-calificaciones", "kardex-certificado"):
         lines.append("Calendario  Clave    Materia                                          Créd.  Calif.")
         for block in kardex["calendars"]:
             for row in block["rows"]:
@@ -81,7 +117,18 @@ def document_lines(data: Data, request: dict, student_name: str, approved_at: da
                 lines.append(f"{block['calendar']:<11} {row['course']['key']:<8} {name[:48]:<48} "
                              f"{row['course']['credits']:>5}  {row['entry']['grade']:>6}")
         lines.append("")
-    if details.get("kind") == "horario":
+    if kind == "constancia-ficha":
+        lines.append("Calendario  Materias  Promedio")
+        lines += [f"{b['calendar']:<11} {len(b['rows']):>8}  {_avg(b['average']):>8}" for b in kardex["calendars"]]
+        lines.append("")
+    if kind == "constancia-beca":
+        previous = kardex["calendars"][-1] if kardex["calendars"] else None
+        lines += [
+            f"{credits}, con un promedio general de {_avg(kardex['generalAverage'])}"
+            + (f" y un promedio de {_avg(previous['average'])} en el calendario inmediato anterior ({previous['calendar']})." if previous else "."),
+            "",
+        ]
+    if kind == "constancia-horario":
         lines.append("NRC     Materia / Horario")
         for view in student.classes(data, code):
             group = view["group"]
@@ -89,15 +136,68 @@ def document_lines(data: Data, request: dict, student_name: str, approved_at: da
             lines += [f"        {_WEEKDAYS[s['day']]} {s['start']}-{s['end']}, {s['room']}" for s in group["sessions"]]
         lines.append("")
     lines += [
-        f"Se extiende la presente para {details['purpose'].lower()}, a petición del interesado.",
+        f"Se extiende la presente para {request['details']['purpose'].lower()}, a petición del interesado.",
         "", "", "",
         "______________________________________",
         "Coordinación de Control Escolar",
         "", "",
         f"Folio: {request['id']} · Sello digital: {seal(request['id'], code)}",
-        "Documento generado por CuceiCORE con datos simulados. Sin validez oficial.",
+        _FOOTER,
     ]
     return title, lines
+
+
+def receipt_lines(data: Data, request: dict) -> list[str]:
+    """Comprobante de trámite: datos de la solicitud, referencia de pago, estado y respuesta."""
+    details = request["details"]
+    code = request["studentCode"]
+    info = type_info(data, details["type"])
+    profile = data.profile(code) or {}
+    copies = details.get("copies", 1)
+    created = parse_iso(request["createdAt"]).astimezone(TZ)
+    lines = [
+        *_HEADER,
+        "COMPROBANTE DE TRÁMITE",
+        "",
+        f"Folio:                {request['id']}",
+        f"Fecha de solicitud:   {long_date(created)}, {created:%H:%M} h",
+        f"Alumno:               {data.name(code).upper()}",
+        f"Código:               {code}",
+        f"Carrera:              {profile.get('career', '')}",
+        "",
+        f"Trámite:              {copies} x {info.title}" if "copies" in details else f"Trámite:              {info.title}",
+    ]
+    if "option" in details:
+        lines.append(f"Opción:               {INQUIRY_OPTIONS[details['type']][details['option']]}")
+    if "format" in details:
+        lines.append(f"Formato de entrega:   {'Digital (PDF)' if details['format'] == 'digital' else 'Impreso en ventanilla'}")
+    lines += [
+        f"Área que atiende:     {info.area.name}",
+        f"Tiempo de respuesta:  {info.processing_days} {'día hábil' if info.processing_days == 1 else 'días hábiles'}",
+    ]
+    if request.get("paymentReference"):
+        lines += [
+            f"Costo:                ${float(info.cost) * copies:,.2f} MXN",
+            f"Referencia de pago:   {request['paymentReference']}",
+        ]
+    lines += [
+        f"Estado:               {REQUEST_STATUS[request['status']].upper()}",
+        f"Respuesta:            {response_note(request) or 'RESPUESTA NO DISPONIBLE'}",
+        "",
+    ]
+    if request.get("paymentReference"):
+        lines += [
+            "No es necesario pagar antes de recibir tu documento: basta con este comprobante, impreso o",
+            "electrónico. El cargo aparecerá después en tu orden de pago de SIIAU.",
+            "",
+        ]
+    lines += [
+        "Horario de atención en ventanilla: lunes a viernes de 09:00 a 17:00 h.",
+        "", "",
+        f"Sello digital: {seal(request['id'], code)}",
+        _FOOTER,
+    ]
+    return lines
 
 
 def _wrap(line: str, width: int = 95) -> list[str]:

@@ -12,7 +12,10 @@
       "roles": [
         "alumno"
       ],
-      "department": "Ingeniería en Computación"
+      "department": "Ingeniería en Computación",
+      "altEmail": "ana.ramirez.torres@outlook.com",
+      "homePhone": "3336581024",
+      "mobilePhone": "3312457890"
     },
     {
       "code": "220456789",
@@ -22,7 +25,10 @@
       "roles": [
         "alumno"
       ],
-      "department": "Ingeniería en Computación"
+      "department": "Ingeniería en Computación",
+      "altEmail": null,
+      "homePhone": null,
+      "mobilePhone": "3329871456"
     },
     {
       "code": "208765432",
@@ -6906,8 +6912,7 @@
       "id": "TR-2026-00007",
       "studentCode": "219345678",
       "details": {
-        "type": "constancia",
-        "kind": "estudios",
+        "type": "constancia-estudios",
         "purpose": "Trámite de beca",
         "copies": 1,
         "format": "digital"
@@ -6937,8 +6942,7 @@
       "id": "TR-2026-00011",
       "studentCode": "219345678",
       "details": {
-        "type": "constancia",
-        "kind": "calificaciones",
+        "type": "constancia-calificaciones",
         "purpose": "Solicitud de empleo",
         "copies": 2,
         "format": "impreso"
@@ -6992,8 +6996,7 @@
       "id": "TR-2026-00018",
       "studentCode": "220456789",
       "details": {
-        "type": "constancia",
-        "kind": "horario",
+        "type": "constancia-horario",
         "purpose": "Descuento en transporte público",
         "copies": 1,
         "format": "digital"
@@ -7007,9 +7010,56 @@
           "by": "Diego Hernández Castillo"
         }
       ]
+    },
+    {
+      "id": "TR-2026-00019",
+      "studentCode": "219345678",
+      "details": {
+        "type": "recuperacion-nip",
+        "option": "olvido",
+        "message": "No recuerdo mi NIP de SIIAU y necesito consultar mi orden de pago."
+      },
+      "status": "aprobada",
+      "createdAt": "2026-09-24T17:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-24T17:00:00.000Z",
+          "by": "Ana Sofía Ramírez Torres"
+        },
+        {
+          "status": "en-revision",
+          "at": "2026-09-25T15:00:00.000Z",
+          "by": "Control Escolar"
+        },
+        {
+          "status": "aprobada",
+          "at": "2026-09-25T16:30:00.000Z",
+          "by": "Control Escolar",
+          "note": "Tu NIP se restableció. Recibirás el nuevo NIP en tu correo institucional en las próximas 24 horas."
+        }
+      ]
+    },
+    {
+      "id": "TR-2026-00020",
+      "studentCode": "220456789",
+      "details": {
+        "type": "aclaracion-estatus",
+        "option": "articulo-34",
+        "message": "SIIAU me marca en artículo 34, pero ya acredité Electricidad y Magnetismo en extraordinario."
+      },
+      "status": "enviada",
+      "createdAt": "2026-09-30T18:00:00.000Z",
+      "history": [
+        {
+          "status": "enviada",
+          "at": "2026-09-30T18:00:00.000Z",
+          "by": "Diego Hernández Castillo"
+        }
+      ]
     }
   ],
-  "nextRequestNumber": 19,
+  "nextRequestNumber": 21,
   "cases": [
     {
       "id": "CS-2026-0028",
@@ -7288,28 +7338,185 @@
         }
       ],
       "updatedAt": "2026-10-01T03:00:00.000Z"
+    },
+    {
+      "id": "CS-2026-0036",
+      "title": "Orientación para elegir optativas",
+      "category": "tutorias",
+      "topic": "Orientación de trayectoria",
+      "priority": "media",
+      "status": "resuelto",
+      "studentCode": "219345678",
+      "reportedBy": "Ana Sofía Ramírez Torres",
+      "channel": "alumno",
+      "description": "Quisiera una sesión de tutoría para decidir qué optativas llevar el próximo calendario según el área de redes.",
+      "assigneeCode": "205123456",
+      "createdAt": "2026-09-26T16:00:00.000Z",
+      "dueAt": null,
+      "resolution": "Sesión de tutoría realizada: se eligieron las optativas del área de redes para el próximo calendario.",
+      "log": [
+        {
+          "kind": "creacion",
+          "at": "2026-09-26T16:00:00.000Z",
+          "by": "Ana Sofía Ramírez Torres",
+          "text": "Mensaje enviado por el alumno desde el portal."
+        },
+        {
+          "kind": "nota",
+          "at": "2026-09-27T17:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "Te espero el jueves a las 12:00 en el cubículo 14 del módulo X para revisarlo."
+        },
+        {
+          "kind": "estado",
+          "at": "2026-09-29T19:00:00.000Z",
+          "by": "Mtro. Jorge Luis Navarro Pérez",
+          "text": "En seguimiento → Resuelto. Solución: Sesión de tutoría realizada: se eligieron las optativas del área de redes para el próximo calendario."
+        }
+      ],
+      "updatedAt": "2026-09-29T19:00:00.000Z"
     }
   ],
-  "nextCaseNumber": 36,
+  "nextCaseNumber": 37,
   "requestTypes": [
     {
-      "type": "constancia",
-      "title": "Constancia",
-      "description": "Constancia de estudios, de calificaciones o de horario, en formato digital o impreso.",
-      "cost": 85,
-      "processingDays": 2,
+      "type": "copia-acta",
+      "category": "documento",
+      "title": "Copia certificada de acta de nacimiento",
+      "description": "Si tu acta de nacimiento está en el archivo de Control Escolar, se te entrega una copia certificada.",
+      "cost": 91,
+      "processingDays": 3,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "copia-certificado",
+      "category": "documento",
+      "title": "Copia certificada del certificado de preparatoria",
+      "description": "Si tu certificado de preparatoria está en el archivo de Control Escolar, se te entrega una copia certificada.",
+      "cost": 91,
+      "processingDays": 3,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "copia-dictamen",
+      "category": "documento",
+      "title": "Copia del dictamen de acreditación",
+      "description": "Copia del dictamen que emitió la Comisión de Acreditación y Revalidación de Estudios, si ya hiciste ese trámite.",
+      "cost": 91,
+      "processingDays": 3,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "constancia-calificaciones",
+      "category": "documento",
+      "title": "Constancia con calificaciones",
+      "description": "Materias cursadas y aprobadas, créditos obtenidos, ciclo en que se cursaron y promedio a la fecha.",
+      "cost": 63,
+      "processingDays": 3,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "constancia-horario",
+      "category": "documento",
+      "title": "Constancia con horario",
+      "description": "Materias, horarios y periodo del ciclo escolar en curso.",
+      "cost": 39,
+      "processingDays": 1,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "constancia-ficha",
+      "category": "documento",
+      "title": "Constancia de ficha técnica",
+      "description": "Promedio general, promedio por ciclo escolar y total de créditos obtenidos a la fecha.",
+      "cost": 39,
+      "processingDays": 1,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "constancia-beca",
+      "category": "documento",
+      "title": "Constancia para beca",
+      "description": "Hace constar que eres alumno de licenciatura con tu promedio, el del semestre anterior y tus créditos.",
+      "cost": 39,
+      "processingDays": 1,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "constancia-estudios",
+      "category": "documento",
+      "title": "Constancia sin calificaciones",
+      "description": "Hace constar que eres alumno de la licenciatura, con el inicio y término del calendario vigente.",
+      "cost": 39,
+      "processingDays": 1,
       "area": "Control Escolar"
     },
     {
       "type": "kardex-certificado",
+      "category": "documento",
       "title": "Kardex certificado",
-      "description": "Historial académico oficial con firma y sello de Control Escolar.",
-      "cost": 180,
+      "description": "Materias cursadas con calificación, créditos, ciclo y promedio, certificado por el Coordinador de Control Escolar.",
+      "cost": 39,
+      "processingDays": 1,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "aclaracion-estatus",
+      "category": "aclaracion",
+      "title": "Aclaración de estatus",
+      "description": "Aclara tu situación escolar: artículo 34, baja por artículo 33, baja administrativa o egreso.",
+      "cost": 0,
       "processingDays": 5,
       "area": "Control Escolar"
     },
     {
+      "type": "oportunidad",
+      "category": "aclaracion",
+      "title": "Solicitud de oportunidad",
+      "description": "Pide una oportunidad para continuar tus estudios por artículo 33 o 34 del Reglamento.",
+      "cost": 0,
+      "processingDays": 5,
+      "area": "Coordinación de carrera"
+    },
+    {
+      "type": "recuperacion-nip",
+      "category": "aclaracion",
+      "title": "Recuperación de NIP de SIIAU",
+      "description": "Restablece el NIP con el que entras a SIIAU.",
+      "cost": 0,
+      "processingDays": 2,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "baja-voluntaria",
+      "category": "aclaracion",
+      "title": "Baja voluntaria",
+      "description": "Baja temporal o definitiva de la carrera, con retiro de documentos.",
+      "cost": 0,
+      "processingDays": 5,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "uniqueid",
+      "category": "aclaracion",
+      "title": "Solicitud de UNIQUEID",
+      "description": "Alta o reposición de tu UNIQUEID, la cuenta institucional de servicios en línea.",
+      "cost": 0,
+      "processingDays": 2,
+      "area": "Control Escolar"
+    },
+    {
+      "type": "credencial",
+      "category": "credencial",
+      "title": "Credencial de alumno",
+      "description": "Sube tu foto, firma e identificación para tramitar tu credencial.",
+      "cost": 0,
+      "processingDays": 10,
+      "area": "Control Escolar"
+    },
+    {
       "type": "alta-materia",
+      "category": "inscripcion",
       "title": "Alta de materia",
       "description": "Inscripción extemporánea a un grupo con cupo disponible.",
       "cost": 0,
@@ -7318,6 +7525,7 @@
     },
     {
       "type": "baja-materia",
+      "category": "inscripcion",
       "title": "Baja de materia",
       "description": "Baja de una materia inscrita en el calendario en curso.",
       "cost": 0,

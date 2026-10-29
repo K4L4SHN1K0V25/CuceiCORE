@@ -19,7 +19,9 @@ import {
   ListChecks,
   Network,
   ShieldAlert,
+  UserRoundCog,
   Users,
+  UsersRound,
 } from "lucide-react";
 
 import type { Role } from "@/types/roles";
@@ -103,7 +105,11 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
     },
     {
       label: "Servicios",
-      items: [{ title: "Trámites", href: "/alumno/tramites", icon: FileText }],
+      items: [
+        { title: "Trámites", href: "/alumno/tramites", icon: FileText },
+        { title: "Mi tutor", href: "/alumno/tutor", icon: UsersRound },
+        { title: "Mi perfil", href: "/alumno/perfil", icon: UserRoundCog },
+      ],
     },
   ],
 

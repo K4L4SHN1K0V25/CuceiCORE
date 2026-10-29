@@ -60,12 +60,29 @@ export const API_ENDPOINTS = {
     summary: "Revoca el token actual.",
     response: "204 sin contenido",
   },
+  "auth.contact": {
+    method: "GET", path: "/auth/contact", roles: ALL_ROLES,
+    summary: "Correo institucional (solo lectura), correo alterno y teléfonos.",
+    response: "ContactInfo",
+  },
+  "auth.updateContact": {
+    method: "PUT", path: "/auth/contact", roles: ALL_ROLES,
+    summary: "Actualiza correo alterno y teléfonos (vacío = sin dato).",
+    request: "{ altEmail: string, homePhone: string, mobilePhone: string }",
+    response: "ContactInfo",
+  },
+  "auth.changePassword": {
+    method: "POST", path: "/auth/password", roles: ALL_ROLES,
+    summary: "Cambia la contraseña (exige la actual) y cierra las demás sesiones.",
+    request: "{ currentPassword: string, newPassword: string }",
+    response: "204 sin contenido",
+  },
 
   // ------------------------------------------------------------ Catálogos
   "catalog.calendar": {
     method: "GET", path: "/catalog/calendar/current", roles: ALL_ROLES,
-    summary: "Calendario escolar en curso.",
-    response: "{ calendar: string }  // p. ej. \"2026B\"",
+    summary: "Calendario escolar en curso con sus fechas de inicio y fin.",
+    response: "{ calendar: string, startsOn: string, endsOn: string }  // p. ej. \"2026B\", \"2026-08-17\"",
   },
   "catalog.curriculum": {
     method: "GET", path: "/catalog/curriculum", roles: ALL_ROLES,
@@ -166,9 +183,26 @@ export const API_ENDPOINTS = {
   },
   "student.createRequest": {
     method: "POST", path: "/me/requests", roles: ["alumno"],
-    summary: "Crea una solicitud de constancia, kardex certificado, alta o baja.",
-    request: "RequestDetails",
+    summary: "Crea una solicitud: un documento, una aclaración, un alta o una baja.",
+    request: "RequestDetails (sin credencial)",
     response: "StudentRequest (201)",
+  },
+  "student.createDocuments": {
+    method: "POST", path: "/me/requests/documents", roles: ["alumno"],
+    summary: "Varios documentos a la vez (una solicitud por documento, como el carrito de SIATCE).",
+    request: "{ items: { type: DocumentType, copies: number }[], purpose: string, format: DeliveryFormat }",
+    response: "StudentRequest[] (201)",
+  },
+  "student.createCredential": {
+    method: "POST", path: "/me/requests/credential", roles: ["alumno"],
+    summary: "Solicitud de credencial con foto, firma e identificación.",
+    request: "multipart/form-data: photo, signature, idCard (un archivo cada uno, 2 MB máx.)",
+    response: "StudentRequest (201)",
+  },
+  "student.receipt": {
+    method: "GET", path: "/me/requests/{requestId}/receipt", roles: ["alumno"],
+    summary: "Comprobante de trámite (PDF): folio, referencia de pago, estado y respuesta.",
+    response: "application/pdf",
   },
   "student.cancelRequest": {
     method: "POST", path: "/me/requests/{requestId}/cancel", roles: ["alumno"],
@@ -177,7 +211,7 @@ export const API_ENDPOINTS = {
   },
   "student.document": {
     method: "GET", path: "/me/requests/{requestId}/document", roles: ["alumno"],
-    summary: "Documento oficial de una constancia o kardex aprobado (PDF firmado).",
+    summary: "Documento oficial de una constancia o kardex aprobado (PDF firmado). Las copias certificadas no tienen.",
     response: "application/pdf",
   },
   "student.altaOptions": {
@@ -189,6 +223,17 @@ export const API_ENDPOINTS = {
     method: "GET", path: "/me/enrollment-options/baja", roles: ["alumno"],
     summary: "Grupos inscritos que se pueden dar de baja.",
     response: "{ group: ClassGroup, course: Course }[]",
+  },
+  "student.tutor": {
+    method: "GET", path: "/me/tutor", roles: ["alumno"],
+    summary: "Tutor asignado, temas de tutoría y mensajes enviados con sus respuestas.",
+    response: "TutorView",
+  },
+  "student.sendTutorMessage": {
+    method: "POST", path: "/me/tutor/messages", roles: ["alumno"],
+    summary: "Mensaje al tutor: se registra como caso de tutorías (canal \"alumno\").",
+    request: "{ topic: string, title: string, description: string }",
+    response: "{ id: string } (201)",
   },
 
   // ------------------------------------------------------------ Profesor (usuario del token)
@@ -301,7 +346,7 @@ export const API_ENDPOINTS = {
   "admin.requests": {
     method: "GET", path: "/admin/requests", roles: ["admin"],
     summary: "Todas las solicitudes con datos de seguimiento (plazo en días hábiles).",
-    request: "?status=&type=&q=&studentCode= (todos opcionales)",
+    request: "?status=&type=&category=&q=&studentCode= (todos opcionales)",
     response: "AdminRequestView[]",
   },
   "admin.request": {

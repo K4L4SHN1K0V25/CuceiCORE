@@ -171,7 +171,8 @@ export function CaseForm({ students, staff, currentUserCode, defaults }: CaseFor
             <div className="flex flex-col gap-2">
               <Label htmlFor="channel">Canal de recepción</Label>
               <NativeSelect id="channel" name="channel" defaultValue={defaults.channel ?? "ventanilla"} className="w-full">
-                {(Object.keys(CASE_CHANNELS) as CaseChannel[]).map((c) => (
+                {/* "alumno" solo lo usa el portal del alumno al escribirle a su tutor */}
+                {(Object.keys(CASE_CHANNELS) as CaseChannel[]).filter((c) => c !== "alumno").map((c) => (
                   <NativeSelectOption key={c} value={c}>
                     {CASE_CHANNELS[c]}
                   </NativeSelectOption>

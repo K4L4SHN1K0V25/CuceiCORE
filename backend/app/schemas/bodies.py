@@ -9,9 +9,10 @@ reglas que dependen de datos (cupo, traslapes, ponderaciones...) están en
 import re
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, field_validator, StringConstraints, TypeAdapter, ValidationError, model_validator
+from pydantic import AwareDatetime, Field, field_validator, StringConstraints, TypeAdapter, ValidationError, ValidationInfo, model_validator
 
 from app.core.errors import ApiError, validation_field_errors
+from app.models.adm import CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_OPTIONS, INQUIRY_TYPES
 from app.schemas.base import CamelModel
 from app.services.academic import to_minutes
 
@@ -34,19 +35,64 @@ class LoginBody(CamelModel):
 # ============================================================ Trámites
 
 
-class _DocumentFields(CamelModel):
+#: Tipos de documento como `Literal` (el discriminador de la unión necesita valores fijos).
+DocumentType = Literal[DOCUMENT_TYPES]  # type: ignore[valid-type]
+InquiryType = Literal[INQUIRY_TYPES]  # type: ignore[valid-type]
+
+
+class DocumentBody(CamelModel):
+    """Un documento (constancia, copia certificada o kardex certificado)."""
+
+    type: DocumentType
     purpose: text(3, 120)
     copies: int = Field(ge=1, le=3)
     format: Literal["digital", "impreso"]
 
+    @field_validator("format")
+    @classmethod
+    def _printed_copies(cls, value: str, info: ValidationInfo) -> str:
+        """`type` se valida antes (va primero), así el error queda en el campo `format`."""
+        if info.data.get("type") in CERTIFIED_COPY_TYPES and value != "impreso":
+            raise ValueError("Las copias certificadas solo se entregan impresas en ventanilla.")
+        return value
 
-class ConstanciaBody(_DocumentFields):
-    type: Literal["constancia"]
-    kind: Literal["estudios", "calificaciones", "horario"]
+
+class DocumentItem(CamelModel):
+    """Un renglón del carrito de documentos: tipo y cantidad."""
+
+    type: DocumentType
+    copies: int = Field(ge=1, le=3)
 
 
-class KardexBody(_DocumentFields):
-    type: Literal["kardex-certificado"]
+class DocumentBatchBody(CamelModel):
+    """`POST /me/requests/documents`: varios documentos con el mismo propósito y formato."""
+
+    items: list[DocumentItem] = Field(min_length=1, max_length=len(DOCUMENT_TYPES))
+    purpose: text(3, 120)
+    format: Literal["digital", "impreso"]
+
+    @field_validator("items")
+    @classmethod
+    def _unique(cls, items: list[DocumentItem]) -> list[DocumentItem]:
+        """Cada documento una sola vez (la cantidad va en `copies`)."""
+        if len({i.type for i in items}) != len(items):
+            raise ValueError("Cada documento se elige una sola vez; usa la cantidad para pedir más copias.")
+        return items
+
+
+class InquiryBody(CamelModel):
+    """Solicitud varia o aclaración: opción del tipo y mensaje del alumno."""
+
+    type: InquiryType
+    option: str
+    message: text(10, 1000)
+
+    @field_validator("option")
+    @classmethod
+    def _option(cls, value: str, info: ValidationInfo) -> str:
+        if value not in INQUIRY_OPTIONS.get(info.data.get("type"), {}):
+            raise ValueError("Elige una opción de la lista.")
+        return value
 
 
 class AltaBody(CamelModel):
@@ -63,7 +109,7 @@ class BajaBody(CamelModel):
 
 
 #: `RequestDetails`: unión discriminada por `type`.
-REQUEST_DETAILS = TypeAdapter(Annotated[ConstanciaBody | KardexBody | AltaBody | BajaBody, Field(discriminator="type")])
+REQUEST_DETAILS = TypeAdapter(Annotated[DocumentBody | InquiryBody | AltaBody | BajaBody, Field(discriminator="type")])
 
 
 def parse_request_details(body: dict) -> dict:
@@ -78,6 +124,55 @@ def parse_request_details(body: dict) -> dict:
         errors = [{**e, "loc": e["loc"][1:] if len(e["loc"]) > 1 else e["loc"]} for e in exc.errors()]
         raise ApiError(422, "Revisa los campos marcados.", validation_field_errors(errors)) from exc
     return model.model_dump()
+
+
+# ============================================================ Perfil y tutor
+
+
+class ContactBody(CamelModel):
+    """`PUT /auth/contact`: correo alterno y teléfonos (vacío = sin dato)."""
+
+    alt_email: text(0, 254) = ""
+    home_phone: text(0, 15) = ""
+    mobile_phone: text(0, 15) = ""
+
+    @field_validator("alt_email")
+    @classmethod
+    def _email(cls, value: str) -> str:
+        if value and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+            raise ValueError("Escribe un correo válido, p. ej. nombre@gmail.com.")
+        return value.lower()
+
+    @field_validator("home_phone", "mobile_phone")
+    @classmethod
+    def _phone(cls, value: str) -> str:
+        """Teléfono de 10 dígitos; se aceptan espacios y guiones al teclearlo."""
+        digits = re.sub(r"[\s-]", "", value)
+        if digits and not re.fullmatch(r"\d{10}", digits):
+            raise ValueError("El teléfono debe tener 10 dígitos.")
+        return digits
+
+
+class PasswordBody(CamelModel):
+    """`POST /auth/password`."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _strength(cls, value: str) -> str:
+        if len(value) < 8 or not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]", value) or not re.search(r"\d", value):
+            raise ValueError("Usa al menos 8 caracteres con letras y números.")
+        return value
+
+
+class TutorMessageBody(CamelModel):
+    """`POST /me/tutor/messages`: el alumno escribe a su tutor (se registra como caso de tutorías)."""
+
+    topic: text(1)
+    title: text(5, 120)
+    description: text(10, 2000)
 
 
 # ============================================================ Profesor: clases

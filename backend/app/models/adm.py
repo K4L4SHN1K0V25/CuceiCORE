@@ -32,12 +32,33 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import SCHEMA_ADM, Base, check_in
 from app.models.core import Area, User
 
+#: Documentos con costo que se piden desde "Solicitud de documentos", en el
+#: orden del catálogo (frontend: DOCUMENT_TYPES). Llevan referencia de pago.
+DOCUMENT_TYPES = (
+    "copia-acta", "copia-certificado", "copia-dictamen", "constancia-calificaciones", "constancia-horario",
+    "constancia-ficha", "constancia-beca", "constancia-estudios", "kardex-certificado",
+)
+#: Copias certificadas de documentos del archivo: solo se entregan impresas y no generan PDF.
+CERTIFIED_COPY_TYPES = ("copia-acta", "copia-certificado", "copia-dictamen")
+#: Solicitudes varias y aclaraciones (frontend: INQUIRY_TYPES).
+INQUIRY_TYPES = ("aclaracion-estatus", "oportunidad", "recuperacion-nip", "baja-voluntaria", "uniqueid")
+#: Opciones de cada solicitud varia, como la segunda lista de SIATCE (frontend: INQUIRY_OPTIONS).
+INQUIRY_OPTIONS = {
+    "aclaracion-estatus": {
+        "articulo-34": "Alumno en artículo 34", "articulo-33": "Baja por artículo 33",
+        "baja-administrativa": "Baja administrativa", "egresado": "Egresado",
+    },
+    "oportunidad": {"articulo-33": "Por artículo 33", "articulo-34": "Por artículo 34"},
+    "recuperacion-nip": {"olvido": "Olvidé mi NIP", "bloqueo": "Mi cuenta de SIIAU está bloqueada"},
+    "baja-voluntaria": {"temporal": "Baja temporal", "definitiva": "Baja definitiva con retiro de documentos"},
+    "uniqueid": {"nuevo": "Primera vez", "reposicion": "Reposición o restablecimiento"},
+}
 #: Trámites disponibles (frontend: RequestType).
-REQUEST_TYPES = ("constancia", "kardex-certificado", "alta-materia", "baja-materia")
+REQUEST_TYPES = (*DOCUMENT_TYPES, *INQUIRY_TYPES, "credencial", "alta-materia", "baja-materia")
+#: Grupo de cada trámite en el portal (frontend: RequestCategory).
+REQUEST_CATEGORIES = ("documento", "aclaracion", "credencial", "inscripcion")
 #: Ciclo de vida de una solicitud (frontend: RequestStatus).
 REQUEST_STATUSES = ("enviada", "en-revision", "aprobada", "rechazada", "cancelada")
-#: Variantes de constancia (frontend: ConstanciaKind).
-CONSTANCIA_KINDS = ("estudios", "calificaciones", "horario")
 #: Formato de entrega de un documento (frontend: DeliveryFormat).
 DELIVERY_FORMATS = ("digital", "impreso")
 #: Áreas que atienden casos (frontend: CaseCategory).
@@ -47,7 +68,7 @@ CASE_PRIORITIES = ("urgente", "alta", "media", "baja")
 #: Ciclo de vida de un caso (frontend: CaseStatus).
 CASE_STATUSES = ("abierto", "en-seguimiento", "resuelto")
 #: Medio por el que llegó un caso (frontend: CaseChannel).
-CASE_CHANNELS = ("ventanilla", "correo", "profesor", "tutor", "deteccion")
+CASE_CHANNELS = ("ventanilla", "correo", "profesor", "tutor", "deteccion", "alumno")
 #: Tipo de registro de la bitácora (frontend: CaseEventKind).
 CASE_EVENT_KINDS = ("creacion", "nota", "estado", "prioridad", "asignacion", "compromiso")
 
@@ -59,10 +80,12 @@ class RequestType(Base):
     __table_args__ = (
         CheckConstraint("cost >= 0", name="cost"),
         CheckConstraint(check_in("type", REQUEST_TYPES), name="type"),
+        CheckConstraint(check_in("category", REQUEST_CATEGORIES), name="category"),
         {"schema": SCHEMA_ADM},
     )
 
-    type: Mapped[str] = mapped_column(String(20), primary_key=True)
+    type: Mapped[str] = mapped_column(String(30), primary_key=True)
+    category: Mapped[str] = mapped_column(String(12))
     title: Mapped[str] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(String(300))
     #: Costo en MXN (0 = sin costo).
@@ -78,7 +101,9 @@ class RequestType(Base):
 class Request(Base):
     """
     Solicitud de trámite (datos comunes). Los datos propios de cada tipo están
-    en `document_details` (constancia, kardex) o `enrollment_details` (alta, baja).
+    en `document_details` (constancias, copias, kardex), `inquiry_details`
+    (aclaraciones), `credential_details` (credencial) o `enrollment_details`
+    (alta, baja).
     """
 
     __tablename__ = "requests"
@@ -94,7 +119,7 @@ class Request(Base):
     #: Folio, p. ej. 'TR-2026-00019' (se genera con core.next_folio).
     id: Mapped[str] = mapped_column(String(13), primary_key=True)
     student_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
-    type: Mapped[str] = mapped_column(String(20), ForeignKey("adm.request_types.type"))
+    type: Mapped[str] = mapped_column(String(30), ForeignKey("adm.request_types.type"))
     status: Mapped[str] = mapped_column(String(12), server_default=text("'enviada'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     #: Lo actualiza el trigger core.set_updated_at.
@@ -112,6 +137,12 @@ class Request(Base):
     enrollment_details: Mapped[RequestEnrollmentDetails | None] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
+    inquiry_details: Mapped[RequestInquiryDetails | None] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    credential_details: Mapped[RequestCredentialDetails | None] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
     #: Línea de tiempo, de la más antigua a la más reciente.
     events: Mapped[list[RequestEvent]] = relationship(
         order_by="RequestEvent.at", cascade="all, delete-orphan", passive_deletes=True
@@ -119,11 +150,10 @@ class Request(Base):
 
 
 class RequestDocumentDetails(Base):
-    """Detalle de una constancia o un kardex certificado."""
+    """Detalle de un documento (constancia, copia certificada o kardex certificado)."""
 
     __tablename__ = "request_document_details"
     __table_args__ = (
-        CheckConstraint(check_in("constancia_kind", CONSTANCIA_KINDS), name="kind"),
         CheckConstraint("copies BETWEEN 1 AND 3", name="copies"),
         CheckConstraint(check_in("format", DELIVERY_FORMATS), name="format"),
         {"schema": SCHEMA_ADM},
@@ -132,8 +162,6 @@ class RequestDocumentDetails(Base):
     request_id: Mapped[str] = mapped_column(
         String(13), ForeignKey("adm.requests.id", ondelete="CASCADE"), primary_key=True
     )
-    #: Solo en constancias; None en kardex certificado.
-    constancia_kind: Mapped[str | None] = mapped_column(String(15))
     #: Para qué se requiere (beca, trabajo, IMSS…).
     purpose: Mapped[str] = mapped_column(String(120))
     copies: Mapped[int] = mapped_column(SmallInteger)
@@ -156,6 +184,34 @@ class RequestEnrollmentDetails(Base):
     #: NRC del grupo en el que se pide el alta o del que se pide la baja.
     nrc: Mapped[str] = mapped_column(CHAR(6), ForeignKey("acad.class_groups.nrc"))
     reason: Mapped[str] = mapped_column(String(500))
+
+
+class RequestInquiryDetails(Base):
+    """Detalle de una solicitud varia o aclaración: opción elegida y mensaje del alumno."""
+
+    __tablename__ = "request_inquiry_details"
+    __table_args__ = ({"schema": SCHEMA_ADM},)
+
+    request_id: Mapped[str] = mapped_column(
+        String(13), ForeignKey("adm.requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: Opción del tipo (p. ej. 'articulo-34'); la lista válida la revisa la API.
+    option: Mapped[str] = mapped_column(String(30))
+    message: Mapped[str] = mapped_column(String(1000))
+
+
+class RequestCredentialDetails(Base):
+    """Archivos de una solicitud de credencial (lms.files, kind 'credencial')."""
+
+    __tablename__ = "request_credential_details"
+    __table_args__ = ({"schema": SCHEMA_ADM},)
+
+    request_id: Mapped[str] = mapped_column(
+        String(13), ForeignKey("adm.requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    photo_file_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lms.files.id"))
+    signature_file_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lms.files.id"))
+    id_card_file_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lms.files.id"))
 
 
 class RequestEvent(Base):

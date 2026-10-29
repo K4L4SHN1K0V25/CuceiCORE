@@ -4,11 +4,12 @@
  * Formulario de solicitud de trámite.
  *
  * Muestra campos distintos según `type`:
- *  - constancia: variante, propósito, copias y formato.
- *  - kardex-certificado: propósito, copias y formato.
+ *  - solicitudes varias y aclaraciones: opción del tipo y mensaje.
  *  - alta-materia: materia disponible, grupo (NRC) y motivo. Los grupos sin
  *    cupo o que chocan con el horario aparecen deshabilitados.
  *  - baja-materia: grupo inscrito y motivo.
+ * Los documentos se piden en el carrito (`DocumentCart`) y la credencial en
+ * su propio formulario (`CredentialForm`).
  *
  * Envía a la Server Action `createRequest`, que valida de nuevo todo en el
  * servidor y, si es correcto, redirige al detalle de la solicitud creada.
@@ -25,12 +26,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { CONSTANCIA_KINDS, REQUEST_PURPOSES } from "@/config/request-types";
+import { INQUIRY_OPTIONS, isInquiryType } from "@/config/request-types";
 import { createRequest, type ActionState } from "@/lib/actions/student";
 import { WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClassSession } from "@/types/academic";
-import type { RequestType } from "@/types/requests";
+import type { InquiryType } from "@/types/requests";
 
 /** Grupo ofertado para alta (datos serializables enviados desde el servidor). */
 export interface AltaGroupOptionData {
@@ -59,7 +60,7 @@ export interface BajaOptionData {
 }
 
 interface RequestFormProps {
-  type: RequestType;
+  type: InquiryType | "alta-materia" | "baja-materia";
   altaOptions: AltaCourseOptionData[];
   bajaOptions: BajaOptionData[];
 }
@@ -79,6 +80,7 @@ export function RequestForm({ type, altaOptions, bajaOptions }: RequestFormProps
   // Materia elegida en el alta: determina qué grupos se muestran.
   const [courseKey, setCourseKey] = useState("");
   const selectedCourse = altaOptions.find((c) => c.key === courseKey);
+  const inquiryOptions = isInquiryType(type) ? INQUIRY_OPTIONS[type] : undefined;
 
   /** Toma los datos del formulario y ejecuta la acción dentro de una transición. */
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -101,71 +103,36 @@ export function RequestForm({ type, altaOptions, bajaOptions }: RequestFormProps
         </Alert>
       )}
 
-      {/* ---------------- Constancia: variante ---------------- */}
-      {type === "constancia" && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">Tipo de constancia</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {Object.entries(CONSTANCIA_KINDS).map(([value, label], i) => (
-              // Radio nativo dentro de una etiqueta con estilo de tarjeta; `has-checked` resalta la elegida.
-              <label
-                key={value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-primary/5"
-              >
-                <input type="radio" name="kind" value={value} defaultChecked={i === 0} className="accent-primary" />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-
-      {/* ---------------- Constancia / Kardex: datos del documento ---------------- */}
-      {(type === "constancia" || type === "kardex-certificado") && (
+      {/* ---------------- Solicitudes varias: opción (la segunda lista de SIATCE) y mensaje ---------------- */}
+      {inquiryOptions && (
         <>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="purpose">Propósito</Label>
-            <NativeSelect id="purpose" name="purpose" className="w-full" defaultValue="" aria-invalid={!!err("purpose")}>
-              <NativeSelectOption value="" disabled>
-                Selecciona una opción
-              </NativeSelectOption>
-              {REQUEST_PURPOSES.map((p) => (
-                <NativeSelectOption key={p} value={p}>
-                  {p}
-                </NativeSelectOption>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Elige una opción</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {Object.entries(inquiryOptions).map(([value, label]) => (
+                // Radio nativo dentro de una etiqueta con estilo de tarjeta; `has-checked` resalta la elegida.
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-primary/5"
+                >
+                  <input type="radio" name="option" value={value} className="accent-primary" />
+                  {label}
+                </label>
               ))}
-            </NativeSelect>
-            {err("purpose") && <p className="text-xs text-destructive">{err("purpose")}</p>}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="copies">Número de copias</Label>
-              <NativeSelect id="copies" name="copies" className="w-full" defaultValue="1">
-                {[1, 2, 3].map((n) => (
-                  <NativeSelectOption key={n} value={n}>
-                    {n}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
             </div>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">Formato de entrega</legend>
-              <div className="flex gap-2">
-                {[
-                  ["digital", "Digital (PDF)"],
-                  ["impreso", "Impreso"],
-                ].map(([value, label], i) => (
-                  <label
-                    key={value}
-                    className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm has-checked:border-primary has-checked:bg-primary/5"
-                  >
-                    <input type="radio" name="format" value={value} defaultChecked={i === 0} className="accent-primary" />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {err("option") && <p className="text-xs text-destructive">{err("option")}</p>}
+          </fieldset>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="message">Explica tu caso</Label>
+            <Textarea
+              id="message"
+              name="message"
+              rows={5}
+              maxLength={1000}
+              placeholder="Describe tu situación con los datos que ayuden a Control Escolar a resolverla."
+              aria-invalid={!!err("message")}
+            />
+            {err("message") && <p className="text-xs text-destructive">{err("message")}</p>}
           </div>
         </>
       )}

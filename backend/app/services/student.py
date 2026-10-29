@@ -1,5 +1,5 @@
 """
-Portal del alumno: vistas de lectura y acciones (entregas y trámites).
+Portal del alumno: vistas de lectura y acciones (entregas, trámites y tutor).
 
 Es el equivalente de `frontend/src/services/student.ts` y
 `frontend/src/lib/actions/student.ts`: mismas vistas, mismas reglas y
@@ -15,10 +15,26 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import storage
-from app.core.clock import local_year, now
+from app.core.clock import iso, local_year, now
 from app.core.deps import AuthUser
 from app.core.errors import ApiError
-from app.models import File, Request, RequestDocumentDetails, RequestEnrollmentDetails, RequestEvent, Submission, SubmissionFile, User
+from app.models import (
+    Case,
+    CaseEvent,
+    CaseTopic,
+    File,
+    Request,
+    RequestCredentialDetails,
+    RequestDocumentDetails,
+    RequestEnrollmentDetails,
+    RequestEvent,
+    RequestInquiryDetails,
+    StudentProfile,
+    Submission,
+    SubmissionFile,
+    User,
+)
+from app.models.adm import CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_TYPES
 from app.services.academic import (
     approved_credits,
     average,
@@ -281,6 +297,15 @@ def delete_files(db: Session, files: list[File]) -> None:
 
 # ============================================================ Trámites
 
+#: Archivos de la credencial: campo del formulario → (etiqueta, tipos MIME aceptados).
+CREDENTIAL_FILES = {
+    "photo": ("Fotografía", ("image/jpeg", "image/png")),
+    "signature": ("Firma", ("image/jpeg", "image/png")),
+    "idCard": ("Identificación", ("image/jpeg", "image/png", "application/pdf")),
+}
+#: Tamaño máximo de cada archivo de la credencial.
+MAX_CREDENTIAL_BYTES = 2 * 1024 * 1024
+
 
 def requests(data: Data, code: str) -> list[dict]:
     """`student.requests`: solicitudes del alumno, las más recientes primero."""
@@ -297,16 +322,45 @@ def own_request(data: Data, code: str, request_id: str, lock: bool = False) -> R
     return found[0]
 
 
+def _lock_student(db: Session, code: str) -> None:
+    """Bloquea al alumno: dos envíos simultáneos no pueden crear duplicados."""
+    db.execute(select(User.code).where(User.code == code).with_for_update())
+
+
+def _has_active(db: Session, code: str, kind: str) -> bool:
+    """¿El alumno ya tiene una solicitud de ese tipo esperando resolución?"""
+    return db.scalar(select(Request.id).where(
+        Request.student_code == code, Request.type == kind, Request.status.in_(("enviada", "en-revision")),
+    ).limit(1)) is not None
+
+
+def _new_request(db: Session, user: AuthUser, kind: str) -> Request:
+    """Solicitud "enviada" con folio nuevo y su primer evento (falta agregar el detalle)."""
+    created_at = now()
+    request = Request(id=next_folio(db, "TR", local_year(), 5), student_code=user.code, type=kind, status="enviada", created_at=created_at)
+    request.events.append(RequestEvent(status="enviada", at=created_at, by_code=user.code, by_label=user.name))
+    return request
+
+
+def _save(db: Session, request: Request) -> dict:
+    """Guarda la solicitud y la devuelve como `StudentRequest`."""
+    db.add(request)
+    db.flush()
+    return Data.request_json(request)
+
+
 def create_request(db: Session, user: AuthUser, details: dict) -> dict:
     """
-    `student.createRequest`. Además del formato (validado por el esquema):
+    `student.createRequest` (un documento, una aclaración, un alta o una baja).
+    Además del formato (validado por el esquema):
       - Alta: materia disponible o reprobada, grupo con cupo y sin traslape.
       - Baja: el alumno está inscrito en el grupo (se completa `courseKey`).
-      - Sin solicitudes activas duplicadas del mismo tipo y grupo.
+      - Sin solicitudes activas duplicadas del mismo tipo y grupo (altas y
+        bajas) o del mismo tipo (aclaraciones). Los documentos se pueden
+        pedir las veces que se quiera, como en SIATCE.
     """
     data = Data(db)
-    # Bloquea al alumno: dos envíos simultáneos no pueden crear duplicados.
-    db.execute(select(User.code).where(User.code == user.code).with_for_update())
+    _lock_student(db, user.code)
     kind = details["type"]
     if kind == "alta-materia":
         option = next((o for o in alta_options(data, user.code) if o["course"]["key"] == details["courseKey"]), None)
@@ -335,23 +389,68 @@ def create_request(db: Session, user: AuthUser, details: dict) -> dict:
         )
         if duplicate:
             raise ApiError(409, "Ya tienes una solicitud activa para ese grupo.")
+    elif kind in INQUIRY_TYPES and _has_active(db, user.code, kind):
+        raise ApiError(409, "Ya tienes una solicitud activa de este tipo. Espera su respuesta antes de enviar otra.")
 
-    folio = next_folio(db, "TR", local_year(), 5)
-    created_at = now()
-    request = Request(id=folio, student_code=user.code, type=kind, status="enviada", created_at=created_at)
-    if kind in ("constancia", "kardex-certificado"):
-        request.document_details = RequestDocumentDetails(
-            constancia_kind=details.get("kind") if kind == "constancia" else None,
-            purpose=details["purpose"], copies=details["copies"], format=details["format"],
-        )
+    request = _new_request(db, user, kind)
+    if kind in DOCUMENT_TYPES:
+        request.document_details = RequestDocumentDetails(purpose=details["purpose"], copies=details["copies"], format=details["format"])
+    elif kind in INQUIRY_TYPES:
+        request.inquiry_details = RequestInquiryDetails(option=details["option"], message=details["message"])
     else:
         request.enrollment_details = RequestEnrollmentDetails(
             course_key=details["courseKey"], nrc=details["groupId"], reason=details["reason"],
         )
-    request.events.append(RequestEvent(status="enviada", at=created_at, by_code=user.code, by_label=user.name))
-    db.add(request)
-    db.flush()
-    return Data.request_json(request)
+    return _save(db, request)
+
+
+def create_documents(db: Session, user: AuthUser, body: dict) -> list[dict]:
+    """
+    `student.createDocuments`: el "carrito" de SIATCE. Crea una solicitud por
+    documento elegido (cada una con su folio, costo y referencia de pago), con
+    el mismo propósito y formato. Las copias certificadas siempre son impresas.
+    """
+    _lock_student(db, user.code)
+    created = []
+    for item in body["items"]:
+        request = _new_request(db, user, item["type"])
+        fmt = "impreso" if item["type"] in CERTIFIED_COPY_TYPES else body["format"]
+        request.document_details = RequestDocumentDetails(purpose=body["purpose"], copies=item["copies"], format=fmt)
+        created.append(_save(db, request))
+    return created
+
+
+def create_credential(db: Session, user: AuthUser, uploads: dict[str, tuple[str, str, bytes]]) -> dict:
+    """
+    `student.createCredential`: foto, firma e identificación (un archivo
+    cada una, imagen JPG o PNG; la identificación también en PDF; 2 MB
+    máximo). Solo una solicitud de credencial activa a la vez.
+    """
+    errors: dict[str, list[str]] = {}
+    for field, (label, mimes) in CREDENTIAL_FILES.items():
+        upload = uploads.get(field)
+        if upload is None:
+            errors[field] = [f"Adjunta tu {label.lower()}."]
+        elif upload[1] not in mimes:
+            errors[field] = ["Formato no permitido: usa JPG o PNG" + (" o PDF." if "application/pdf" in mimes else ".")]
+        elif len(upload[2]) > MAX_CREDENTIAL_BYTES:
+            errors[field] = ["El archivo no puede superar 2 MB."]
+    if errors:
+        raise ApiError(422, "Revisa los campos marcados.", errors)
+    _lock_student(db, user.code)
+    if _has_active(db, user.code, "credencial"):
+        raise ApiError(409, "Ya tienes una solicitud de credencial en proceso.")
+
+    request = _new_request(db, user, "credencial")
+    stored = {
+        field: store_file(db, kind="credencial", owner=user.code, nrc=None, name=name, mime=mime, content=content,
+                          key_prefix=f"credenciales/{user.code}")
+        for field, (name, mime, content) in ((f, uploads[f]) for f in CREDENTIAL_FILES)
+    }
+    request.credential_details = RequestCredentialDetails(
+        photo_file_id=stored["photo"].id, signature_file_id=stored["signature"].id, id_card_file_id=stored["idCard"].id,
+    )
+    return _save(db, request)
 
 
 def cancel_request(db: Session, user: AuthUser, request_id: str) -> dict:
@@ -363,3 +462,59 @@ def cancel_request(db: Session, user: AuthUser, request_id: str) -> dict:
     request.events.append(RequestEvent(status="cancelada", at=now(), by_code=user.code, by_label=user.name))
     db.flush()
     return Data.request_json(request)
+
+
+# ============================================================ Tutor
+
+
+def tutor(data: Data, code: str) -> dict:
+    """
+    `student.tutor`: tutor asignado, temas de tutoría y los mensajes que el
+    alumno le ha enviado (casos de tutorías abiertos desde el portal), con las
+    notas de seguimiento como respuestas.
+    """
+    profile = data.db.get(StudentProfile, code)
+    tutor_code = profile.tutor_code if profile else None
+    cases = sorted(data.cases(Case.student_code == code, Case.channel == "alumno"), key=lambda c: (c.created_at, c.id), reverse=True)
+    return {
+        "tutor": {"code": tutor_code, "name": data.name(tutor_code), "email": data.email(tutor_code)} if tutor_code else None,
+        "topics": data.topics("tutorias"),
+        "messages": [
+            {
+                "id": c.id, "topic": c.topic.name, "title": c.title, "description": c.description,
+                "status": c.status, "createdAt": iso(c.created_at), "resolution": c.resolution,
+                "replies": [
+                    {"at": iso(e.at), "by": data.name(e.by_code), "text": e.text}
+                    for e in sorted(c.log, key=lambda e: (e.at, e.id)) if e.kind == "nota"
+                ],
+            }
+            for c in cases
+        ],
+    }
+
+
+def send_tutor_message(db: Session, user: AuthUser, body: dict) -> dict:
+    """
+    `student.sendTutorMessage`: registra un caso de tutorías (canal "alumno")
+    que atiende el personal en Problemáticas. Si el tutor también es
+    administrativo, el caso se le asigna directamente.
+    """
+    data = Data(db)
+    topic = db.scalar(select(CaseTopic).where(CaseTopic.category == "tutorias", CaseTopic.name == body["topic"], CaseTopic.is_enabled))
+    if topic is None:
+        raise ApiError(422, "Revisa los campos marcados.", {"topic": ["Elige un tema de la lista."]})
+    profile = db.get(StudentProfile, user.code)
+    assignee = profile.tutor_code if profile and data.staff_name(profile.tutor_code) else None
+
+    current = now()
+    case = Case(
+        id=next_folio(db, "CS", local_year(), 4), title=body["title"], topic_id=topic.id, priority="media",
+        status="abierto", student_code=user.code, reported_by=user.name, channel="alumno",
+        description=body["description"], assignee_code=assignee, created_by=user.code, created_at=current,
+    )
+    case.log.append(CaseEvent(kind="creacion", at=current, by_code=user.code, text="Mensaje enviado por el alumno desde el portal."))
+    if assignee:
+        case.log.append(CaseEvent(kind="asignacion", at=current, by_code=user.code, text=f"Asignado a su tutor, {data.name(assignee)}."))
+    db.add(case)
+    db.flush()
+    return {"id": case.id}

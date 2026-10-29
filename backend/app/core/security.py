@@ -28,6 +28,11 @@ _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("cuceicore-relleno")
 
 
+def hash_password(password: str) -> str:
+    """Hash Argon2id de una contraseña nueva."""
+    return _hasher.hash(password)
+
+
 def verify_password(password_hash: str | None, password: str) -> bool:
     """True si la contraseña corresponde al hash (False también si no hay hash)."""
     try:

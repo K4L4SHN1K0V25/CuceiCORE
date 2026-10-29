@@ -2,12 +2,26 @@
  * Tipos del módulo de trámites (solicitudes de servicios escolares).
  */
 
+/** Documentos con costo que se piden desde "Solicitud de documentos" (orden del catálogo). */
+export type DocumentType =
+  | "copia-acta"
+  | "copia-certificado"
+  | "copia-dictamen"
+  | "constancia-calificaciones"
+  | "constancia-horario"
+  | "constancia-ficha"
+  | "constancia-beca"
+  | "constancia-estudios"
+  | "kardex-certificado";
+
+/** Solicitudes varias y aclaraciones (sin costo; el alumno elige una opción y escribe un mensaje). */
+export type InquiryType = "aclaracion-estatus" | "oportunidad" | "recuperacion-nip" | "baja-voluntaria" | "uniqueid";
+
 /** Trámites disponibles para el alumno. */
-export type RequestType =
-  | "constancia"
-  | "kardex-certificado"
-  | "alta-materia"
-  | "baja-materia";
+export type RequestType = DocumentType | InquiryType | "credencial" | "alta-materia" | "baja-materia";
+
+/** Grupo de un trámite en el portal (cada uno tiene su propia página para solicitarlo). */
+export type RequestCategory = "documento" | "aclaracion" | "credencial" | "inscripcion";
 
 /**
  * Ciclo de vida de una solicitud:
@@ -15,9 +29,6 @@ export type RequestType =
  * El alumno puede cancelarla mientras siga en "enviada".
  */
 export type RequestStatus = "enviada" | "en-revision" | "aprobada" | "rechazada" | "cancelada";
-
-/** Variante de constancia solicitada. */
-export type ConstanciaKind = "estudios" | "calificaciones" | "horario";
 
 /** Formato de entrega de un documento. */
 export type DeliveryFormat = "digital" | "impreso";
@@ -28,18 +39,25 @@ export type DeliveryFormat = "digital" | "impreso";
  */
 export type RequestDetails =
   | {
-      type: "constancia";
-      kind: ConstanciaKind;
+      type: DocumentType;
       /** Para qué se requiere (beca, trabajo, IMSS…). */
       purpose: string;
       copies: number;
       format: DeliveryFormat;
     }
   | {
-      type: "kardex-certificado";
-      purpose: string;
-      copies: number;
-      format: DeliveryFormat;
+      type: InquiryType;
+      /** Clave de la opción elegida (ver `INQUIRY_OPTIONS`). */
+      option: string;
+      /** Lo que el alumno explica a Control Escolar. */
+      message: string;
+    }
+  | {
+      type: "credencial";
+      /** Archivos que subió el alumno (se descargan por `/api/archivos/[id]`). */
+      photoFileId: string;
+      signatureFileId: string;
+      idCardFileId: string;
     }
   | {
       type: "alta-materia";
@@ -63,7 +81,7 @@ export interface RequestEvent {
   at: string;
   /** Quién realizó el cambio (nombre del alumno o del área administrativa). */
   by: string;
-  /** Comentario opcional (p. ej. motivo de rechazo). */
+  /** Comentario opcional (p. ej. motivo de rechazo o respuesta a una aclaración). */
   note?: string;
 }
 
@@ -79,4 +97,6 @@ export interface StudentRequest {
   history: RequestEvent[];
   /** PDF oficial que la API guardó al aprobar una constancia o un kardex (se descarga por `/api/archivos/[id]`). */
   documentFileId?: string;
+  /** Referencia de pago de 30 dígitos (solo documentos con costo). */
+  paymentReference?: string;
 }

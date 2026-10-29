@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Server Actions del portal del alumno: entregas de tareas y trámites.
+ * Server Actions del portal del alumno: entregas de tareas, trámites, perfil y tutor.
  *
  * Cada acción:
  *  1. Verifica la sesión y el rol con `requireRole("alumno")` (no se confía
@@ -16,9 +16,10 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
+import { CREDENTIAL_FILES, DOCUMENT_TYPES, INQUIRY_OPTIONS, INQUIRY_TYPES, MAX_CREDENTIAL_BYTES } from "@/config/request-types";
 import { apiRequest, toActionState } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/dal";
-import type { StudentRequest } from "@/types/requests";
+import type { DocumentType, InquiryType, StudentRequest } from "@/types/requests";
 
 /** Estado genérico que devuelven las acciones a sus formularios. */
 export interface ActionState {
@@ -100,12 +101,14 @@ export async function unsubmitTask(classId: string, taskId: string): Promise<Act
 
 // ============================================================ Trámites
 
-/** Campos comunes de constancias y kardex certificado. */
+/** Campos de un documento (constancia, copia certificada o kardex). */
 const documentFields = {
   purpose: z.string().trim().min(3, "Indica para qué necesitas el documento.").max(120),
-  copies: z.coerce.number().int().min(1, "Mínimo 1 copia.").max(3, "Máximo 3 copias."),
   format: z.enum(["digital", "impreso"], { error: "Elige un formato de entrega." }),
 };
+
+/** Cantidad de copias de un documento. */
+const copiesField = z.coerce.number().int().min(1, "Mínimo 1 copia.").max(3, "Máximo 3 copias.");
 
 /** Campos comunes de alta y baja de materia. */
 const enrollmentFields = {
@@ -115,19 +118,24 @@ const enrollmentFields = {
 
 /**
  * Esquema del formulario de trámites. `z.discriminatedUnion` elige las reglas
- * según el campo `type`, igual que el tipo `RequestDetails`.
+ * según el campo `type`, igual que el tipo `RequestDetails`. Las opciones
+ * válidas de cada aclaración se revisan con `INQUIRY_OPTIONS`.
  */
 const RequestSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("constancia"), kind: z.enum(["estudios", "calificaciones", "horario"]), ...documentFields }),
-  z.object({ type: z.literal("kardex-certificado"), ...documentFields }),
+  z.object({ type: z.enum(DOCUMENT_TYPES as [DocumentType, ...DocumentType[]]), copies: copiesField, ...documentFields }),
+  z.object({
+    type: z.enum(INQUIRY_TYPES as [InquiryType, ...InquiryType[]]),
+    option: z.string().min(1, "Elige una opción."),
+    message: z.string().trim().min(10, "Explica tu caso (mínimo 10 caracteres).").max(1000),
+  }),
   z.object({ type: z.literal("alta-materia"), courseKey: z.string().min(1, "Elige una materia."), ...enrollmentFields }),
   z.object({ type: z.literal("baja-materia"), ...enrollmentFields }),
 ]);
 
 /**
- * Crea una solicitud de trámite y redirige a su detalle. La API aplica las
- * reglas: alta con cupo y sin traslape, baja de un grupo inscrito y sin
- * solicitudes activas duplicadas.
+ * Crea una solicitud (una aclaración, un alta o una baja) y redirige a su
+ * detalle. La API aplica las reglas: alta con cupo y sin traslape, baja de un
+ * grupo inscrito y sin solicitudes activas duplicadas.
  *
  * @backend student.createRequest
  */
@@ -137,10 +145,79 @@ export async function createRequest(_prev: ActionState, formData: FormData): Pro
   if (!parsed.success) {
     return { error: "Revisa los campos marcados.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
+  if ("option" in parsed.data && !(parsed.data.option in INQUIRY_OPTIONS[parsed.data.type])) {
+    return { error: "Revisa los campos marcados.", fieldErrors: { option: ["Elige una opción de la lista."] } };
+  }
 
   let created: StudentRequest;
   try {
     created = await apiRequest<StudentRequest>("student.createRequest", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  redirect(`/alumno/tramites/${created.id}`);
+}
+
+/**
+ * Pide varios documentos a la vez (el "carrito" de SIATCE): por cada
+ * documento marcado llega `doc=<tipo>` y su cantidad en `copies-<tipo>`. La
+ * API crea una solicitud por documento y aquí se regresa al menú de trámites
+ * con los folios creados.
+ *
+ * @backend student.createDocuments
+ */
+export async function createDocuments(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("alumno");
+  const types = formData.getAll("doc").map(String);
+  const parsed = z
+    .object({
+      items: z
+        .array(z.object({ type: z.enum(DOCUMENT_TYPES as [DocumentType, ...DocumentType[]]), copies: copiesField }))
+        .min(1, "Marca al menos un documento."),
+      ...documentFields,
+    })
+    .safeParse({
+      items: types.map((type) => ({ type, copies: formData.get(`copies-${type}`) ?? 1 })),
+      purpose: formData.get("purpose") ?? "",
+      format: formData.get("format") ?? "",
+    });
+  if (!parsed.success) {
+    return { error: "Revisa los campos marcados.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  let created: StudentRequest[];
+  try {
+    created = await apiRequest<StudentRequest[]>("student.createDocuments", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  redirect(`/alumno/tramites?enviadas=${created.map((r) => r.id).join(",")}`);
+}
+
+/**
+ * Solicitud de credencial con foto, firma e identificación (un archivo cada
+ * una). Se revisan formato y tamaño antes de subirlos; la API lo repite.
+ *
+ * @backend student.createCredential
+ */
+export async function createCredential(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("alumno");
+  const body = new FormData();
+  const fieldErrors: Record<string, string[]> = {};
+  for (const [field, { label, accept }] of Object.entries(CREDENTIAL_FILES)) {
+    const file = formData.get(field);
+    if (!(file instanceof File) || file.size === 0) fieldErrors[field] = [`Adjunta tu ${label.toLowerCase()}.`];
+    else if (!accept.includes(file.type)) fieldErrors[field] = ["Formato no permitido."];
+    else if (file.size > MAX_CREDENTIAL_BYTES) fieldErrors[field] = ["El archivo no puede superar 2 MB."];
+    else body.set(field, file, file.name);
+  }
+  if (Object.keys(fieldErrors).length > 0) return { error: "Revisa los campos marcados.", fieldErrors };
+
+  let created: StudentRequest;
+  try {
+    created = await apiRequest<StudentRequest>("student.createCredential", { formData: body });
   } catch (error) {
     return toActionState(error);
   }
@@ -162,4 +239,78 @@ export async function cancelRequest(id: string): Promise<ActionState> {
   }
   revalidatePortals();
   return { ok: true };
+}
+
+// ============================================================ Perfil
+
+/**
+ * Actualiza correo alterno y teléfonos (vacío = se borra el dato). La API
+ * valida el formato y normaliza los teléfonos a 10 dígitos.
+ *
+ * @backend auth.updateContact
+ */
+export async function updateContact(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("alumno");
+  const body = {
+    altEmail: String(formData.get("altEmail") ?? "").trim(),
+    homePhone: String(formData.get("homePhone") ?? "").trim(),
+    mobilePhone: String(formData.get("mobilePhone") ?? "").trim(),
+  };
+  try {
+    await apiRequest("auth.updateContact", { body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePath("/alumno/perfil");
+  return { ok: true, message: "Datos de contacto actualizados." };
+}
+
+/**
+ * Cambia la contraseña. La confirmación se revisa aquí; la API exige la
+ * contraseña actual y cierra las sesiones abiertas en otros equipos.
+ *
+ * @backend auth.changePassword
+ */
+export async function changePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("alumno");
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  if (newPassword !== String(formData.get("confirmPassword") ?? "")) {
+    return { error: "Revisa los campos marcados.", fieldErrors: { confirmPassword: ["Las contraseñas no coinciden."] } };
+  }
+  try {
+    await apiRequest("auth.changePassword", { body: { currentPassword, newPassword } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  return { ok: true, message: "Contraseña actualizada. Cerramos tus sesiones en otros equipos." };
+}
+
+// ============================================================ Tutor
+
+/**
+ * Envía un mensaje al tutor: la API lo registra como caso de tutorías que
+ * atiende el personal (y su tutor, si también es administrativo).
+ *
+ * @backend student.sendTutorMessage
+ */
+export async function sendTutorMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("alumno");
+  const parsed = z
+    .object({
+      topic: z.string().min(1, "Elige un tema."),
+      title: z.string().trim().min(5, "Escribe un asunto (mínimo 5 caracteres).").max(120),
+      description: z.string().trim().min(10, "Escribe tu mensaje (mínimo 10 caracteres).").max(2000),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { error: "Revisa los campos marcados.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  try {
+    await apiRequest("student.sendTutorMessage", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Mensaje enviado a tu tutor." };
 }

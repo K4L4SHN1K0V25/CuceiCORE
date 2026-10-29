@@ -1,8 +1,10 @@
 /**
- * Nueva solicitud de trámite ("/alumno/tramites/nuevo?tipo=...").
+ * Nueva solicitud de trámite ("/alumno/tramites/nuevo?tipo=...") para
+ * solicitudes varias, aclaraciones, altas y bajas.
  *
- * Lee el tipo desde el parámetro `tipo`. Si no es válido, regresa al
- * catálogo. Prepara en el servidor las opciones que el formulario necesita
+ * Lee el tipo desde el parámetro `tipo`. Los documentos y la credencial
+ * tienen su propia página (se redirige a ella); un tipo desconocido regresa
+ * al menú de trámites. Prepara en el servidor las opciones que el formulario necesita
  * (materias y grupos para alta/baja) y las pasa como datos serializables al
  * componente de cliente `RequestForm`.
  */
@@ -15,12 +17,12 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RequestForm } from "@/components/student/request-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { REQUEST_TYPES } from "@/config/request-types";
+import { newRequestHref, REQUEST_TYPES } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getAltaOptions, getBajaOptions } from "@/services/student";
-import type { RequestType } from "@/types/requests";
+import type { DocumentType, RequestType } from "@/types/requests";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Nueva solicitud" };
@@ -39,6 +41,8 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
   await requireRole("alumno");
   const { tipo } = await searchParams;
   if (!isRequestType(tipo)) redirect("/alumno/tramites");
+  const category = REQUEST_TYPES[tipo].category;
+  if (category === "documento" || tipo === "credencial") redirect(newRequestHref(tipo));
 
   const info = REQUEST_TYPES[tipo];
 
@@ -74,7 +78,7 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardContent>
-            <RequestForm type={tipo} altaOptions={altaOptions} bajaOptions={bajaOptions} />
+            <RequestForm type={tipo as Exclude<RequestType, DocumentType | "credencial">} altaOptions={altaOptions} bajaOptions={bajaOptions} />
           </CardContent>
         </Card>
 
@@ -93,8 +97,8 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
               Respuesta estimada: <strong>{info.processingDays} días hábiles</strong>
             </p>
             <p className="text-xs text-muted-foreground">
-              Control Escolar revisará tu solicitud. Podrás seguir su estado en “Mis solicitudes” y cancelarla mientras no
-              esté en revisión.
+              {info.area} revisará tu solicitud. Podrás seguir su estado y descargar el comprobante en “Mis trámites”, y
+              cancelarla mientras no esté en revisión.
             </p>
           </CardContent>
         </Card>

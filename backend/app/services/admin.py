@@ -17,16 +17,15 @@ from app.core.clock import business_days_between, format_date, local_year, now, 
 from app.core.errors import ApiError
 from app.core.deps import AuthUser
 from app.models import Case, CaseEvent, CaseTopic, ClassGroup, Enrollment, Request, RequestEvent, RequestType
+from app.models.adm import CERTIFIED_COPY_TYPES, INQUIRY_OPTIONS, REQUEST_TYPES
 from app.services import documents, student
 from app.services.academic import average
 from app.services.data import Data, matches, next_folio
 
-#: Nombres de las variantes de constancia (frontend: CONSTANCIA_KINDS).
-CONSTANCIA_KINDS = documents.CONSTANCIA_TITLES
 #: Etiquetas de estado de solicitud (frontend: REQUEST_STATUS).
-REQUEST_STATUS = {"enviada": "Enviada", "en-revision": "En revisión", "aprobada": "Aprobada", "rechazada": "Rechazada", "cancelada": "Cancelada"}
-#: Orden de los trámites en el panel (frontend: REQUEST_TYPE_ORDER).
-REQUEST_TYPE_ORDER = ("constancia", "kardex-certificado", "alta-materia", "baja-materia")
+REQUEST_STATUS = documents.REQUEST_STATUS
+#: Categorías cuya aprobación necesita una respuesta escrita para el alumno.
+ANSWER_REQUIRED = ("aclaracion", "credencial")
 #: Prioridades: etiqueta y peso de orden (frontend: CASE_PRIORITY).
 CASE_PRIORITY = {"urgente": ("Urgente", 4), "alta": ("Alta", 3), "media": ("Media", 2), "baja": ("Baja", 1)}
 #: Etiquetas de estado de caso (frontend: CASE_STATUS).
@@ -56,11 +55,13 @@ class RequestViews:
         self.types = {t.type: t for t in data.db.scalars(select(RequestType))}
 
     def summary(self, details: dict) -> str:
-        """Resumen de una línea (frontend: requestSummary)."""
-        if details["type"] == "constancia":
-            return f"{CONSTANCIA_KINDS[details['kind']]} · {details['purpose']}"
-        if details["type"] == "kardex-certificado":
+        """Resumen de una línea según la categoría del trámite."""
+        if "copies" in details:
             return f"{details['copies']} {'copia' if details['copies'] == 1 else 'copias'} · {details['purpose']}"
+        if "option" in details:
+            return INQUIRY_OPTIONS[details["type"]][details["option"]]
+        if "photoFileId" in details:
+            return "Foto, firma e identificación"
         return f"{self.data.course(details['courseKey'])['name']} · NRC {details['groupId']}"
 
     def view(self, request: dict, current: datetime) -> dict:
@@ -73,6 +74,7 @@ class RequestViews:
             "request": request,
             "studentName": self.data.name(request["studentCode"]),
             "typeTitle": info.title,
+            "category": info.category,
             "summary": self.summary(request["details"]),
             "area": info.area.name,
             "isActive": active,
@@ -88,13 +90,16 @@ class RequestViews:
         return [self.view(Data.request_json(r), current) for r in self.data.requests(*conditions)]
 
 
-def requests(data: Data, status: str | None, kind: str | None, q: str | None, student_code: str | None) -> list[dict]:
+def requests(data: Data, status: str | None, kind: str | None, q: str | None, student_code: str | None,
+             category: str | None = None) -> list[dict]:
     """`admin.requests` con filtros opcionales; `q` busca en folio, nombre y código sin acentos."""
     conditions = []
     if status:
         conditions.append(Request.status == status)
     if kind:
         conditions.append(Request.type == kind)
+    if category:
+        conditions.append(Request.type.in_(select(RequestType.type).where(RequestType.category == category)))
     if student_code:
         conditions.append(Request.student_code == student_code)
     views = RequestViews(data).all(*conditions)
@@ -110,12 +115,17 @@ def request_detail(data: Data, request_id: str) -> dict:
 
 
 def request_stats(data: Data) -> list[dict]:
-    """`admin.requestStats`: conteos por tipo y días promedio de resolución."""
+    """
+    `admin.requestStats`: conteos por tipo y días promedio de resolución. Solo
+    los tipos con alguna solicitud (el catálogo tiene 17 y casi todos estarían en cero).
+    """
     views = RequestViews(data)
     all_views = views.all()
     stats = []
-    for kind in REQUEST_TYPE_ORDER:
+    for kind in REQUEST_TYPES:
         of_type = [v for v in all_views if v["request"]["details"]["type"] == kind]
+        if not of_type:
+            continue
         resolved = [v for v in of_type if v["request"]["status"] in ("aprobada", "rechazada")]
         stats.append({
             "type": kind,
@@ -131,7 +141,7 @@ def request_stats(data: Data) -> list[dict]:
 def enrollment_check(data: Data, request: dict) -> dict | None:
     """
     `EnrollmentCheck`: revalida un alta o una baja con la situación actual
-    (cupo, traslapes, inscripción). None para constancias y kardex.
+    (cupo, traslapes, inscripción). None para los demás trámites.
     """
     details, code = request["details"], request["studentCode"]
     if details["type"] == "alta-materia":
@@ -209,10 +219,14 @@ def resolve(db: Session, user: AuthUser, request_id: str, decision: str, note: s
     `admin.resolveRequest`. En la misma transacción:
       - Si estaba "enviada", registra antes la revisión (el alumno ve el ciclo completo).
       - Alta o baja aprobada: revalida con el grupo bloqueado y aplica el movimiento.
-      - Constancia o kardex aprobado: genera y guarda el PDF oficial.
+      - Constancia o kardex aprobado: genera y guarda el PDF oficial (las
+        copias certificadas no: se entregan impresas en ventanilla).
+    Aclaraciones y credenciales se aprueban con una respuesta escrita.
     """
     request = _active_request(db, request_id)
     data = Data(db)
+    if decision == "aprobada" and len(note) < 10 and db.get(RequestType, request.type).category in ANSWER_REQUIRED:
+        raise ApiError(422, "Revisa los campos marcados.", {"note": ["Escribe la respuesta para el alumno (mínimo 10 caracteres)."]})
     if decision == "aprobada" and request.enrollment_details is not None:
         # Bloquea el grupo: dos altas simultáneas no pueden ocupar el último lugar.
         db.execute(select(ClassGroup.nrc).where(ClassGroup.nrc == request.enrollment_details.nrc).with_for_update())
@@ -229,7 +243,7 @@ def resolve(db: Session, user: AuthUser, request_id: str, decision: str, note: s
     request.events.append(RequestEvent(status=decision, at=current, by_code=user.code, by_label=user.name, note=note or None))
     db.flush()
 
-    if decision == "aprobada" and request.document_details is not None:
+    if decision == "aprobada" and request.document_details is not None and request.type not in CERTIFIED_COPY_TYPES:
         as_json = Data.request_json(request)
         _, lines = documents.document_lines(Data(db), as_json, data.name(request.student_code), current)
         pdf = student.store_file(db, kind="documento", owner=request.student_code, nrc=None,

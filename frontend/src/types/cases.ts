@@ -21,7 +21,7 @@ export type CasePriority = "baja" | "media" | "alta" | "urgente";
 export type CaseStatus = "abierto" | "en-seguimiento" | "resuelto";
 
 /** Medio por el que llegó el caso. */
-export type CaseChannel = "ventanilla" | "correo" | "profesor" | "tutor" | "deteccion";
+export type CaseChannel = "ventanilla" | "correo" | "profesor" | "tutor" | "deteccion" | "alumno";
 
 /** Tipo de registro de la bitácora. */
 export type CaseEventKind = "creacion" | "nota" | "estado" | "prioridad" | "asignacion" | "compromiso";
