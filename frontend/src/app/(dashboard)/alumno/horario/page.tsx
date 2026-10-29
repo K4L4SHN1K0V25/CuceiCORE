@@ -12,8 +12,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ScheduleGrid } from "@/components/shared/schedule-grid";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CLASS_COLORS } from "@/config/class-colors";
 import { requireRole } from "@/lib/auth/dal";
 import { weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { getSchedule, getStudentClasses, getCurrentCalendar } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
@@ -53,8 +55,9 @@ export default async function StudentSchedulePage() {
               </TableHeader>
               <TableBody>
                 {classes.map(({ group, course }) => (
-                  <TableRow key={group.id}>
-                    <TableCell className="font-mono text-xs">{group.id}</TableCell>
+                  // Tinte y franja izquierda con el color de la materia, igual que sus bloques en la cuadrícula
+                  <TableRow key={group.id} className={CLASS_COLORS[group.lms.color].tint}>
+                    <TableCell className={cn("border-l-4 font-mono text-xs", CLASS_COLORS[group.lms.color].border)}>{group.id}</TableCell>
                     <TableCell>
                       <Link href={`/alumno/clases/${group.id}`} className="font-medium hover:underline">
                         {course.name}

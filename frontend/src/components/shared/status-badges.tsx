@@ -13,8 +13,8 @@ import type { CasePriority, CaseStatus } from "@/types/cases";
 import type { StudentTaskStatus } from "@/types/lms";
 import type { RequestStatus } from "@/types/requests";
 
-/** Etiqueta y clases de color de cada estado de tarea. */
-const TASK_STATUS: Record<StudentTaskStatus, { label: string; className: string }> = {
+/** Etiqueta y clases de color de cada estado de tarea (también tiñe los datos clave del detalle). */
+export const TASK_STATUS: Record<StudentTaskStatus, { label: string; className: string }> = {
   pendiente: { label: "Pendiente", className: "bg-sky-500/10 text-sky-800 dark:text-sky-300" },
   faltante: { label: "Faltante", className: "bg-destructive/10 text-destructive" },
   entregada: { label: "Entregada", className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" },

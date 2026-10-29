@@ -12,7 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, Download, FileText, Percent, Users } from "lucide-react";
 
-import { TaskStatusBadge } from "@/components/shared/status-badges";
+import { TASK_STATUS, TaskStatusBadge } from "@/components/shared/status-badges";
 import { SubmissionPanel } from "@/components/student/submission-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +41,7 @@ export default async function StudentTaskPage({ params }: PageProps) {
 
   const { task, course, group, submission, status } = view;
   const now = new Date();
+  const statusColor = TASK_STATUS[status].className;
 
   return (
     <>
@@ -63,26 +64,26 @@ export default async function StudentTaskPage({ params }: PageProps) {
             </p>
           </div>
 
-          {/* Datos clave de la actividad */}
+          {/* Datos clave de la actividad: el encabezado de cada caja lleva el color del estado del entregable */}
           <dl className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="overflow-hidden rounded-lg border">
+              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
                 <CalendarClock className="size-3.5" aria-hidden /> Fecha límite
               </dt>
-              <dd className="mt-1 text-sm font-medium">{formatDateTime(task.dueAt)}</dd>
-              <dd className="text-xs text-muted-foreground">{formatRelative(task.dueAt, now)}</dd>
+              <dd className="px-3 pt-2 text-sm font-medium">{formatDateTime(task.dueAt)}</dd>
+              <dd className="px-3 pb-2 text-xs text-muted-foreground">{formatRelative(task.dueAt, now)}</dd>
             </div>
-            <div className="rounded-lg border p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="overflow-hidden rounded-lg border">
+              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
                 <Percent className="size-3.5" aria-hidden /> Ponderación
               </dt>
-              <dd className="mt-1 text-sm font-medium">{task.weight} % de la calificación final</dd>
+              <dd className="p-3 pt-2 text-sm font-medium">{task.weight} % de la calificación final</dd>
             </div>
-            <div className="rounded-lg border p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="overflow-hidden rounded-lg border">
+              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
                 <Users className="size-3.5" aria-hidden /> Modalidad
               </dt>
-              <dd className="mt-1 text-sm font-medium">{task.mode === "online" ? "Entrega en línea" : "Presencial"}</dd>
+              <dd className="p-3 pt-2 text-sm font-medium">{task.mode === "online" ? "Entrega en línea" : "Presencial"}</dd>
             </div>
           </dl>
 

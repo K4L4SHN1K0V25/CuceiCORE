@@ -53,6 +53,7 @@ export default async function StudentClassPage({ params }: PageProps) {
   const { group, course, grades, tasks, announcements, studentCount } = data;
   const now = new Date();
   const upcoming = tasks.filter((t) => t.status === "pendiente").slice(0, 4);
+  const color = CLASS_COLORS[group.lms.color];
 
   return (
     <>
@@ -60,31 +61,41 @@ export default async function StudentClassPage({ params }: PageProps) {
         <ArrowLeft /> Mis clases
       </Link>
 
-      {/* --- Portada: encabezado tipográfico con franja del color de la materia (sin banner ni pastillas) --- */}
-      <header className={cn("mb-6 border-l-4 pl-4", CLASS_COLORS[group.lms.color].border)}>
+      {/* --- Portada: encabezado tipográfico con franja del color de la materia --- */}
+      <header className={cn("mb-6 border-l-4 pl-4", color.border)}>
         <p className="font-mono text-xs text-muted-foreground">
           {course.key} · Sección {group.section} · NRC {group.id} · {course.credits} créditos
         </p>
         <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{course.name}</h1>
         <p className="mt-1">{group.professorName}</p>
         {group.lms.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{group.lms.description}</p>}
-        {/* Sesiones semanales y tamaño del grupo, como texto corrido */}
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        {/* Sesiones semanales y tamaño del grupo: una pastilla con el tinte de la materia por sesión */}
+        <p className="mt-3 flex flex-wrap gap-2 text-sm">
           {group.sessions.map((s) => (
-            <span key={s.day} className="tabular-nums">
-              {WEEKDAY_NAMES[s.day]} {s.start}–{s.end} · {s.room}
+            <span key={s.day} className={cn("rounded-md px-2 py-0.5 tabular-nums", color.tint)}>
+              <span className={cn("font-medium", color.accent)}>{WEEKDAY_NAMES[s.day]}</span> {s.start}–{s.end} · {s.room}
             </span>
           ))}
-          <span>{studentCount} alumnos</span>
+          <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">{studentCount} alumnos</span>
         </p>
       </header>
 
       <Tabs defaultValue="tablon">
         {/* Base UI Tabs: cada TabsTrigger activa el TabsContent con el mismo `value` */}
-        <TabsList className="mb-4">
-          <TabsTrigger value="tablon">Tablón</TabsTrigger>
-          <TabsTrigger value="trabajo">Trabajo de clase</TabsTrigger>
-          <TabsTrigger value="calificaciones">Calificaciones</TabsTrigger>
+        {/* Control segmentado más alto; la pestaña activa se rellena con el color de la materia */}
+        <TabsList
+          variant="default"
+          className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-10"
+        >
+          {[
+            ["tablon", "Tablón"],
+            ["trabajo", "Trabajo de clase"],
+            ["calificaciones", "Calificaciones"],
+          ].map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className={cn("px-4 dark:data-active:border-transparent", color.tab)}>
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         {/* ======================= Tablón ======================= */}
@@ -93,12 +104,17 @@ export default async function StudentClassPage({ params }: PageProps) {
             <CardHeader>
               <CardTitle>Próximas entregas</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 text-sm">
+            <CardContent className="flex flex-col gap-2 text-sm">
               {upcoming.length === 0 ? (
                 <p className="text-muted-foreground">No hay entregas próximas.</p>
               ) : (
+                // Cada entrega es una nota con el tinte y la franja de la materia
                 upcoming.map((v) => (
-                  <Link key={v.task.id} href={`/alumno/clases/${group.id}/tareas/${v.task.id}`} className="hover:underline">
+                  <Link
+                    key={v.task.id}
+                    href={`/alumno/clases/${group.id}/tareas/${v.task.id}`}
+                    className={cn("rounded-md border-l-4 px-3 py-2 transition-opacity hover:opacity-80", color.tint, color.border)}
+                  >
                     <span className="block font-medium">{v.task.title}</span>
                     <span className="text-xs text-muted-foreground">Vence {formatRelative(v.task.dueAt, now)}</span>
                   </Link>
