@@ -33,7 +33,7 @@ export function MobileNav({ role }: { role: Role }) {
         <Menu />
       </SheetTrigger>
       {/* `dark`: mismo bloque de marca azul marino que el sidebar de escritorio */}
-      <SheetContent side="left" className="dark w-72 bg-sidebar p-0 text-sidebar-foreground">
+      <SheetContent side="left" className="w-72 bg-sidebar p-0 text-sidebar-foreground">
         <SheetHeader className="border-b">
           {/* El título es requerido por accesibilidad; mostramos el logo dentro */}
           <SheetTitle>

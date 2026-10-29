@@ -4,12 +4,14 @@
  * - Tailwind CSS v4: la configuración vive aquí (no hay tailwind.config.js).
  * - `@theme inline` expone las variables CSS como utilidades de Tailwind
  *   (p. ej. `--color-primary` → `bg-primary`, `text-primary`).
- * - `:root` define la paleta del tema claro y `.dark` la del tema oscuro.
- *   next-themes agrega la clase `.dark` a <html> al activar el modo oscuro.
- * - Dirección visual "UdeG juvenil de ingeniería": azul UdeG vivo como
- *   primario, dorado como acento y azul marino profundo para los bloques de
- *   marca (sidebar, login, bienvenida), con una retícula tipo plano
- *   (blueprint) que remite a la ingeniería. Animaciones al final del archivo.
+ * - Tres temas (next-themes pone la clase en <html>):
+ *     · `:root` (claro): colores SECUNDARIOS de la UdeG — gris azulado,
+ *       azul medio y dorado suave.
+ *     · `.dark` (oscuro): colores PRINCIPALES de la UdeG — azul marino y dorado.
+ *     · `.daltonismo`: base clara con la paleta Okabe-Ito, que distinguen las
+ *       personas con protanopia y deuteranopia; además remapea las familias de
+ *       Tailwind usadas en estados y materias (ver el bloque al final).
+ * - Retícula tipo plano (blueprint) en los bloques de marca. Animaciones al final.
  *   Paleta INSPIRADA en la identidad UdeG (no son los Pantone oficiales).
  */
 @import "tailwindcss";
@@ -17,6 +19,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* `daltonismo:` permite ajustar un componente solo en el tema para daltonismo */
+@custom-variant daltonismo (&:is(.daltonismo *));
 
 @theme inline {
   --color-background: var(--background);
@@ -65,7 +69,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Tema claro (por defecto): fondo claro azulado, azul UdeG y dorado */
+/* Tema claro (por defecto): colores secundarios UdeG — gris azulado, azul medio y dorado suave */
 :root {
   --background: oklch(0.985 0.006 255);
   --foreground: oklch(0.21 0.045 263); /* Azul marino casi negro */
@@ -73,39 +77,38 @@
   --card-foreground: oklch(0.21 0.045 263);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.045 263);
-  --primary: oklch(0.48 0.19 262); /* Azul UdeG vivo */
+  --primary: oklch(0.5 0.14 250); /* Azul medio (secundario UdeG): AA sobre blanco */
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.95 0.02 255);
   --secondary-foreground: oklch(0.21 0.045 263);
   --muted: oklch(0.955 0.012 255);
   --muted-foreground: oklch(0.47 0.03 260); /* AA (≥4.5:1) sobre el fondo y sobre muted */
-  --accent: oklch(0.94 0.025 255); /* Hover de filas y menús */
+  --accent: oklch(0.94 0.028 240); /* Azul cielo muy claro: hover de filas y menús */
   --accent-foreground: oklch(0.21 0.045 263);
   --highlight: oklch(0.83 0.165 85); /* Dorado UdeG: acentos, "hoy", el león */
   --highlight-foreground: oklch(0.26 0.06 70); /* Texto sobre dorado (AA) */
   --destructive: oklch(0.51 0.2 25); /* AA también sobre su propio tinte (bg-destructive/10) */
   --border: oklch(0.9 0.015 255);
   --input: oklch(0.86 0.02 255);
-  --ring: oklch(0.6 0.17 262);
+  --ring: oklch(0.58 0.14 250);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem; /* 10px: amable sin llegar a "burbuja" */
-  /* El sidebar lleva la clase .dark (bloque de marca azul marino); estos valores
-     solo se usan si algún día se quita esa clase */
-  --sidebar: oklch(0.97 0.01 255);
+  /* Menú lateral claro: gris azulado con el destino activo marcado en azul */
+  --sidebar: oklch(0.955 0.016 245);
   --sidebar-foreground: oklch(0.21 0.045 263);
-  --sidebar-primary: oklch(0.48 0.19 262);
+  --sidebar-primary: oklch(0.5 0.14 250);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.93 0.03 255);
+  --sidebar-accent: oklch(0.91 0.03 245);
   --sidebar-accent-foreground: oklch(0.21 0.045 263);
-  --sidebar-border: oklch(0.9 0.015 255);
-  --sidebar-ring: oklch(0.6 0.17 262);
+  --sidebar-border: oklch(0.88 0.02 245);
+  --sidebar-ring: oklch(0.58 0.14 250);
 }
 
-/* Tema oscuro (y bloques de marca con class="dark"): azul marino profundo */
+/* Tema oscuro (y bloques de marca con class="dark"): colores principales UdeG — azul marino y dorado */
 .dark {
   --background: oklch(0.16 0.035 264);
   --foreground: oklch(0.96 0.01 255);
@@ -113,8 +116,8 @@
   --card-foreground: oklch(0.96 0.01 255);
   --popover: oklch(0.22 0.045 264);
   --popover-foreground: oklch(0.96 0.01 255);
-  --primary: oklch(0.72 0.15 258); /* Azul UdeG aclarado para fondo oscuro */
-  --primary-foreground: oklch(0.18 0.05 264);
+  --primary: oklch(0.83 0.15 85); /* Dorado UdeG: botones y enlaces sobre azul marino */
+  --primary-foreground: oklch(0.2 0.06 264); /* Azul marino sobre dorado (AA) */
   --secondary: oklch(0.25 0.04 264);
   --secondary-foreground: oklch(0.96 0.01 255);
   --muted: oklch(0.25 0.04 264);
@@ -126,7 +129,7 @@
   --destructive: oklch(0.7 0.18 25);
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.14 258);
+  --ring: oklch(0.83 0.15 85);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -139,7 +142,59 @@
   --sidebar-accent: oklch(0.29 0.085 264);
   --sidebar-accent-foreground: oklch(0.97 0.01 255);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.68 0.14 258);
+  --sidebar-ring: oklch(0.83 0.15 85);
+}
+
+/*
+ * Tema para daltonismo: base clara + paleta Okabe-Ito (azul, bermellón,
+ * naranja, verde azulado…), distinguible con protanopia y deuteranopia.
+ * Los estados no dependen solo del color: siempre llevan texto (e ícono
+ * donde aplica). Las familias de Tailwind usadas en estados y colores de
+ * materia se remapean aquí, así ningún componente necesita cambiar.
+ */
+.daltonismo {
+  --background: oklch(0.985 0.004 250);
+  --foreground: oklch(0.2 0.02 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.02 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.02 260);
+  --primary: oklch(0.5 0.13 245); /* Azul Okabe-Ito */
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.01 250);
+  --secondary-foreground: oklch(0.2 0.02 260);
+  --muted: oklch(0.955 0.006 250);
+  --muted-foreground: oklch(0.45 0.015 260);
+  --accent: oklch(0.94 0.02 235);
+  --accent-foreground: oklch(0.2 0.02 260);
+  --highlight: oklch(0.78 0.15 70); /* Naranja: "hoy / ahora" */
+  --highlight-foreground: oklch(0.25 0.06 60);
+  --destructive: oklch(0.52 0.16 42); /* Bermellón en lugar de rojo */
+  --border: oklch(0.88 0.008 250);
+  --input: oklch(0.84 0.01 250);
+  --ring: oklch(0.55 0.13 245);
+  --sidebar: oklch(0.955 0.008 250);
+  --sidebar-foreground: oklch(0.2 0.02 260);
+  --sidebar-primary: oklch(0.5 0.13 245);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.91 0.02 245);
+  --sidebar-accent-foreground: oklch(0.2 0.02 260);
+  --sidebar-border: oklch(0.88 0.008 250);
+  --sidebar-ring: oklch(0.55 0.13 245);
+  /* emerald → verde azulado */
+  --color-emerald-200: oklch(0.92 0.042 165); --color-emerald-300: oklch(0.86 0.072 165); --color-emerald-400: oklch(0.78 0.102 165); --color-emerald-500: oklch(0.7 0.12 165); --color-emerald-600: oklch(0.62 0.12 165); --color-emerald-700: oklch(0.54 0.114 165); --color-emerald-800: oklch(0.45 0.096 165); --color-emerald-900: oklch(0.38 0.078 165); --color-emerald-950: oklch(0.28 0.06 165);
+  /* amber → naranja */
+  --color-amber-200: oklch(0.92 0.052 70); --color-amber-300: oklch(0.86 0.09 70); --color-amber-400: oklch(0.78 0.128 70); --color-amber-500: oklch(0.7 0.15 70); --color-amber-600: oklch(0.62 0.15 70); --color-amber-700: oklch(0.54 0.142 70); --color-amber-800: oklch(0.45 0.12 70); --color-amber-900: oklch(0.38 0.098 70); --color-amber-950: oklch(0.28 0.075 70);
+  /* sky → celeste */
+  --color-sky-200: oklch(0.92 0.038 235); --color-sky-300: oklch(0.86 0.066 235); --color-sky-400: oklch(0.78 0.093 235); --color-sky-500: oklch(0.7 0.11 235); --color-sky-600: oklch(0.62 0.11 235); --color-sky-700: oklch(0.54 0.104 235); --color-sky-800: oklch(0.45 0.088 235); --color-sky-900: oklch(0.38 0.072 235); --color-sky-950: oklch(0.28 0.055 235);
+  /* violet → púrpura rojizo */
+  --color-violet-200: oklch(0.92 0.042 345); --color-violet-300: oklch(0.86 0.072 345); --color-violet-400: oklch(0.78 0.102 345); --color-violet-500: oklch(0.7 0.12 345); --color-violet-600: oklch(0.62 0.12 345); --color-violet-700: oklch(0.54 0.114 345); --color-violet-800: oklch(0.45 0.096 345); --color-violet-900: oklch(0.38 0.078 345); --color-violet-950: oklch(0.28 0.06 345);
+  /* rose → bermellón */
+  --color-rose-200: oklch(0.92 0.059 42); --color-rose-300: oklch(0.86 0.102 42); --color-rose-400: oklch(0.78 0.145 42); --color-rose-500: oklch(0.7 0.17 42); --color-rose-600: oklch(0.62 0.17 42); --color-rose-700: oklch(0.54 0.162 42); --color-rose-800: oklch(0.45 0.136 42); --color-rose-900: oklch(0.38 0.111 42); --color-rose-950: oklch(0.28 0.085 42);
+  /* cyan → amarillo */
+  --color-cyan-200: oklch(0.92 0.045 100); --color-cyan-300: oklch(0.86 0.078 100); --color-cyan-400: oklch(0.78 0.111 100); --color-cyan-500: oklch(0.7 0.13 100); --color-cyan-600: oklch(0.62 0.13 100); --color-cyan-700: oklch(0.54 0.123 100); --color-cyan-800: oklch(0.45 0.104 100); --color-cyan-900: oklch(0.38 0.085 100); --color-cyan-950: oklch(0.28 0.065 100);
+  /* blue → azul */
+  --color-blue-200: oklch(0.92 0.045 245); --color-blue-300: oklch(0.86 0.078 245); --color-blue-400: oklch(0.78 0.111 245); --color-blue-500: oklch(0.7 0.13 245); --color-blue-600: oklch(0.62 0.13 245); --color-blue-700: oklch(0.54 0.123 245); --color-blue-800: oklch(0.45 0.104 245); --color-blue-900: oklch(0.38 0.085 245); --color-blue-950: oklch(0.28 0.065 245);
 }
 
 /* Estilos base aplicados a todos los elementos */
