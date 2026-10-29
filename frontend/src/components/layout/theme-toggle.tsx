@@ -35,7 +35,7 @@ export function ThemeToggle() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" aria-label="Cambiar tema de colores" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" aria-label="Cambiar tema de colores" data-tour="tema" />}>
         <Palette />
         {/* El texto se oculta en móvil por espacio; el aria-label lo sigue anunciando */}
         <span className="hidden sm:inline">Tema</span>

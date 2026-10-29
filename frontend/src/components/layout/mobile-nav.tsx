@@ -28,7 +28,7 @@ export function MobileNav({ role }: { role: Role }) {
     <Sheet open={open} onOpenChange={setOpen}>
       {/* Base UI usa la prop `render` (en lugar de `asChild`) para reutilizar nuestro Button */}
       <SheetTrigger
-        render={<Button variant="outline" className="lg:hidden" aria-label="Abrir menú" />}
+        render={<Button variant="outline" className="lg:hidden" aria-label="Abrir menú" data-tour="menu-movil" />}
       >
         {/* Con texto visible: "Menú" se entiende mejor que el ícono de tres líneas solo */}
         <Menu />

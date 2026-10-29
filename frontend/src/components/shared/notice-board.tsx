@@ -51,7 +51,7 @@ export function NoticeBoard({
   className,
 }: NoticeBoardProps) {
   return (
-    <Card className={className}>
+    <Card className={className} data-tour="avisos">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Megaphone className="size-5 text-primary" aria-hidden />

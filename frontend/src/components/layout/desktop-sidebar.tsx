@@ -37,6 +37,7 @@ export function DesktopSidebar({ role, initialCollapsed }: DesktopSidebarProps) 
 
   return (
     <aside
+      data-tour="menu"
       className={cn(
         // Sigue al tema: gris azulado en claro, azul marino de marca en oscuro (tokens `sidebar-*`)
         "sticky top-0 hidden h-svh shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex print:hidden",

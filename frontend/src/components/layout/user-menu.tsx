@@ -8,12 +8,14 @@
  *  - Nombre, código, correo y área del usuario autenticado.
  *  - "Cambiar de portal": solo si el usuario tiene más de un rol (p. ej. un
  *    profesor con permisos administrativos); enlaza a los otros dashboards.
+ *  - "Ver recorrido guiado": vuelve a abrir el tutorial del portal.
  *  - "Cerrar sesión": invoca la Server Action `logout`.
  */
 import { useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Loader2, LogOut, UserRoundCog } from "lucide-react";
+import { ArrowLeftRight, Compass, Loader2, LogOut, UserRoundCog } from "lucide-react";
 
+import { startTour } from "@/components/layout/guided-tour";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -48,6 +50,7 @@ export function UserMenu({ user, activeRole }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        data-tour="usuario"
         className="relative flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
         aria-label="Menú de usuario"
       >
@@ -93,6 +96,12 @@ export function UserMenu({ user, activeRole }: UserMenuProps) {
             </DropdownMenuGroup>
           </>
         )}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={startTour}>
+          <Compass />
+          Ver recorrido guiado
+        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
         <DropdownMenuItem

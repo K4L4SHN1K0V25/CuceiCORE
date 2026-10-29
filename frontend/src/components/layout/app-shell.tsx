@@ -20,6 +20,7 @@ import Link from "next/link";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
+import { GuidedTour } from "@/components/layout/guided-tour";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageHelp } from "@/components/layout/page-help";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -110,6 +111,8 @@ export async function AppShell({ role, user, children }: AppShellProps) {
 
         {/* Barra inferior con los destinos principales (solo < lg) */}
         <BottomNav role={role} />
+        {/* Tutorial: se abre solo la primera vez en el inicio, o desde Guía / menú de usuario */}
+        <GuidedTour role={role} />
       </div>
     </div>
   );

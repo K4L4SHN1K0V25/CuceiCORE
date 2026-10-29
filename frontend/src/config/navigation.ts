@@ -18,6 +18,7 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
+  LifeBuoy,
   Inbox,
   LayoutDashboard,
   ListChecks,
@@ -152,6 +153,18 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         },
       ],
     },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/alumno/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
+        },
+      ],
+    },
   ],
 
   // --- Portal del profesor: clases, tareas, horario y evaluación ---
@@ -192,6 +205,18 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         },
       ],
     },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/profesor/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
+        },
+      ],
+    },
   ],
 
   // --- Portal administrativo: solicitudes y problemáticas escolares ---
@@ -212,6 +237,18 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         { title: "Problemáticas", href: "/admin/problematicas", icon: ShieldAlert,
           description: "Casos de alumnos y seguimiento",
           help: ["Abrir un caso de tutoría, coordinación o control escolar", "Registrar notas y darle seguimiento", "Ver alumnos en riesgo y resolver casos"],
+        },
+      ],
+    },
+    {
+      label: "Ayuda",
+      items: [
+        {
+          title: "Guía",
+          href: "/admin/guia",
+          icon: LifeBuoy,
+          description: "Cómo usar el sistema, paso a paso",
+          help: ["Ver el recorrido guiado otra vez", "Seguir paso a paso las tareas más comunes", "Conocer qué hay en cada sección del menú"],
         },
       ],
     },

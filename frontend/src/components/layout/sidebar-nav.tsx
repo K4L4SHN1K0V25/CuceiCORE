@@ -70,6 +70,7 @@ export function SidebarNav({ role, onNavigate, collapsed = false }: SidebarNavPr
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav:${item.href}`}
                 className={cn(
                   // Activo: línea de 2px a la izquierda + negritas (como un índice), sin pastilla rellena.
                   // Ícono de 20px y texto de ~15px para leer el menú sin esfuerzo

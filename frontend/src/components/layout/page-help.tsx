@@ -30,7 +30,13 @@ export function PageHelp({ role }: { role: Role }) {
 
   if (hidden) {
     return (
-      <Button variant="ghost" size="sm" className="mb-3 -ml-2 text-muted-foreground print:hidden" onClick={() => setHidden(false)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-3 -ml-2 text-muted-foreground print:hidden"
+        onClick={() => setHidden(false)}
+        data-tour="ayuda"
+      >
         <CircleHelp /> ¿Qué puedo hacer aquí?
       </Button>
     );
@@ -38,6 +44,7 @@ export function PageHelp({ role }: { role: Role }) {
 
   return (
     <aside
+      data-tour="ayuda"
       aria-label="Qué puedes hacer aquí"
       className="mb-5 flex gap-3 rounded-lg border border-primary/25 bg-primary/5 p-4 print:hidden"
     >
