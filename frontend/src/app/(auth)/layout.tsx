@@ -3,21 +3,19 @@
  *
  * Los paréntesis hacen que "(auth)" NO forme parte de la URL: la página vive
  * en "/login". Dos columnas en escritorio:
- *  - Izquierda: marca y tablero de avisos públicos (calendario escolar,
- *    apertura de trámites), para que cualquiera vea las fechas sin entrar.
+ *  - Izquierda: marca y carrusel de noticias públicas de la UdeG. Los avisos
+ *    internos (fechas de trámites, calendario) NO se muestran aquí: solo se
+ *    ven después de iniciar sesión, en el inicio de cada portal.
  *  - Derecha: el contenido de la página (formulario de acceso), centrado.
- * En móvil el formulario va primero y los avisos debajo.
+ * En móvil el formulario va primero y las noticias debajo.
  */
+import { NewsCarousel } from "@/components/auth/news-carousel";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { NoticeBoard } from "@/components/shared/notice-board";
-import { getNotices } from "@/config/notices";
 import { siteConfig } from "@/config/site";
 
 /** Estructura de dos columnas que envuelve la página de acceso (`children`). */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const now = new Date();
-
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       {/* Panel institucional con el color del menú lateral (sigue al tema) */}
@@ -28,7 +26,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Tus clases y trámites, en un solo lugar.
           </h2>
         </div>
-        <NoticeBoard notices={getNotices("publico", now, 5)} now={now} className="w-full max-w-xl" />
+        <NewsCarousel />
         <p className="mt-auto text-xs text-muted-foreground">{siteConfig.institution}</p>
       </aside>
 

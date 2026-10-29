@@ -223,6 +223,38 @@
 }
 
 /*
+ * Barras de desplazamiento con el color del tema activo (claro, oscuro o
+ * daltonismo): pista transparente y "pulgar" redondeado que se pinta del color
+ * primario al pasar el cursor. 12px de ancho: fáciles de ver y de arrastrar.
+ * Chrome, Edge y Safari usan los pseudo-elementos ::-webkit-scrollbar; Firefox
+ * (que no los soporta) usa las propiedades estándar.
+ */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  /* El borde transparente + background-clip deja el pulgar "flotando" con margen */
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--muted-foreground) 45%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--primary) 75%, transparent) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
+  }
+}
+
+/*
  * Zona táctil para enlaces de texto en línea (folios, nombres en tablas):
  * en pantallas táctiles un ::after invisible, centrado, mide siempre 44px de
  * alto sin importar el tamaño del texto, sin moverlo ni cambiar el diseño.

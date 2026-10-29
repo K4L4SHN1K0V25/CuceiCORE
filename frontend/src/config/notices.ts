@@ -1,7 +1,8 @@
 /**
  * Avisos institucionales: calendario escolar, apertura de trámites y fechas
- * de materias. Se muestran en el login (los públicos) y en el inicio de cada
- * portal (los de su rol).
+ * de materias. Son información interna: solo se muestran DESPUÉS de iniciar
+ * sesión, en el inicio de cada portal (los de su rol). El login muestra
+ * noticias públicas de la UdeG (`config/news.ts`), nunca estos avisos.
  *
  * Datos de EJEMPLO escritos a mano (no vienen de la API): las fechas son del
  * calendario 2026B / 2027A como referencia, no son las oficiales de la UdeG.
@@ -23,8 +24,8 @@ export interface Notice {
   start: string;
   /** Último día; si falta, el aviso es de un solo día. */
   end?: string;
-  /** Quién lo ve: "publico" también aparece en el login. */
-  audience: (Role | "publico")[];
+  /** Roles que lo ven en el inicio de su portal. */
+  audience: Role[];
 }
 
 /** Etiqueta visible de cada tipo de aviso. */
@@ -42,7 +43,7 @@ export const NOTICES: Notice[] = [
     title: "Último día de clases del 2026B",
     body: "Después de esta fecha ya no hay clases; revisa que tengas todas tus entregas.",
     start: "2026-12-05",
-    audience: ["publico", "alumno", "profesor", "admin"],
+    audience: ["alumno", "profesor", "admin"],
   },
   {
     id: "ordinarios-2026b",
@@ -51,7 +52,7 @@ export const NOTICES: Notice[] = [
     body: "Semana de exámenes finales. Consulta con cada profesor la fecha de su materia.",
     start: "2026-12-07",
     end: "2026-12-12",
-    audience: ["publico", "alumno", "profesor"],
+    audience: ["alumno", "profesor"],
   },
   {
     id: "captura-calificaciones",
@@ -69,7 +70,7 @@ export const NOTICES: Notice[] = [
     body: "Solo para materias no acreditadas en ordinario. El pago se hace antes del examen.",
     start: "2026-12-14",
     end: "2026-12-16",
-    audience: ["publico", "alumno", "profesor"],
+    audience: ["alumno", "profesor"],
   },
   {
     id: "cierre-tramites-2026",
@@ -77,7 +78,7 @@ export const NOTICES: Notice[] = [
     title: "Último día para pedir constancias este año",
     body: "Las solicitudes que lleguen después se atienden al regresar de vacaciones.",
     start: "2026-12-17",
-    audience: ["publico", "alumno", "admin"],
+    audience: ["alumno", "admin"],
   },
   {
     id: "vacaciones-invierno",
@@ -86,7 +87,7 @@ export const NOTICES: Notice[] = [
     body: "No hay clases ni atención en ventanilla.",
     start: "2026-12-19",
     end: "2027-01-06",
-    audience: ["publico", "alumno", "profesor", "admin"],
+    audience: ["alumno", "profesor", "admin"],
   },
   {
     id: "oferta-2027a",
@@ -94,7 +95,7 @@ export const NOTICES: Notice[] = [
     title: "Publicación de la oferta académica 2027A",
     body: "Ya puedes ver los grupos y horarios del siguiente calendario en \"Armar horario\".",
     start: "2027-01-05",
-    audience: ["publico", "alumno", "profesor", "admin"],
+    audience: ["alumno", "profesor", "admin"],
   },
   {
     id: "registro-2027a",
@@ -103,7 +104,7 @@ export const NOTICES: Notice[] = [
     body: "Arma tu horario y registra tus materias. Cada alumno tiene su día y hora asignados.",
     start: "2027-01-08",
     end: "2027-01-13",
-    audience: ["publico", "alumno", "admin"],
+    audience: ["alumno", "admin"],
   },
   {
     id: "inicio-2027a",
@@ -111,7 +112,7 @@ export const NOTICES: Notice[] = [
     title: "Inicio de clases del 2027A",
     body: "Primer día de clases del nuevo calendario.",
     start: "2027-01-18",
-    audience: ["publico", "alumno", "profesor", "admin"],
+    audience: ["alumno", "profesor", "admin"],
   },
   {
     id: "altas-bajas-2027a",
@@ -120,7 +121,7 @@ export const NOTICES: Notice[] = [
     body: "Solicítalas en Trámites. Fuera de estas fechas ya no se aceptan cambios.",
     start: "2027-01-19",
     end: "2027-01-23",
-    audience: ["publico", "alumno", "admin"],
+    audience: ["alumno", "admin"],
   },
 ];
 
@@ -158,7 +159,7 @@ export function noticeTiming(notice: Notice, now: Date): NoticeTiming {
  * Avisos vigentes o próximos para un público, del más cercano al más lejano.
  * Los que ya terminaron se ocultan.
  */
-export function getNotices(audience: Role | "publico", now: Date, limit?: number): Notice[] {
+export function getNotices(audience: Role, now: Date, limit?: number): Notice[] {
   const today = todayIso(now);
   const list = NOTICES.filter((n) => n.audience.includes(audience) && (n.end ?? n.start) >= today).sort((a, b) =>
     a.start.localeCompare(b.start),
