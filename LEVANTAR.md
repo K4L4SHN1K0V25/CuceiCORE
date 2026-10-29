@@ -81,4 +81,14 @@ El inicio de sesión es con un código de 9 dígitos y una contraseña.
 - **La app no carga y `frontend` aparece como `waiting`**: el frontend espera a que la API esté sana. Revisa `docker compose logs backend db-migrate`.
 - **Cambiaste las credenciales de PostgreSQL y ya no conecta**: esas credenciales solo se aplican al crear el volumen. Borra la base como se indica arriba.
 
+## Desplegar en Vercel
+
+`vercel.json` (en la raíz) declara dos servicios en un solo proyecto: `web` (Next.js, `frontend/`) en `/` y `api` (FastAPI, `backend/`) en `/api/v1`. Antes de cada despliegue, la API aplica las migraciones y carga el seed si la base está vacía.
+
+1. Importa el repo en Vercel con **Root Directory `./`** (no cambies nada en Build and Output Settings).
+2. En **Environment Variables** agrega `SESSION_SECRET` con una cadena larga y aleatoria (la comparten front y API).
+3. Despliega. Después, en **Storage → Create Database → Neon**, conéctala al proyecto: así se crea `DATABASE_URL`. Luego ve a **Deployments → Redeploy**.
+
+En Vercel, los archivos subidos se guardan en `/tmp` y se pierden al reiniciarse la función. Para usar la app de verdad hay que pasarlos a Vercel Blob.
+
 Más detalle del proyecto en [docs/README.md](docs/README.md).

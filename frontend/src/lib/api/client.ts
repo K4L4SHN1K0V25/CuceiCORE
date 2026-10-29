@@ -26,9 +26,17 @@ import { API_ENDPOINTS, buildPath, type EndpointId } from "@/lib/api/endpoints";
 /** Tiempo máximo de espera de una petición al backend. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/** URL base del backend; sin `BACKEND_API_URL`, la API local de `uvicorn` (desarrollo). */
+/**
+ * URL base del backend. Orden: `BACKEND_API_URL`; en Vercel, el mismo
+ * dominio (la API es el servicio `api` de `vercel.json` montado en /api/v1);
+ * si no, la API local de `uvicorn` (desarrollo).
+ */
 export function backendBaseUrl(): string {
-  return process.env.BACKEND_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  if (process.env.BACKEND_API_URL) return process.env.BACKEND_API_URL.replace(/\/$/, "");
+  // Producción usa el dominio público (las URL de cada despliegue pueden estar protegidas).
+  const vercelHost =
+    process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+  return vercelHost ? `https://${vercelHost}` : "http://localhost:8000";
 }
 
 /**

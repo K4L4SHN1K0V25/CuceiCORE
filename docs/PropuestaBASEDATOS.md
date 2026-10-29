@@ -1323,7 +1323,7 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 | Temas de casos | `cases.topic` texto | `adm.case_topics` + `topic_id` | El catálogo se administra sin desplegar el frontend. |
 | Folios | `SEQUENCE` sin reinicio por año | `core.folio_counters` + `core.next_folio()` | El folio incluye el año, reinicia cada año y se reserva de forma atómica. |
 | `updated_at` | Lo ponía el backend | Trigger `core.set_updated_at` | No depende de que cada endpoint lo recuerde. |
-| Seguridad | — | `core.auth_sessions` y `core.login_attempts` | Revocación de tokens y límite de intentos (pendientes en `CONTEXTO.md` §5.4). |
+| Seguridad | — | `core.auth_sessions` y `core.login_attempts` | Revocación de tokens y límite de intentos. |
 | Avisos | Sin relación con la actividad | `announcements.task_id` | Identifica el aviso automático de una actividad. |
 | Calificación | Sin autor | `submissions.graded_by` + `core.grade_audit` (trigger) | Quién calificó y el historial de cada cambio. |
 | Documento emitido | Se generaba al vuelo | `requests.document_file_id` → `lms.files` (`kind = 'documento'`) | El documento oficial no cambia después de emitirse. |

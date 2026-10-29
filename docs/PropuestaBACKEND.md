@@ -1,9 +1,9 @@
 # PropuestaBACKEND.md — Contrato y contexto para el backend de CuceiCORE
 
-> **Para quién es:** el equipo (o el agente) que construirá el backend en **FastAPI + PostgreSQL**.
+> **Para quién es:** el equipo que construirá el backend en **FastAPI + PostgreSQL**.
 > **Qué contiene:** cómo está hecho el frontend por dentro, el contrato completo de la API (59 endpoints con sus payloads y reglas de negocio), la referencia al modelo de datos (PostgreSQL, en `PropuestaBASEDATOS.md`) y los pasos para sustituir los datos simulados por peticiones reales sin tocar la interfaz.
 >
-> Documentos relacionados: `CLAUDE.md` (alcance y roadmap), `CONTEXTO.md` (bitácora técnica del frontend) y `frontend/src/lib/api/endpoints.ts` (catálogo de endpoints en código, **fuente de verdad** de métodos y rutas).
+> Documentos relacionados: `README.md` (alcance y módulos) y `frontend/src/lib/api/endpoints.ts` (catálogo de endpoints en código, **fuente de verdad** de métodos y rutas).
 
 ## Estado: implementado (Fase 8)
 
@@ -67,7 +67,7 @@ Navegador ──► Next.js (servidor)                    ──► FastAPI /api
 
 - **El navegador nunca llama a FastAPI directamente.** Todas las peticiones salen del servidor de Next.js (Server Components, Server Actions y Route Handlers) con `lib/api/client.ts`. Así el token vive solo en una cookie `httpOnly` y FastAPI no necesita CORS para el navegador.
 - **El frontend no tiene lógica de persistencia.** Hoy los datos viven en `frontend/src/mocks/db` (memoria del proceso, guardada en un volumen de Docker después de cada cambio). Cada función que los toca tiene la etiqueta `@backend <endpoint>`; al conectar el backend solo cambia el cuerpo de esas funciones.
-- **Despliegue:** FastAPI puede ir a Vercel como Serverless Functions (según `CLAUDE.md`). En ese caso los archivos **no** pueden guardarse en disco: usar un almacenamiento de objetos (Vercel Blob, Supabase Storage o S3) y guardar en PostgreSQL solo los metadatos (`lms.files`). Con PostgreSQL desde funciones serverless se usa SQLAlchemy + psycopg 3 **sin pool propio** (`DB_POOL=null` → `NullPool`) apuntando al *pooler* del proveedor (Neon: host `-pooler`; Supabase: puerto 6543, modo transacción); ver `backend/app/db/session.py`.
+- **Despliegue:** FastAPI puede ir a Vercel como Serverless Functions. En ese caso los archivos **no** pueden guardarse en disco: usar un almacenamiento de objetos (Vercel Blob, Supabase Storage o S3) y guardar en PostgreSQL solo los metadatos (`lms.files`). Con PostgreSQL desde funciones serverless se usa SQLAlchemy + psycopg 3 **sin pool propio** (`DB_POOL=null` → `NullPool`) apuntando al *pooler* del proveedor (Neon: host `-pooler`; Supabase: puerto 6543, modo transacción); ver `backend/app/db/session.py`.
 
 ---
 

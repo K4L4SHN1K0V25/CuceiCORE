@@ -1,6 +1,6 @@
 # CuceiCORE · Bases de diseño del frontend
 
-Fuente de verdad del diseño de la interfaz (`frontend/`). Cualquier sesión o equipo que toque la UI empieza aquí.
+Fuente de verdad del diseño de la interfaz (`frontend/`). Quien toque la UI empieza aquí.
 
 > **Cómo mantener este archivo.** Es un documento vivo, no una bitácora: si una regla cambia, se mejora o se descarta, **se edita en su lugar** (no se agrega otra más abajo que la contradiga). Las propuestas cambian de estado en su tabla (§8) en vez de reescribirse. Lo que ya está en el código no se copia aquí: se apunta al archivo. El historial queda en git.
 

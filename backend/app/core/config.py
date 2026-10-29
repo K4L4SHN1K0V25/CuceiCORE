@@ -14,6 +14,7 @@ Variables (ver `backend/.env.example`):
     TEMPLATES_DIR   Carpeta con el contenido de las plantillas institucionales
                     (storage_key 'plantillas/<nombre>').
 """
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -32,9 +33,11 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_env: str = "development"
+    # En Vercel (VERCEL=1) se asume producción y solo /tmp admite escritura
+    # (shortcut: /tmp es efímero, los archivos subidos se pierden; usar Vercel Blob para uso real).
+    app_env: str = "production" if os.getenv("VERCEL") else "development"
     session_secret: str = ""
-    files_dir: Path = BACKEND_DIR / "data" / "files"
+    files_dir: Path = Path("/tmp/cuceicore-files") if os.getenv("VERCEL") else BACKEND_DIR / "data" / "files"
     templates_dir: Path = BACKEND_DIR / "db" / "seed" / "plantillas"
 
     @property

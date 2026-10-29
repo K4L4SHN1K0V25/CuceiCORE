@@ -17,6 +17,7 @@ Variables de entorno (ver `backend/.env.example`):
     DB_MAX_OVERFLOW  Conexiones extra temporales del pool "queue" (por defecto 5).
 """
 import os
+import re
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
@@ -33,7 +34,8 @@ def get_database_url() -> str:
     url = os.getenv("DATABASE_URL")
     if not url:
         raise RuntimeError("Falta la variable DATABASE_URL (copia backend/.env.example a backend/.env).")
-    return url
+    # Neon/Vercel entregan "postgres://" o "postgresql://"; SQLAlchemy necesita el driver psycopg 3.
+    return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
 
 
 def build_engine() -> Engine:
@@ -43,7 +45,8 @@ def build_engine() -> Engine:
         con pool; con NullPool cada conexión es nueva).
     """
     url = get_database_url()
-    if os.getenv("DB_POOL", "queue").lower() == "null":
+    # En Vercel (VERCEL=1) el valor por defecto es "null": cada instancia es efímera.
+    if os.getenv("DB_POOL", "null" if os.getenv("VERCEL") else "queue").lower() == "null":
         # Serverless: sin pool propio; el pooler del proveedor reutiliza conexiones.
         return create_engine(url, poolclass=NullPool)
     return create_engine(

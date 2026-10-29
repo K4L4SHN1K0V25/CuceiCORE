@@ -148,10 +148,10 @@ Las crea el seed de la base (`backend/db/seed/mock-data.json`); sus contraseñas
 
 ```
 CuceiCORE/
-├── CLAUDE.md               Especificación del proyecto, alcance y roadmap (local, no se versiona)
+├── LEVANTAR.md             Guía paso a paso para levantar el proyecto
 ├── docs/
 │   ├── README.md           Este documento
-│   ├── CONTEXTO.md         Bitácora técnica: cómo funciona el frontend por dentro
+│   ├── PropuestaFRONTEND.md Bases de diseño de la interfaz
 │   ├── PropuestaBACKEND.md Contrato para el backend: endpoints, datos y reglas de negocio
 │   └── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
 ├── docker-compose.yml      Orquestación del entorno local (frontend, API, PostgreSQL y pgAdmin)
@@ -173,8 +173,8 @@ CuceiCORE/
 
 | Documento | Para quién | Contenido |
 |---|---|---|
-| `CLAUDE.md` | Todo el equipo | Descripción del problema, arquitectura de vistas por rol y roadmap por fases. |
-| `docs/CONTEXTO.md` | Quien mantenga el frontend | Rutas, decisiones técnicas, datos de prueba, seguridad y comandos. |
+| `LEVANTAR.md` | Quien instale el proyecto | Requisitos, variables de entorno y comandos para levantarlo con Docker. |
+| `docs/PropuestaFRONTEND.md` | Quien mantenga la interfaz | Identidad visual, componentes y reglas de diseño. |
 | `docs/PropuestaBACKEND.md` | Quien mantenga la API | Arquitectura, autenticación, los 59 endpoints con sus reglas y las fórmulas de cálculo. |
 | `docs/PropuestaBASEDATOS.md` | Quien mantenga la base | Modelo relacional: tablas, vistas y reglas de integridad. |
 | `frontend/README.md` | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |

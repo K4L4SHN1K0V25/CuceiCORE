@@ -1,7 +1,7 @@
 # CuceiCORE · Frontend
 
 Frontend de CuceiCORE (Next.js 16 + App Router, TypeScript, Tailwind CSS v4, shadcn/ui sobre Base UI, íconos Lucide).
-Las especificaciones y el roadmap están en el `CLAUDE.md` de la raíz del repositorio; la bitácora técnica en `docs/CONTEXTO.md`
+La descripción general está en `docs/README.md`, las bases de diseño en `docs/PropuestaFRONTEND.md`
 y el contrato con la API en `docs/PropuestaBACKEND.md`. Todos los datos salen de la API (FastAPI, carpeta `backend/`).
 
 ## Levantar con Docker (recomendado)
