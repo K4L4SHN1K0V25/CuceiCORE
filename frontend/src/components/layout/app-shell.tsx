@@ -21,6 +21,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { PageHelp } from "@/components/layout/page-help";
 import { PageTransition } from "@/components/layout/page-transition";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -100,6 +101,8 @@ export async function AppShell({ role, user, children }: AppShellProps) {
         <main id="contenido" tabIndex={-1} className="flex-1 outline-none px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-6 print:p-0">
           {/* Ancho máximo para que el contenido no se estire en monitores anchos */}
           <div className="mx-auto w-full max-w-6xl">
+            {/* "Qué puedes hacer aquí" de la sección actual (se puede ocultar) */}
+            <PageHelp role={role} />
             {/* Entrada suave del contenido en cada navegación */}
             <PageTransition>{children}</PageTransition>
           </div>
