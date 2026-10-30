@@ -1,31 +1,29 @@
 /**
- * Actividad en el portal del profesor ("/profesor/clases/[classId]/tareas/[taskId]").
+ * Detalle de una actividad del profesor
+ * ("/profesor/clases/[classId]/tareas/[taskId]").
  *
- * Muestra:
- *  - Encabezado con modalidad, categoría, ponderación, fecha límite y los
- *    botones "Editar" y "Eliminar".
- *  - Instrucciones y material adjunto (descargable).
- *  - Indicadores: entregas recibidas, calificaciones asentadas y promedio.
- *  - Lista de evaluación (`GradingForm`): una fila por alumno para descargar
- *    su entrega y asentar calificación y retroalimentación. En actividades
- *    presenciales no hay entrega: solo se asienta la calificación.
- * Responde 404 si la actividad no pertenece a un grupo del profesor.
+ * Diseño estilo Apple:
+ *  - Migas al aula, pastillas (modalidad, categoría, valor), el título grande
+ *    y la fecha; acciones "Editar" y "Eliminar".
+ *  - Indicadores con anillo de avance que se dibuja al aparecer: entregas
+ *    (en línea), calificadas y el promedio de la actividad.
+ *  - Instrucciones y material descargable.
+ *  - La lista de evaluación (`GradingForm`): entregas y calificaciones, o
+ *    asentar calificaciones presenciales sin archivo.
+ * Responde 404 si la actividad no es de un grupo del profesor.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock, Download, FileText, Pencil } from "lucide-react";
+import { ChevronLeft, Download, Pencil } from "lucide-react";
 
-import { StatCard } from "@/components/shared/stat-card";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { Chip, SectionCard } from "@/components/portal/ui/primitives";
 import { DeleteTaskButton } from "@/components/teacher/delete-task-button";
 import { GradingForm } from "@/components/teacher/grading-form";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { average } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
-import { formatDateTime, formatFileSize, formatGrade, formatRelative } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatDateTime, formatFileSize, formatRelative } from "@/lib/format";
 import { getTeacherTask } from "@/services/teacher";
 
 interface PageProps {
@@ -39,7 +37,39 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: (await getTeacherTask(classId, taskId))?.task.title ?? "Actividad" };
 }
 
-/** Detalle de la actividad con la lista de evaluación. */
+/** Indicador con anillo de avance (circunferencia de radio 22). */
+function RingStat({ label, value, total, note }: { label: string; value: number; total: number; note: string }) {
+  const circumference = 2 * Math.PI * 22;
+  const pct = total ? value / total : 0;
+  return (
+    <div className="st-surface flex items-center gap-4 p-[18px]">
+      <svg viewBox="0 0 56 56" className="size-14 shrink-0 -rotate-90" role="img" aria-label={`${label}: ${value} de ${total}`}>
+        <circle cx="28" cy="28" r="22" fill="none" strokeWidth="6" className="stroke-foreground/[0.08]" />
+        {/* El trazo se dibuja al aparecer (animación st-ring) */}
+        <circle
+          cx="28"
+          cy="28"
+          r="22"
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          className="stroke-primary"
+          strokeDasharray={circumference}
+          style={{ strokeDashoffset: circumference * (1 - pct), ["--ring-len" as string]: circumference, animation: "st-ring 1s var(--ease-spring) both" }}
+        />
+      </svg>
+      <div>
+        <p className="text-[13px] text-muted-foreground">{label}</p>
+        <p className="text-[26px] leading-tight font-bold tracking-[-0.02em] tabular-nums">
+          <CountUp value={value} />
+          <span className="text-[15px] font-medium text-muted-foreground">/{total}</span>
+        </p>
+        <p className="text-xs text-muted-foreground">{note}</p>
+      </div>
+    </div>
+  );
+}
+
 export default async function TeacherTaskPage({ params }: PageProps) {
   const { classId, taskId } = await params;
   await requireRole("profesor");
@@ -49,96 +79,92 @@ export default async function TeacherTaskPage({ params }: PageProps) {
   const { task, group, course, rows, studentCount, submittedCount, gradedCount, toReviewCount } = data;
   const now = new Date();
   const taskAverage = average(rows.flatMap((r) => r.submission?.grade ?? []));
-  // Registros que se perderían al eliminar la actividad.
+  // Registros que se perderían al eliminar la actividad
   const affected = rows.filter((r) => r.submission).length;
 
   return (
-    <>
-      <Link
-        href={`/profesor/clases/${group.id}?tab=trabajo`}
-        // max-w-full + truncate: un nombre de materia largo no debe desbordar la página en móvil
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2 max-w-full")}
-      >
-        <ArrowLeft /> <span className="truncate">{course.name} · {group.section}</span>
+    <div className="mx-auto flex max-w-[72rem] flex-col gap-5">
+      <Link href={`/profesor/clases/${group.id}?tab=trabajo`} className="inline-flex max-w-full items-center gap-0.5 text-[13px] text-primary hover:underline">
+        <ChevronLeft className="size-4 shrink-0" aria-hidden /> <span className="truncate">{course.name} · {group.section}</span>
       </Link>
 
       {/* --- Encabezado --- */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <header className="st-rise flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap gap-2">
-            <Badge variant="outline">{task.mode === "online" ? "En línea" : "Presencial"}</Badge>
-            <Badge variant="secondary">{task.category}</Badge>
-            <Badge variant="secondary">{task.weight} % de la calificación</Badge>
+            <Chip tone={task.mode === "online" ? "blue" : "violet"}>{task.mode === "online" ? "En línea" : "Presencial"}</Chip>
+            <Chip>{task.category}</Chip>
+            <Chip>Vale {task.weight} %</Chip>
           </div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{task.title}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <CalendarClock className="size-4" aria-hidden />
-            {task.mode === "online" ? "Fecha límite" : "Fecha de realización"}: {formatDateTime(task.dueAt)} ·{" "}
-            {formatRelative(task.dueAt, now)}
+          <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[32px]">{task.title}</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {task.mode === "online" ? "Fecha límite" : "Se realiza"}: {formatDateTime(task.dueAt)} · {formatRelative(task.dueAt, now)}
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href={`/profesor/clases/${group.id}/tareas/${task.id}/editar`} className={buttonVariants({ variant: "outline" })}>
-            <Pencil /> Editar
+          <Link
+            href={`/profesor/clases/${group.id}/tareas/${task.id}/editar`}
+            className="st-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary/10 px-3.5 text-sm font-semibold text-primary hover:bg-primary/15"
+          >
+            <Pencil className="size-4" aria-hidden /> Editar
           </Link>
           <DeleteTaskButton classId={group.id} taskId={task.id} title={task.title} affected={affected} />
         </div>
-      </div>
+      </header>
 
       {/* --- Indicadores --- */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="st-stagger grid gap-3 sm:grid-cols-3">
         {task.mode === "online" ? (
-          <StatCard label="Entregas" value={`${submittedCount}/${studentCount}`} hint={`${toReviewCount} por revisar`} />
+          <RingStat label="Entregas" value={submittedCount} total={studentCount} note={`${toReviewCount} por revisar`} />
         ) : (
-          <StatCard label="Modalidad" value="Presencial" hint="Sin entrega de archivos" />
+          <div className="st-surface flex flex-col justify-center p-[18px]">
+            <p className="text-[13px] text-muted-foreground">Modalidad</p>
+            <p className="text-[22px] font-bold">Presencial</p>
+            <p className="text-xs text-muted-foreground">Sin entrega de archivos</p>
+          </div>
         )}
-        <StatCard
-          label="Calificadas"
-          value={`${gradedCount}/${studentCount}`}
-          hint={`${studentCount - gradedCount} sin calificación`}
-        />
-        <StatCard label="Promedio de la actividad" value={formatGrade(taskAverage)} hint="Solo alumnos calificados" />
+        <RingStat label="Calificadas" value={gradedCount} total={studentCount} note={`${studentCount - gradedCount} sin calificación`} />
+        <div className="st-surface flex flex-col justify-center p-[18px]">
+          <p className="text-[13px] text-muted-foreground">Promedio de la actividad</p>
+          <p className="text-[30px] leading-tight font-bold tracking-[-0.025em] tabular-nums">{taskAverage === null ? "—" : <CountUp value={taskAverage} decimals={1} />}</p>
+          <p className="text-xs text-muted-foreground">Solo alumnos calificados</p>
+        </div>
       </div>
 
       {/* --- Instrucciones y material --- */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Instrucciones</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed whitespace-pre-line">{task.description || "Sin instrucciones."}</p>
-          {task.attachments.length > 0 && (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {task.attachments.map((file) => (
-                <li key={file.id}>
-                  <a
-                    href={`/api/archivos/${file.id}`}
-                    download
-                    className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/60"
-                  >
-                    <FileText className="size-5 shrink-0 text-primary" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{file.name}</span>
-                      <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
-                    </span>
-                    <Download className="size-4 text-muted-foreground" aria-hidden />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <SectionCard title="Instrucciones" bodyClassName="flex flex-col gap-4 px-5 pb-5">
+        <p className="text-[15px] leading-relaxed whitespace-pre-line">{task.description || "Sin instrucciones."}</p>
+        {task.attachments.length > 0 && (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {task.attachments.map((file) => (
+              <li key={file.id}>
+                <a href={`/api/archivos/${file.id}`} download className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] px-3.5 py-3 transition-colors hover:bg-foreground/[0.07]">
+                  <span aria-hidden className="flex h-10 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[9px] font-bold text-primary uppercase">
+                    {file.name.split(".").pop()?.slice(0, 4)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{file.name}</span>
+                    <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+                  </span>
+                  <Download className="size-4 text-primary" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
 
       {/* --- Lista de evaluación --- */}
-      <h2 className="mb-3 font-heading text-lg font-medium">
-        {task.mode === "online" ? "Entregas y calificaciones" : "Asentar calificaciones"}
-      </h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">El grupo no tiene alumnos inscritos.</p>
-      ) : (
-        <GradingForm classId={group.id} taskId={task.id} mode={task.mode} rows={rows} />
-      )}
-    </>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-[19px] font-semibold tracking-[-0.012em]">{task.mode === "online" ? "Entregas y calificaciones" : "Asentar calificaciones"}</h2>
+        {rows.length === 0 ? (
+          <p className="st-surface p-5 text-sm text-muted-foreground">El grupo no tiene alumnos inscritos.</p>
+        ) : (
+          <div className="st-surface p-3 sm:p-4">
+            <GradingForm classId={group.id} taskId={task.id} mode={task.mode} rows={rows} />
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

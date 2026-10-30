@@ -1,60 +1,81 @@
 /**
- * Fila de una tarea en listas (pendientes, detalle de clase, inicio).
- *
- * Muestra un ícono según la modalidad, el título, la materia (opcional), la
- * fecha límite y el estado. Si la tarea está calificada, muestra la
- * calificación en lugar de la fecha relativa.
+ * Fila de una tarea en las listas agrupadas del alumno (inicio, pendientes,
+ * clase). Estilo lista de iOS:
+ *  - Insignia de la materia (opcional; en la página de la clase sobra).
+ *  - Título en negritas y una línea secundaria (materia, o tipo · modalidad · valor).
+ *  - A la derecha, lo que importa según el estado: la calificación, la fecha
+ *    de entrega (en ámbar si vence en menos de 48 h) o una pastilla de estado.
  */
-import Link from "next/link";
-import { ClipboardList, Users } from "lucide-react";
-
-import { TaskStatusBadge } from "@/components/shared/status-badges";
-import { CLASS_COLORS } from "@/config/class-colors";
-import { formatDateTime, formatRelative } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Chip, CourseBadge, Row, type ChipTone } from "@/components/portal/ui/primitives";
+import { TIME_ZONE } from "@/lib/format";
 import type { StudentTaskView } from "@/services/student";
+import type { StudentTaskStatus } from "@/types/lms";
 
 interface TaskListItemProps {
   view: StudentTaskView;
   now: Date;
-  /** Si es `true`, muestra el nombre de la materia (útil en listas de varias clases). */
+  /** Si es `true`, la línea secundaria es la materia (listas de varias clases). */
   showCourse?: boolean;
+  /** Muestra la insignia de color de la materia al inicio de la fila. */
+  showBadge?: boolean;
 }
 
-/** Enlace a `/alumno/clases/[NRC]/tareas/[id]` con el resumen de la tarea. */
-export function TaskListItem({ view, now, showCourse = false }: TaskListItemProps) {
+/** Vence pronto: menos de 48 h. */
+const SOON_MS = 48 * 3_600_000;
+
+/** Pastilla para los estados que no son "pendiente". */
+const STATUS_CHIP: Partial<Record<StudentTaskStatus, { tone: ChipTone; label: string }>> = {
+  faltante: { tone: "red", label: "Vencida" },
+  entregada: { tone: "green", label: "Entregada" },
+  "entregada-tarde": { tone: "amber", label: "Entregada tarde" },
+  presencial: { tone: "violet", label: "Presencial" },
+  calificada: { tone: "green", label: "Calificada" },
+};
+
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat("es-MX", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const shortFmt = new Intl.DateTimeFormat("es-MX", { timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short" });
+
+/**
+ * Fecha de entrega corta, como en Recordatorios: "Hoy 23:59", "Mañana 23:59"
+ * o "Dom 4 oct" (sin puntos ni comas de Intl). Con `withTime`, los demás días
+ * también llevan la hora: "Dom 4 oct · 23:59".
+ */
+export function dueLabel(iso: string, now: Date, withTime = false): string {
+  const due = new Date(iso);
+  const days = Math.round((Date.parse(dayKey.format(due)) - Date.parse(dayKey.format(now))) / 86_400_000);
+  if (days === 0) return `Hoy ${timeFmt.format(due)}`;
+  if (days === 1) return `Mañana ${timeFmt.format(due)}`;
+  const text = shortFmt.format(due).replace(/[.,]/g, "").replace(/ de /g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1) + (withTime ? ` · ${timeFmt.format(due)}` : "");
+}
+
+/** Fila enlazada a `/alumno/clases/[NRC]/tareas/[id]`. */
+export function TaskListItem({ view, now, showCourse = false, showBadge = true }: TaskListItemProps) {
   const { task, group, course, submission, status } = view;
-  // Las presenciales llevan ícono de grupo; las en línea, de portapapeles.
-  const Icon = task.mode === "presencial" ? Users : ClipboardList;
+  const soon = new Date(task.dueAt).getTime() - now.getTime() < SOON_MS;
+  const chip = STATUS_CHIP[status];
+
+  let trailing: React.ReactNode;
+  if (submission?.grade !== undefined) {
+    trailing = (
+      <span className="text-[17px] font-semibold tabular-nums" aria-label={`Calificación ${submission.grade}`}>
+        {submission.grade}
+      </span>
+    );
+  } else if (status === "pendiente") {
+    trailing = soon ? <Chip tone="amber">{dueLabel(task.dueAt, now)}</Chip> : <span className="text-[13px] text-muted-foreground tabular-nums">{dueLabel(task.dueAt, now)}</span>;
+  } else if (chip) {
+    trailing = <Chip tone={chip.tone}>{chip.label}</Chip>;
+  }
 
   return (
-    <Link
+    <Row
       href={`/alumno/clases/${group.id}/tareas/${task.id}`}
-      className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      {/* Ícono de la modalidad con el color de la materia, sin burbuja de fondo */}
-      <span className={cn("flex w-5 shrink-0 justify-center", CLASS_COLORS[group.lms.color].accent)}>
-        <Icon className="size-4" aria-hidden />
-      </span>
-
-      <div className="min-w-0 flex-1">
-        {/* Hasta dos líneas: en móvil una sola cortaba casi todos los títulos */}
-        <p className="line-clamp-2 text-sm font-medium">{task.title}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {showCourse && <>{course.name} · </>}
-          {task.category} · {task.weight}% · vence {formatDateTime(task.dueAt)}
-        </p>
-      </div>
-
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <TaskStatusBadge status={status} />
-        {/* Calificación si existe; si no, tiempo restante para tareas pendientes */}
-        {submission?.grade !== undefined ? (
-          <span className="text-xs font-semibold tabular-nums">{submission.grade}/100</span>
-        ) : status === "pendiente" ? (
-          <span className="text-xs text-muted-foreground">{formatRelative(task.dueAt, now)}</span>
-        ) : null}
-      </div>
-    </Link>
+      leading={showBadge ? <CourseBadge name={course.name} color={group.lms.color} /> : undefined}
+      title={<span className="line-clamp-2">{task.title}</span>}
+      subtitle={<span className="block truncate">{showCourse ? course.name : `${task.category} · ${task.mode === "presencial" ? "Presencial" : "En línea"} · ${task.weight} %`}</span>}
+      trailing={trailing}
+    />
   );
 }

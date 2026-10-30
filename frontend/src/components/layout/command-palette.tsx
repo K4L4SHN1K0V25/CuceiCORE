@@ -36,7 +36,11 @@ const noopSubscribe = () => () => {};
 /** Minúsculas y sin acentos, para que "tramites" encuentre "Trámites". */
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function CommandPalette({ roles }: { roles: Role[] }) {
+/**
+ * `triggerClassName` permite a un portal dar otro aspecto al campo de búsqueda
+ * de escritorio (p. ej. el campo relleno del portal del alumno).
+ */
+export function CommandPalette({ roles, triggerClassName }: { roles: Role[]; triggerClassName?: string }) {
   const router = useRouter();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -118,7 +122,7 @@ export function CommandPalette({ roles }: { roles: Role[] }) {
         size="sm"
         onClick={() => changeOpen(true)}
         data-tour="buscar"
-        className="hidden w-56 justify-start gap-2 text-muted-foreground md:flex"
+        className={cn("hidden w-56 justify-start gap-2 text-muted-foreground md:flex", triggerClassName)}
       >
         <Search />
         Buscar…

@@ -1,109 +1,125 @@
 /**
- * Bloque principal del inicio del alumno: responde de un vistazo "¿qué clase
- * tengo ahora o después?" y "¿qué es lo más urgente?".
+ * Bloques "Hoy" del inicio del alumno.
  *
- *  - Izquierda: clase en curso o la siguiente de hoy, con la franja del color
- *    de la materia. Si ya no hay más clases hoy, un mensaje breve.
- *  - Derecha: la actividad accionable más urgente (faltantes primero).
+ *  - `TodayCard` (escritorio y tableta): lista de las clases del día con la
+ *    hora en columna, la franja de color de la materia y, a la derecha,
+ *    "Ahora" (dorado, con la fila teñida), "En 25 min" o "Terminó".
+ *  - `NowCard` (móvil): tarjeta marino con la clase en curso o la siguiente,
+ *    una barra de avance de la sesión y cuál viene después.
  *
- * Una sola tarjeta dividida por una línea (no dos cajas de colores): la
- * jerarquía la da la tipografía, no la decoración.
- *
- * Server Component: la hora se calcula en la zona de Guadalajara al pedir la
- * página, así que "en 25 min" se actualiza al recargar o navegar.
+ * Server Components: la hora se calcula en la zona de Guadalajara al pedir la
+ * página, así que los tiempos se actualizan al recargar o navegar.
  */
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 
-import { TaskStatusBadge } from "@/components/shared/status-badges";
-import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Chip, EmptyNote, ProgressBar, SectionCard } from "@/components/portal/ui/primitives";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { toMinutes } from "@/lib/academic";
-import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { StudentTaskView } from "@/services/student";
 import type { ScheduleEntry } from "@/types/academic";
 
-interface NowNextCardProps {
+interface TodayProps {
   /** Sesiones de hoy (de cualquier orden). */
   todaySessions: ScheduleEntry[];
   /** Minutos transcurridos del día en la zona institucional. */
   nowMinutes: number;
-  /** Actividad más urgente, si hay alguna por entregar. */
-  urgent?: StudentTaskView;
-  now: Date;
 }
 
-export function NowNextCard({ todaySessions, nowMinutes, urgent, now }: NowNextCardProps) {
+/** Ordena las sesiones y ubica la actual (o la siguiente) y la posterior. */
+function plan(todaySessions: ScheduleEntry[], nowMinutes: number) {
   const sorted = [...todaySessions].sort((a, b) => toMinutes(a.session.start) - toMinutes(b.session.start));
-  // En curso: ya empezó y no ha terminado. Si no hay, la primera que aún no empieza.
-  const current = sorted.find((e) => toMinutes(e.session.start) <= nowMinutes && nowMinutes < toMinutes(e.session.end));
+  const isCurrent = (e: ScheduleEntry) => toMinutes(e.session.start) <= nowMinutes && nowMinutes < toMinutes(e.session.end);
+  const current = sorted.find(isCurrent);
   const entry = current ?? sorted.find((e) => toMinutes(e.session.start) > nowMinutes);
-  const minutesUntil = entry && !current ? toMinutes(entry.session.start) - nowMinutes : 0;
+  const after = entry ? sorted[sorted.indexOf(entry) + 1] : undefined;
+  return { sorted, isCurrent, current, entry, after };
+}
+
+/** "En 25 min" / "En 4 h" hasta que empiece una sesión. */
+function untilLabel(minutes: number): string {
+  return minutes < 60 ? `En ${minutes} min` : `En ${Math.round(minutes / 60)} h`;
+}
+
+/** Lista de las clases de hoy. */
+export function TodayCard({ todaySessions, nowMinutes, className }: TodayProps & { className?: string }) {
+  const { sorted, isCurrent } = plan(todaySessions, nowMinutes);
 
   return (
-    <Card className="mb-3 gap-0 py-0 sm:mb-4 md:grid md:grid-cols-5">
-      {/* --- Clase ahora / siguiente --- */}
-      <div className="border-b p-5 md:col-span-3 md:border-r md:border-b-0">
-        {entry ? (
-          <Link href={`/alumno/clases/${entry.group.id}`} className={cn("group block border-l-4 pl-4", CLASS_COLORS[entry.group.lms.color].border)}>
-            <p className="text-sm text-muted-foreground">
-              {current ? (
-                // "En curso" lleva el acento dorado: es lo único que pide atención inmediata
-                <span className="font-medium text-foreground">
-                  <span className="mr-1.5 inline-block size-2 rounded-full bg-highlight align-middle" aria-hidden />
-                  En curso
-                </span>
-              ) : (
-                <>Siguiente clase · {minutesUntil < 60 ? `en ${minutesUntil} min` : `a las ${entry.session.start}`}</>
-              )}
-            </p>
-            <p className="mt-1 font-heading text-2xl leading-tight font-semibold tracking-tight group-hover:underline sm:text-3xl">
-              {entry.course.name}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-              {entry.session.start}–{entry.session.end} · {entry.session.room}
-            </p>
-          </Link>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">Hoy</p>
-            <p className="mt-1 font-heading text-2xl font-semibold tracking-tight">Ya no tienes más clases</p>
-            <Link href="/alumno/horario" className="tap-target mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
-              Ver el horario de la semana <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </>
-        )}
-      </div>
+    <SectionCard title="Hoy" action={{ href: "/alumno/horario", label: "Horario completo" }} className={className}>
+      {sorted.length === 0 ? (
+        <EmptyNote icon={CalendarDays} title="Sin clases hoy" description="Aprovecha para adelantar tus entregas." />
+      ) : (
+        <ul className="st-stagger pb-1.5">
+          {sorted.map((e) => {
+            const now = isCurrent(e);
+            const ended = toMinutes(e.session.end) <= nowMinutes;
+            return (
+              <li key={`${e.group.id}-${e.session.start}`} className="border-t border-border">
+                <Link
+                  href={`/alumno/clases/${e.group.id}`}
+                  className={cn(
+                    "flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06]",
+                    now && "bg-highlight/12 hover:bg-highlight/18",
+                  )}
+                >
+                  {/* Hora de inicio en negritas y de fin debajo, en columna fija */}
+                  <span className="w-[58px] shrink-0 text-[13px] font-semibold tabular-nums">
+                    {e.session.start}
+                    <span className="block font-normal text-muted-foreground">{e.session.end}</span>
+                  </span>
+                  <span aria-hidden className={cn("w-[3px] self-stretch rounded-full", now ? "bg-highlight" : CLASS_COLORS[e.group.lms.color].cover, ended && "opacity-40")} />
+                  <span className={cn("min-w-0 flex-1", ended && "opacity-60")}>
+                    <span className="block truncate text-[15px] font-semibold">{e.course.name}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
+                      {e.session.room} · {e.group.professorName}
+                    </span>
+                  </span>
+                  {now ? (
+                    <Chip tone="gold">Ahora</Chip>
+                  ) : ended ? (
+                    <span className="text-[13px] text-muted-foreground">Terminó</span>
+                  ) : (
+                    <span className="text-[13px] text-muted-foreground tabular-nums">{untilLabel(toMinutes(e.session.start) - nowMinutes)}</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
 
-      {/* --- Lo más urgente --- */}
-      <div className="flex flex-col justify-between gap-4 p-5 md:col-span-2">
-        {urgent ? (
-          <>
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">Lo más urgente</p>
-                <TaskStatusBadge status={urgent.status} />
-              </div>
-              <p className="mt-1 line-clamp-2 font-heading text-lg leading-snug font-semibold">{urgent.task.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {/* "venció hace 3 días" / "vence mañana" según la fecha ya haya pasado */}
-                {urgent.course.name} · {new Date(urgent.task.dueAt) < now ? "venció" : "vence"} {formatRelative(urgent.task.dueAt, now)}
-              </p>
-            </div>
-            <Link href={`/alumno/clases/${urgent.group.id}/tareas/${urgent.task.id}`} className={cn(buttonVariants({ size: "sm" }), "w-fit")}>
-              {urgent.task.mode === "presencial" ? "Ver actividad" : "Ir a entregar"}
-            </Link>
-          </>
-        ) : (
-          <div>
-            <p className="text-sm text-muted-foreground">Lo más urgente</p>
-            <p className="mt-1 font-heading text-lg font-semibold">Nada pendiente</p>
-            <p className="mt-1 text-sm text-muted-foreground">Estás al día con tus entregas.</p>
-          </div>
-        )}
-      </div>
-    </Card>
+/** Tarjeta marino de móvil con la clase en curso o la siguiente; `null` si ya no hay. */
+export function NowCard({ todaySessions, nowMinutes, className }: TodayProps & { className?: string }) {
+  const { current, entry, after } = plan(todaySessions, nowMinutes);
+  if (!entry) return null;
+  // Avance de la sesión en curso (0–100)
+  const progress = current
+    ? ((nowMinutes - toMinutes(current.session.start)) / (toMinutes(current.session.end) - toMinutes(current.session.start))) * 100
+    : 0;
+
+  return (
+    <Link
+      href={`/alumno/clases/${entry.group.id}`}
+      className={cn("st-press-lg flex flex-col gap-2.5 rounded-2xl bg-[#0b1e3f] p-4 text-white shadow-[0_12px_32px_-16px_rgb(11_30_63/60%)]", className)}
+    >
+      <span className="flex items-center justify-between text-xs">
+        <span className="font-semibold tracking-[0.04em] text-[#e3b23c]">{current ? "AHORA" : "SIGUIENTE"}</span>
+        <span className="text-[#c3cde0] tabular-nums">
+          {entry.session.start} – {entry.session.end}
+        </span>
+      </span>
+      <span className="text-[19px] leading-tight font-semibold tracking-[-0.01em]">{entry.course.name}</span>
+      <span className="text-[13px] text-[#c3cde0]">{entry.session.room}</span>
+      {current && <ProgressBar value={progress} label="Avance de la clase" className="h-1 bg-white/18" barClassName="bg-[#e3b23c]" />}
+      {after && (
+        <span className="text-[13px] text-[#c3cde0]">
+          Después: {after.course.name} · {after.session.start}
+        </span>
+      )}
+    </Link>
   );
 }

@@ -1,334 +1,188 @@
 /**
- * Página principal del portal del profesor ("/profesor").
- *
- * Server Component que reúne en un solo vistazo:
- *  - Indicadores: grupos, alumnos, entregas por revisar y calificaciones
- *    presenciales por asentar.
- *  - Entregas por revisar (las que llevan más tiempo esperando primero).
- *  - Clases de hoy según el horario.
- *  - Tabla de los grupos del semestre con su promedio y pendientes.
- *  - Actividades que vencen en los próximos días, con el avance de entregas.
+ * Inicio del portal del profesor ("/profesor"), igual al mockup:
+ *  - Fecha y calendario como antetítulo, saludo con tratamiento y apellido
+ *    ("Buenos días, Dra. Vázquez") y los botones "Nueva clase" y "Nueva tarea".
+ *  - Banda dorada con lo más urgente por calificar (la entrega que lleva más
+ *    tiempo esperando o las calificaciones presenciales por asentar).
+ *  - "Mis grupos": tarjetas con alumnos, pendientes y la siguiente actividad;
+ *    los grupos con clase hoy van con contorno dorado.
+ *  - "Entregas por revisar" y "Próximas fechas límite" en listas agrupadas.
  * Los datos se leen de `services/teacher.ts` con el código del usuario en sesión.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarClock, CalendarDays, FileCheck2 } from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileCheck2 } from "lucide-react";
 
-import { WelcomeHero } from "@/components/brand/welcome-hero";
-import { NoticeBoard } from "@/components/shared/notice-board";
-import { EmptyState } from "@/components/shared/empty-state";
-import { StatCard } from "@/components/shared/stat-card";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CLASS_COLORS } from "@/config/class-colors";
-import { getNotices } from "@/config/notices";
+import { CourseBadge, Chip, EmptyNote, ProgressBar, Row, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { dueLabel } from "@/components/student/task-list-item";
+import { TeacherClassCard } from "@/components/teacher/teacher-class-card";
 import { requireRole } from "@/lib/auth/dal";
+import { formatLongDate, formatRelative, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
+import { countDistinctStudents, getReviewQueue, getTeacherClasses, getTeacherSchedule, getUpcomingTasks } from "@/services/teacher";
 import { getCurrentCalendar } from "@/services/student";
-import { formatDateTime, formatGrade, formatLongDate, formatRelative, weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import {
-  countDistinctStudents,
-  getReviewQueue,
-  getTeacherClasses,
-  getTeacherSchedule,
-  getUpcomingTasks,
-} from "@/services/teacher";
-import type { ClassSession } from "@/types/academic";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Inicio · Profesor" };
 
-/** Número máximo de entregas por revisar que se listan en el inicio. */
+/** Elementos por lista y horizonte de "Próximas fechas límite" (días). */
 const REVIEW_LIMIT = 6;
-/** Horizonte (en días) de la lista "Próximas fechas límite". */
 const UPCOMING_DAYS = 7;
 
-/**
- * Resume las sesiones de un grupo en una línea: "Lun y Mié · 07:00–08:55".
- * Si las sesiones tienen horas distintas, se listan por separado.
- */
-function sessionsSummary(sessions: ClassSession[]): string {
-  const sameTime = sessions.every((s) => s.start === sessions[0].start && s.end === sessions[0].end);
-  const dayName = (s: ClassSession) => WEEKDAY_NAMES[s.day].slice(0, 3);
-  if (sameTime && sessions.length > 0) {
-    const days = sessions.map(dayName);
-    const joined = days.length > 1 ? `${days.slice(0, -1).join(", ")} y ${days.at(-1)}` : days[0];
-    return `${joined} · ${sessions[0].start}–${sessions[0].end}`;
-  }
-  return sessions.map((s) => `${dayName(s)} ${s.start}–${s.end}`).join(" · ");
+/** Saludo según la hora en Guadalajara. */
+function greeting(minutes: number): string {
+  if (minutes < 12 * 60) return "Buenos días";
+  if (minutes < 19 * 60) return "Buenas tardes";
+  return "Buenas noches";
 }
 
-/** Construye el dashboard con los datos del profesor autenticado. */
+/** Tratamiento + primer apellido ("Dra. María Elena Vázquez Ruiz" → "Dra. Vázquez"). */
+function formalName(fullName: string): string {
+  const words = fullName.trim().split(/\s+/);
+  const hasTitle = /\.$/.test(words[0] ?? "");
+  return hasTitle && words.length >= 3 ? `${words[0]} ${words[words.length - 2]}` : words.slice(0, 2).join(" ");
+}
+
+/** Botón píldora del encabezado (36px, radio 10px, como en el mockup). */
+const HEAD_BUTTON = "st-press inline-flex h-9 items-center rounded-[10px] px-3.5 text-sm font-semibold";
+
 export default async function ProfesorDashboardPage() {
   const user = await requireRole("profesor");
   const now = new Date();
-
-  const classes = await getTeacherClasses();
-  const reviewQueue = await getReviewQueue();
-  const upcoming = await getUpcomingTasks(UPCOMING_DAYS);
-
-  // Sesiones de hoy (según el día en la zona horaria de Guadalajara).
+  const [classes, reviewQueue, upcoming, schedule, calendar] = await Promise.all([
+    getTeacherClasses(),
+    getReviewQueue(),
+    getUpcomingTasks(UPCOMING_DAYS),
+    getTeacherSchedule(),
+    getCurrentCalendar(),
+  ]);
   const today = weekdayInTimeZone(now);
-  const todaySessions = (await getTeacherSchedule()).filter((e) => e.session.day === today);
-
-  const lateCount = reviewQueue.filter((r) => r.late).length;
+  // Hora de la sesión de hoy por grupo y siguiente actividad por grupo
+  const todayAt = new Map(schedule.filter((e) => e.session.day === today).map((e) => [e.group.id, e.session.start]));
+  const nextTask = new Map<string, string>();
+  for (const u of upcoming) if (!nextTask.has(u.group.id)) nextTask.set(u.group.id, u.task.title);
   const presencialPending = classes.reduce((sum, c) => sum + c.presencialPendingCount, 0);
-  const distinctCourses = new Set(classes.map((c) => c.course.key)).size;
-  // Tratamiento + nombre de pila para el saludo ("Dra. María", "Mtro. Jorge").
-  const shortName = user.name.split(" ").slice(0, 2).join(" ");
+  const oldest = reviewQueue[0];
 
   return (
-    <>
-      {/* Bienvenida de marca (banda azul marino con el león) */}
-      <WelcomeHero
-        title={`Hola, ${shortName}`}
-        description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
-      />
+    <div className="mx-auto flex max-w-[72rem] flex-col gap-[22px]">
+      {/* --- Encabezado --- */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[13px] text-muted-foreground first-letter:uppercase">
+            {formatLongDate(now)} · {calendar}
+          </p>
+          <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[34px]">
+            {greeting(minutesInTimeZone(now))}, {formalName(user.name)}
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/profesor/clases/nueva" className={`${HEAD_BUTTON} bg-primary/10 text-primary hover:bg-primary/15`}>
+            Nueva clase
+          </Link>
+          <Link href="/profesor/tareas/nueva" className={`${HEAD_BUTTON} bg-primary text-primary-foreground`}>
+            Nueva tarea
+          </Link>
+        </div>
+      </header>
 
-      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
-      <NoticeBoard notices={getNotices("profesor", now, 4)} now={now} className="mb-6" />
+      {/* --- Lo más urgente por calificar (banda dorada) --- */}
+      {(oldest || presencialPending > 0) && (
+        <section className="st-rise flex flex-wrap items-center gap-4 rounded-2xl bg-[#e3b23c]/14 px-[18px] py-4 shadow-[0_0_0_0.5px_rgb(138_74_0/18%)]">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e3b23c] text-[#2b1f04]">
+            <ClipboardCheck className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            {oldest ? (
+              <>
+                <p className="text-[15px] font-semibold">
+                  {oldest.task.title} de {oldest.course.name} espera calificación
+                </p>
+                <p className="text-[13px] text-[#4a3606] dark:text-amber-200/80">
+                  {reviewQueue.length} {reviewQueue.length === 1 ? "entrega" : "entregas"} por revisar · la más antigua llegó {formatRelative(oldest.submission.submittedAt ?? oldest.task.dueAt, now)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[15px] font-semibold">Tienes calificaciones presenciales por asentar</p>
+                <p className="text-[13px] text-[#4a3606] dark:text-amber-200/80">{presencialPending} pares alumno-actividad sin calificación</p>
+              </>
+            )}
+          </div>
+          <Link
+            href={oldest ? `/profesor/clases/${oldest.group.id}/tareas/${oldest.task.id}` : "/profesor/calificaciones"}
+            className="st-press inline-flex h-[34px] items-center rounded-[9px] bg-[var(--st-ink)] px-3.5 text-sm font-semibold text-background"
+          >
+            Calificar
+          </Link>
+        </section>
+      )}
 
-      {/* --- Indicadores --- */}
-      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard
-          label="Grupos a cargo"
-          value={String(classes.length)}
-          hint={`${distinctCourses} ${distinctCourses === 1 ? "materia" : "materias distintas"}`}
-        />
-        <StatCard
-          label="Alumnos"
-          value={String(countDistinctStudents(classes))}
-          hint="Sin contar repeticiones entre grupos"
-        />
-        <StatCard
-          label="Entregas por revisar"
-          value={String(reviewQueue.length)}
-          hint={`${lateCount} ${lateCount === 1 ? "entregada" : "entregadas"} fuera de tiempo`}
-        />
-        <StatCard
-          label="Presenciales por calificar"
-          value={String(presencialPending)}
-          hint="Calificaciones de actividades ya realizadas"
-        />
+      {/* --- Mis grupos --- */}
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[19px] font-semibold tracking-[-0.012em]">Mis grupos</h2>
+        <span className="text-[13px] text-muted-foreground">
+          {classes.length} grupos · {countDistinctStudents(classes)} alumnos
+        </span>
       </div>
+      {classes.length === 0 ? (
+        <div className="st-surface">
+          <EmptyNote icon={ClipboardCheck} title="Aún no tienes clases" description="Crea tu primera clase para publicar actividades y avisos." />
+        </div>
+      ) : (
+        <div className="st-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {classes.map((view) => (
+            <TeacherClassCard key={view.group.id} view={view} todayAt={todayAt.get(view.group.id)} nextTask={nextTask.get(view.group.id)} />
+          ))}
+        </div>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         {/* --- Entregas por revisar --- */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Entregas por revisar</CardTitle>
-            <CardAction>
-              <Link href="/profesor/calificaciones" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Calificaciones <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="px-1">
-            {reviewQueue.length === 0 ? (
-              <EmptyState icon={FileCheck2} title="Todo revisado" description="No hay entregas esperando calificación." />
-            ) : (
-              <ul>
-                {reviewQueue.slice(0, REVIEW_LIMIT).map(({ submission, task, group, course, studentName, late }) => (
-                  <li key={`${task.id}-${submission.studentCode}`}>
-                    <Link
-                      href={`/profesor/clases/${group.id}/tareas/${task.id}`}
-                      className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      {/* Barra con el color del grupo para identificarlo de un vistazo */}
-                      <span className={cn("h-9 w-1 shrink-0 rounded-full", CLASS_COLORS[group.lms.color].cover)} aria-hidden />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{studentName}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {task.title} · {course.name}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        {late && (
-                          <Badge className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">Tarde</Badge>
-                        )}
-                        <span className="text-xs text-muted-foreground" title={formatDateTime(submission.submittedAt!)}>
-                          {formatRelative(submission.submittedAt!, now)}
-                        </span>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {reviewQueue.length > REVIEW_LIMIT && (
-              <p className="px-3 pt-2 text-xs text-muted-foreground">
-                y {reviewQueue.length - REVIEW_LIMIT} {reviewQueue.length - REVIEW_LIMIT === 1 ? "entrega más" : "entregas más"} en tus
-                grupos.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* --- Clases de hoy --- */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Clases de hoy</CardTitle>
-            <CardAction>
-              <Link href="/profesor/horario" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Horario <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {todaySessions.length === 0 ? (
-              <EmptyState icon={CalendarDays} title="Sin clases hoy" />
-            ) : (
-              todaySessions.map(({ session, group, course }) => (
-                <Link
-                  key={`${group.id}-${session.day}`}
-                  href={`/profesor/clases/${group.id}`}
-                  className="flex gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/60"
-                >
-                  <span className={cn("w-1 shrink-0 rounded-full", CLASS_COLORS[group.lms.color].cover)} aria-hidden />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{course.name}</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      {session.start} – {session.end} · {session.room}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {group.section} · {group.studentCodes.length} alumnos
-                    </p>
-                  </div>
-                </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {/* --- Mis grupos --- */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Mis grupos del semestre</CardTitle>
-            <CardAction>
-              <Link href="/profesor/clases" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Ir a mis clases <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {classes.length === 0 ? (
-              <EmptyState icon={BookOpen} title="No tienes grupos asignados este calendario" />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Grupo</TableHead>
-                      <TableHead>Horario</TableHead>
-                      <TableHead className="text-right">Alumnos</TableHead>
-                      <TableHead className="text-right">Actividades</TableHead>
-                      <TableHead className="text-right">Promedio</TableHead>
-                      <TableHead className="text-right">Pendientes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {classes.map((c) => {
-                      const pending = c.toReviewCount + c.presencialPendingCount;
-                      return (
-                        <TableRow key={c.group.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <span className={cn("h-8 w-1 shrink-0 rounded-full", CLASS_COLORS[c.group.lms.color].cover)} aria-hidden />
-                              <div>
-                                <Link href={`/profesor/clases/${c.group.id}`} className="tap-target font-medium hover:underline">
-                                  {c.course.name}
-                                </Link>
-                                <span className="block text-xs text-muted-foreground">
-                                  {c.course.key} · {c.group.section} · NRC {c.group.id}
-                                </span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs whitespace-nowrap tabular-nums">{sessionsSummary(c.group.sessions)}</TableCell>
-                          <TableCell className="text-right tabular-nums">{c.studentCount}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {c.taskCount}
-                            {/* Suma de ponderaciones: ayuda a detectar si aún falta repartir el 100 % */}
-                            <span className="block text-xs text-muted-foreground">{c.totalWeight} % ponderado</span>
-                          </TableCell>
-                          <TableCell className="text-right font-medium tabular-nums">{formatGrade(c.groupAverage)}</TableCell>
-                          <TableCell className="text-right">
-                            {pending === 0 ? (
-                              <span className="text-xs text-muted-foreground">Al día</span>
-                            ) : (
-                              <Badge variant="secondary" className="tabular-nums">
-                                {pending} por calificar
-                              </Badge>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <SectionCard title="Entregas por revisar" action={{ href: "/profesor/tareas", label: "Tareas" }} bodyClassName="pb-1.5">
+          {reviewQueue.length === 0 ? (
+            <EmptyNote icon={FileCheck2} title="Todo revisado" description="No hay entregas esperando calificación." />
+          ) : (
+            <RowList className="border-t border-border">
+              {reviewQueue.slice(0, REVIEW_LIMIT).map((r) => (
+                <Row
+                  key={`${r.task.id}-${r.studentName}`}
+                  href={`/profesor/clases/${r.group.id}/tareas/${r.task.id}`}
+                  leading={<CourseBadge name={r.course.name} color={r.group.lms.color} />}
+                  title={<span className="block truncate">{r.task.title}</span>}
+                  subtitle={<span className="block truncate">{r.studentName} · {r.course.name}</span>}
+                  trailing={r.late ? <Chip tone="amber">Con retraso</Chip> : <span className="text-xs text-muted-foreground">{formatRelative(r.submission.submittedAt ?? r.task.dueAt, now)}</span>}
+                />
+              ))}
+            </RowList>
+          )}
+        </SectionCard>
 
         {/* --- Próximas fechas límite --- */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Próximas fechas límite</CardTitle>
-            <CardAction>
-              <Link href="/profesor/tareas" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Ver tareas <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {upcoming.length === 0 ? (
-              <EmptyState
-                icon={CalendarClock}
-                title={`Nada vence en los próximos ${UPCOMING_DAYS} días`}
-                description="Publica nuevas actividades desde la sección de tareas."
-              />
-            ) : (
-              <ul className="grid gap-3 md:grid-cols-2">
-                {upcoming.map(({ task, group, course, submittedCount, studentCount }) => (
-                  <li key={task.id} className="flex flex-col gap-2 rounded-lg border p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{task.title}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {course.name} · {group.section}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="shrink-0">
-                        {task.mode === "presencial" ? "Presencial" : "En línea"}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground" title={formatDateTime(task.dueAt)}>
-                      Vence {formatRelative(task.dueAt, now)} · {task.weight} % de la calificación
-                    </p>
-                    {/* Las presenciales no reciben archivos: no tiene sentido medir entregas */}
-                    {task.mode === "online" && (
-                      <div className="flex items-center gap-2">
-                        <Progress
-                          value={(submittedCount / studentCount) * 100}
-                          className="flex-1"
-                          aria-label={`Entregas de ${task.title}`}
-                        />
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {submittedCount}/{studentCount} entregas
-                        </span>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+        <SectionCard title="Próximas fechas límite" bodyClassName="pb-1.5">
+          {upcoming.length === 0 ? (
+            <EmptyNote icon={CalendarClock} title="Sin fechas esta semana" />
+          ) : (
+            <RowList className="border-t border-border">
+              {upcoming.map((u) => (
+                <li key={`${u.group.id}-${u.task.id}`}>
+                  <Link href={`/profesor/clases/${u.group.id}/tareas/${u.task.id}`} className="flex flex-col gap-1.5 px-5 py-3 transition-colors hover:bg-foreground/[0.03]">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-[15px] font-semibold">{u.task.title}</span>
+                      <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{dueLabel(u.task.dueAt, now)}</span>
+                    </span>
+                    <span className="text-[13px] text-muted-foreground">
+                      {u.course.name} · {u.group.section}
+                      {u.task.mode === "online" ? ` · ${u.submittedCount}/${u.studentCount} entregas` : " · presencial"}
+                    </span>
+                    {/* Avance de entregas: barra que crece */}
+                    {u.task.mode === "online" && <ProgressBar value={(u.submittedCount / Math.max(1, u.studentCount)) * 100} label={`Entregas de ${u.task.title}`} className="h-1" />}
+                  </Link>
+                </li>
+              ))}
+            </RowList>
+          )}
+        </SectionCard>
       </div>
-    </>
+    </div>
   );
 }

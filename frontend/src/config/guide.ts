@@ -54,11 +54,22 @@ const COMMON_STEPS: TourStep[] = [
   },
 ];
 
+/**
+ * Pasos comunes para los portales con diseño propio (alumno y administrativo):
+ * no tienen recuadro de ayuda ni tablero de avisos (la ayuda vive en Guía) y
+ * su menú es de una línea por sección, así que el texto del menú cambia.
+ */
+function portalSteps(menuBody: string): TourStep[] {
+  return COMMON_STEPS.filter((s) => !s.targets?.some((t) => t === "ayuda" || t === "avisos")).map((s) =>
+    s.targets?.includes("menu") ? { ...s, body: menuBody } : s,
+  );
+}
+
 /** Recorrido completo de cada portal. */
 export const TOUR: Record<Role, TourStep[]> = {
   alumno: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones. Junto a Pendientes ves cuántas actividades te faltan por entregar."),
     {
       targets: ["nav:/alumno/clases", "menu-movil"],
       title: "Tus clases",
@@ -71,7 +82,7 @@ export const TOUR: Record<Role, TourStep[]> = {
   ],
   profesor: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones. Junto a Tareas ves cuántas entregas esperan calificación."),
     {
       targets: ["nav:/profesor/tareas", "menu-movil"],
       title: "Tareas",
@@ -84,7 +95,7 @@ export const TOUR: Record<Role, TourStep[]> = {
   ],
   admin: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones y, abajo, los filtros de la bandeja. Junto a Solicitudes ves cuántas esperan que alguien las tome."),
     {
       targets: ["nav:/admin/solicitudes", "menu-movil"],
       title: "Solicitudes",

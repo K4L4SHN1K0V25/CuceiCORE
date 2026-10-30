@@ -1,23 +1,22 @@
 "use client";
 
 /**
- * Tabla de alumnos de todos los grupos del profesor, con filtros en el
- * navegador (sin volver a pedir datos al servidor):
+ * Alumnos de todos los grupos del profesor como lista agrupada (avatar,
+ * grupo, seguimiento y promedio), con filtros en el navegador (sin volver a
+ * pedir datos al servidor):
  *  - Buscador por nombre o código (ignora acentos y mayúsculas).
  *  - Selector de grupo.
- *  - "Solo en riesgo": promedio reprobatorio o actividades faltantes.
+ *  - "Solo en riesgo" (interruptor estilo iOS): promedio reprobatorio o
+ *    actividades faltantes.
  */
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PASSING_GRADE } from "@/lib/academic";
 import { formatGrade } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 /** Fila serializable que recibe la tabla desde el Server Component. */
 export interface StudentTableRow {
@@ -56,17 +55,18 @@ export function StudentsTable({ rows, groups }: { rows: StudentTableRow[]; group
 
   return (
     <div className="flex flex-col gap-4">
+      {/* --- Filtros: búsqueda, grupo e interruptor "Solo en riesgo" --- */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
+        <label className="flex h-9 min-w-56 flex-1 items-center gap-2 rounded-[10px] bg-foreground/[0.06] px-3 text-sm focus-within:ring-2 focus-within:ring-ring/50">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar por nombre o código"
-            className="pl-8"
             aria-label="Buscar alumnos"
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
           />
-        </div>
+        </label>
         <NativeSelect value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Filtrar por grupo">
           <NativeSelectOption value="">Todos los grupos</NativeSelectOption>
           {groups.map((g) => (
@@ -75,74 +75,57 @@ export function StudentsTable({ rows, groups }: { rows: StudentTableRow[]; group
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlyRisk} onChange={(e) => setOnlyRisk(e.target.checked)} className="size-4 accent-primary" />
+        {/* Interruptor estilo iOS: la perilla se desliza con resorte */}
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <input type="checkbox" role="switch" checked={onlyRisk} onChange={(e) => setOnlyRisk(e.target.checked)} className="peer sr-only" />
+          <span
+            aria-hidden
+            className="relative h-[26px] w-[44px] rounded-full bg-foreground/[0.15] transition-colors peer-checked:bg-[#1e7b4f] peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60 after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-white after:shadow-[0_2px_4px_rgb(0_0_0/20%)] after:transition-transform after:duration-500 after:ease-[var(--ease-spring)] peer-checked:after:translate-x-[18px]"
+          />
           Solo en riesgo
         </label>
       </div>
-
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <p className="text-[13px] text-muted-foreground" aria-live="polite">
         {visible.length} de {rows.length} registros
       </p>
 
-      <div className="overflow-x-auto rounded-xl border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Alumno</TableHead>
-              <TableHead>Grupo</TableHead>
-              <TableHead className="text-right">Evaluado</TableHead>
-              <TableHead className="text-right">Promedio</TableHead>
-              <TableHead>Seguimiento</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.map((r) => (
-              <TableRow key={`${r.groupId}-${r.code}`}>
-                {/* El nombre pasa a dos líneas en vez de empujar las demás columnas fuera de vista */}
-                <TableCell className="max-w-56 min-w-40 whitespace-normal">
-                  <span className="block font-medium [overflow-wrap:anywhere]">{r.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
-                </TableCell>
-                <TableCell>
-                  <Link href={`/profesor/clases/${r.groupId}?tab=alumnos`} className="text-sm hover:underline">
-                    {r.groupLabel}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{r.gradedWeight} %</TableCell>
-                <TableCell
-                  className={cn(
-                    "text-right font-medium tabular-nums",
-                    r.average !== null && r.average < PASSING_GRADE && "text-destructive",
-                  )}
-                >
-                  {formatGrade(r.average)}
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {r.missingCount > 0 && (
-                      <Badge className="border-transparent bg-destructive/10 text-destructive">
-                        {r.missingCount} {r.missingCount === 1 ? "faltante" : "faltantes"}
-                      </Badge>
-                    )}
-                    {r.lateCount > 0 && (
-                      <Badge className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">{r.lateCount} con retraso</Badge>
-                    )}
-                    {r.missingCount === 0 && r.lateCount === 0 && <span className="text-xs text-muted-foreground">Al corriente</span>}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {visible.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  Sin coincidencias.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {/* --- Lista agrupada --- */}
+      <ul className="st-surface st-stagger overflow-hidden py-1.5">
+        {visible.map((r, i) => (
+          <li key={`${r.groupId}-${r.code}`} className={cn("flex flex-wrap items-center gap-x-3.5 gap-y-1 px-5 py-3 sm:flex-nowrap", i > 0 && "border-t border-border")}>
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+              {getInitials(r.name)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{r.name}</span>
+              <span className="text-[13px] text-muted-foreground">
+                <span className="tabular-nums">{r.code}</span> ·{" "}
+                <Link href={`/profesor/clases/${r.groupId}?tab=alumnos`} className="hover:text-primary hover:underline">
+                  {r.groupLabel}
+                </Link>
+              </span>
+            </span>
+            <span className="flex flex-wrap gap-1.5 pl-[3.125rem] sm:pl-0">
+              {r.missingCount > 0 && (
+                <span className="rounded-full bg-[#b3261e]/10 px-2.5 py-[3px] text-xs font-semibold text-[#9a2019] dark:text-red-300">
+                  {r.missingCount} {r.missingCount === 1 ? "faltante" : "faltantes"}
+                </span>
+              )}
+              {r.lateCount > 0 && (
+                <span className="rounded-full bg-[#b25e00]/12 px-2.5 py-[3px] text-xs font-semibold text-[#8a4a00] dark:text-amber-300">{r.lateCount} con retraso</span>
+              )}
+              {r.missingCount === 0 && r.lateCount === 0 && <span className="text-xs text-muted-foreground">Al corriente</span>}
+            </span>
+            <span className="text-right">
+              <span className={cn("block text-[20px] leading-none font-bold tabular-nums", r.average !== null && r.average < PASSING_GRADE && "text-destructive")}>
+                {formatGrade(r.average)}
+              </span>
+              <span className="text-[11px] text-muted-foreground tabular-nums">{r.gradedWeight} % evaluado</span>
+            </span>
+          </li>
+        ))}
+        {visible.length === 0 && <li className="px-5 py-10 text-center text-sm text-muted-foreground">Sin coincidencias.</li>}
+      </ul>
     </div>
   );
 }

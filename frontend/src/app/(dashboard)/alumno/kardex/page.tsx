@@ -1,20 +1,18 @@
 /**
- * Página "Kardex y promedios" ("/alumno/kardex").
- *
- * Indicadores: promedio general, créditos (con avance), materias aprobadas y
- * materias pendientes por reprobación. Debajo, el historial agrupado por
- * calendario escolar con el promedio de cada uno. Cada calificación se pinta
- * por rango (ver `gradeTone`) y los extraordinarios se etiquetan.
+ * "Kardex y promedios" ("/alumno/kardex"), igual al mockup:
+ *  - Título grande con carrera e ingreso; acción "Solicitar kardex certificado".
+ *  - Indicadores (cifras que cuentan) y una gráfica con el promedio de cada
+ *    calendario: las barras crecen al aparecer y el más reciente va en dorado.
+ *  - Control segmentado por calendario (el indicador se desliza): una tabla
+ *    a la vez, con tipo (ordinario / extraordinario) y calificación por rango.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
+import { BookMarked } from "lucide-react";
 
-
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "@/components/shared/stat-card";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { Chip, EmptyNote, LargeTitle } from "@/components/portal/ui/primitives";
+import { SegmentPanel, Segmented } from "@/components/portal/ui/segmented";
 import { requireRole } from "@/lib/auth/dal";
 import { formatGrade } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -23,95 +21,147 @@ import { getKardexView, getStudentProfile } from "@/services/student";
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Kardex y promedios" };
 
-/** Color de una calificación por rango: excelente, buena, suficiente o no acreditada. */
+/** Color de la calificación por rango: excelente, buena, suficiente o no acreditada. */
 function gradeTone(grade: number) {
-  if (grade >= 90) return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300";
-  if (grade >= 80) return "bg-sky-500/15 text-sky-800 dark:text-sky-300";
-  if (grade >= 60) return "bg-amber-500/15 text-amber-800 dark:text-amber-300";
-  return "bg-destructive/10 text-destructive";
+  if (grade >= 90) return "text-[#17633f] dark:text-emerald-300";
+  if (grade >= 80) return "text-foreground";
+  if (grade >= 60) return "text-[#8a4a00] dark:text-amber-300";
+  return "text-[#9a2019] dark:text-red-300";
 }
 
-/** Resumen académico e historial por calendario (el más reciente primero). */
+/** Piso de la gráfica: las barras arrancan en 50 para que las diferencias se noten. */
+const CHART_FLOOR = 50;
+
+/** Indicador con cifra grande que cuenta. */
+function Stat({ label, value, decimals = 1, suffix }: { label: string; value: number | null; decimals?: number; suffix?: string }) {
+  return (
+    <div className="st-surface flex flex-col gap-1 px-[18px] py-4">
+      <p className="text-[13px] text-muted-foreground">{label}</p>
+      <p className="text-[30px] leading-tight font-bold tracking-[-0.025em] tabular-nums">
+        {value === null ? "—" : <CountUp value={value} decimals={decimals} />}
+        {suffix && <span className="text-[15px] font-medium tracking-normal text-muted-foreground"> {suffix}</span>}
+      </p>
+    </div>
+  );
+}
+
+/** Resumen académico, gráfica por calendario e historial (uno a la vez). */
 export default async function StudentKardexPage() {
   await requireRole("alumno");
-  const profile = await getStudentProfile();
-  const kardex = await getKardexView();
-  const creditsPct = (kardex.approvedCredits / kardex.requiredCredits) * 100;
+  const [profile, kardex] = await Promise.all([getStudentProfile(), getKardexView()]);
+  const calendars = kardex.calendars;
+  const latest = calendars.at(-1);
 
   return (
     <>
-      <PageHeader
+      <LargeTitle
+        eyebrow={`${profile?.career ?? ""} · Ingreso ${profile?.admissionCalendar ?? "—"}`}
         title="Kardex y promedios"
-        description={`${profile?.career ?? ""} (${profile?.careerKey ?? ""}) · Ingreso ${profile?.admissionCalendar ?? "—"} · Tutor: ${profile?.tutor ?? "—"}`}
+        actions={
+          <Link
+            href="/alumno/tramites/documentos?tipo=kardex-certificado"
+            className="st-press inline-flex h-[34px] items-center rounded-[9px] bg-primary/10 px-3.5 text-[13px] font-semibold text-primary hover:bg-primary/15"
+          >
+            Solicitar kardex certificado
+          </Link>
+        }
       />
 
-      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {/* Franja de color por indicador para distinguirlos de un vistazo */}
-        <StatCard label="Promedio general" value={formatGrade(kardex.generalAverage)} className="border-l-4 border-l-emerald-600" />
-        <StatCard label="Créditos aprobados" className="border-l-4 border-l-blue-700" value={`${kardex.approvedCredits}/${kardex.requiredCredits}`}>
-          <Progress value={creditsPct} aria-label="Avance de créditos" />
-          <p className="text-xs text-muted-foreground">{creditsPct.toFixed(1)} % del plan</p>
-        </StatCard>
-        <StatCard label="Materias aprobadas" value={String(kardex.approvedCount)} className="border-l-4 border-l-violet-600" />
-        <StatCard
-          label="Materias por acreditar"
-          value={String(kardex.pendingFailedCount)}
-          hint="Cursadas sin calificación aprobatoria"
-          className={cn("border-l-4", kardex.pendingFailedCount > 0 ? "border-l-destructive" : "border-l-amber-500")}
-        />
+      {/* --- Indicadores + gráfica --- */}
+      <div className="st-stagger mb-5 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_1.6fr]">
+        <Stat label="Promedio general" value={kardex.generalAverage} />
+        <Stat label={`Último semestre${latest ? ` (${latest.calendar})` : ""}`} value={latest?.average ?? null} />
+        <Stat label="Créditos" value={kardex.approvedCredits} decimals={0} suffix={`de ${kardex.requiredCredits}`} />
+        <div className="st-surface flex flex-col gap-2 px-[18px] py-3.5">
+          <p className="text-[13px] text-muted-foreground">Promedio por calendario</p>
+          <div
+            role="img"
+            aria-label={`Promedios: ${calendars.map((c) => `${c.calendar} ${formatGrade(c.average)}`).join(", ")}`}
+            className="flex h-[92px] items-stretch gap-2.5"
+          >
+            {calendars.map((c, i) => (
+              <div key={c.calendar} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[11px] font-semibold tabular-nums">{formatGrade(c.average)}</span>
+                {/* Pista que ocupa el espacio libre; la barra va anclada abajo con altura proporcional
+                    a lo que el promedio supera el piso, y crece con retraso escalonado */}
+                <span className="relative w-full flex-1">
+                  <span
+                    className={cn(
+                      "st-grow-y absolute inset-x-0 bottom-0 rounded-[5px]",
+                      i === calendars.length - 1 ? "bg-highlight" : "bg-[#1f5fad] dark:bg-[#5b8fd6]",
+                    )}
+                    style={{
+                      height: `${Math.max(8, (((c.average ?? CHART_FLOOR) - CHART_FLOOR) / (100 - CHART_FLOOR)) * 100)}%`,
+                      animationDelay: `${150 + i * 70}ms`,
+                    }}
+                  />
+                </span>
+                <span className="text-[10px] text-muted-foreground">{c.calendar}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-6">
-        {/* Se invierte el orden para mostrar primero el calendario más reciente */}
-        {[...kardex.calendars].reverse().map(({ calendar, rows, average }) => (
-          <Card key={calendar}>
-            <CardHeader>
-              <CardTitle>Calendario {calendar}</CardTitle>
-              <CardAction className="text-sm text-muted-foreground">
-                Promedio:{" "}
-                <span className={cn("rounded-md px-2 py-0.5 font-semibold tabular-nums", average !== null && gradeTone(average))}>{formatGrade(average)}</span>
-              </CardAction>
-            </CardHeader>
-            <CardContent className="overflow-x-auto px-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary/5 hover:bg-primary/5">
-                    <TableHead className="pl-4">Clave</TableHead>
-                    <TableHead>Materia</TableHead>
-                    <TableHead className="text-right">Créditos</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead className="pr-4 text-right">Calificación</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map(({ entry, course, passed }) => (
-                    <TableRow key={`${entry.courseKey}-${entry.type}`}>
-                      <TableCell className="pl-4 font-mono text-xs">{course.key}</TableCell>
-                      <TableCell>{course.name}</TableCell>
-                      <TableCell className="text-right tabular-nums">{course.credits}</TableCell>
-                      <TableCell>
-                        {entry.type === "extraordinario" ? (
-                          <Badge variant="outline">Extraordinario</Badge>
-                        ) : (
-                          <span className="text-muted-foreground">Ordinario</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="pr-4 text-right">
-                        <span className={cn("inline-block min-w-10 rounded-md px-2 py-0.5 text-center font-semibold tabular-nums", gradeTone(entry.grade))}>
-                          {entry.grade}
-                          {!passed && <span className="ml-1 text-xs font-normal">(NA)</span>}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {calendars.length === 0 ? (
+        <div className="st-surface">
+          <EmptyNote icon={BookMarked} title="Tu kardex está vacío" description="Aquí aparecerán tus materias cursadas." />
+        </div>
+      ) : (
+        <Segmented
+          label="Calendario"
+          defaultValue={latest!.calendar}
+          items={calendars.map((c) => ({ value: c.calendar, label: c.calendar }))}
+        >
+          {calendars.map(({ calendar, rows, average }) => (
+            <SegmentPanel key={calendar} value={calendar}>
+              <div className="st-surface overflow-x-auto">
+                <table className="w-full min-w-[30rem] text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th className="px-[18px] py-2.5 font-semibold">Materia</th>
+                      <th className="py-2.5 font-semibold">Créditos</th>
+                      <th className="py-2.5 font-semibold">Tipo</th>
+                      <th className="px-[18px] py-2.5 text-right font-semibold">Calificación</th>
+                    </tr>
+                  </thead>
+                  <tbody className="st-stagger">
+                    {rows.map(({ entry, course, passed }) => (
+                      <tr key={`${entry.courseKey}-${entry.type}`} className="border-t border-border">
+                        <td className="px-[18px] py-[11px]">
+                          {course.name}
+                          <span className="ml-2 font-mono text-[11px] text-muted-foreground">{course.key}</span>
+                        </td>
+                        <td className="py-[11px] tabular-nums">{course.credits}</td>
+                        <td className="py-[11px]">
+                          {entry.type === "extraordinario" ? (
+                            <Chip tone="amber">Extraordinario</Chip>
+                          ) : !passed ? (
+                            <Chip tone="red">Ordinario · no acreditada</Chip>
+                          ) : (
+                            <span className="text-[13px] text-muted-foreground">Ordinario</span>
+                          )}
+                        </td>
+                        <td className={cn("px-[18px] py-[11px] text-right font-semibold tabular-nums", gradeTone(entry.grade))}>{entry.grade}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-border">
+                      <td className="px-[18px] py-3 text-[13px] text-muted-foreground" colSpan={3}>
+                        Promedio del calendario {calendar}
+                      </td>
+                      <td className="px-[18px] py-3 text-right font-semibold tabular-nums">{formatGrade(average)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </SegmentPanel>
+          ))}
+        </Segmented>
+      )}
       <p className="mt-3 text-xs text-muted-foreground">
-        Colores: verde 90–100, azul 80–89, ámbar 60–79, rojo NA = No acreditada (calificación menor a 60). El promedio general considera todas las calificaciones registradas.
+        {kardex.approvedCount} materias acreditadas · {kardex.pendingFailedCount} por acreditar. Verde 90–100, ámbar 60–79, rojo = no acreditada (menor a 60).
       </p>
     </>
   );

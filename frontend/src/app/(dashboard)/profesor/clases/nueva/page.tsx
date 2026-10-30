@@ -7,14 +7,12 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { LargeTitle } from "@/components/portal/ui/primitives";
 import { ClassForm } from "@/components/teacher/class-form";
-import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
 import { getCurrentCalendar } from "@/services/student";
-import { cn } from "@/lib/utils";
 import { getCourseOptions, getStudentDirectory } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
@@ -24,12 +22,14 @@ export const metadata: Metadata = { title: "Nueva clase" };
 export default async function NewClassPage() {
   await requireRole("profesor");
   return (
-    <>
-      <Link href="/profesor/clases" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Mis clases
+    <div className="mx-auto max-w-[72rem]">
+      <Link href="/profesor/clases" className="mb-3 inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
+        <ChevronLeft className="size-4" aria-hidden /> Mis clases
       </Link>
-      <PageHeader title="Nueva clase" description={`Se creará en el calendario ${(await getCurrentCalendar())}.`} />
-      <ClassForm courses={await getCourseOptions()} students={await getStudentDirectory()} />
-    </>
+      <LargeTitle title="Nueva clase" eyebrow={`Se creará en el calendario ${(await getCurrentCalendar())}.`} />
+      <section className="st-surface st-rise p-5 sm:p-6">
+        <ClassForm courses={await getCourseOptions()} students={await getStudentDirectory()} />
+      </section>
+    </div>
   );
 }

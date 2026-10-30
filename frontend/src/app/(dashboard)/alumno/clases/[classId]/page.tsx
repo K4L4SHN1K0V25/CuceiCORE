@@ -1,40 +1,34 @@
 /**
  * Aula virtual de una clase ("/alumno/clases/[classId]", donde classId es el NRC).
  *
- * Estructura (similar a Google Classroom):
- *  - Portada con materia, profesor, horario y descripción de la clase.
- *  - Pestaña "Tablón": avisos del profesor y próximas entregas.
- *  - Pestaña "Trabajo de clase": todas las actividades agrupadas por categoría.
- *  - Pestaña "Calificaciones": tabla con ponderaciones, calificaciones y el
- *    cálculo del promedio actual.
+ * Diseño estilo Apple (igual al mockup):
+ *  - Portada azul en degradado con migas, nombre de la materia en título
+ *    grande, datos del grupo y el horario a la derecha.
+ *  - Control segmentado con indicador que se desliza: "Tareas" (lista agrupada
+ *    en Próximas / Entregadas / Calificadas), "Tablón" (avisos) y
+ *    "Calificaciones" (tabla con ponderaciones).
+ *  - Columna lateral: promedio parcial (cifra que cuenta y barra que crece) y
+ *    el último aviso del profesor.
  * Si el alumno no está inscrito en el NRC, se responde con 404.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Megaphone } from "lucide-react";
+import { ChevronLeft, ClipboardList, Megaphone } from "lucide-react";
 
-import { EmptyState } from "@/components/shared/empty-state";
-import { TaskStatusBadge } from "@/components/shared/status-badges";
 import { TaskListItem } from "@/components/student/task-list-item";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CLASS_COLORS } from "@/config/class-colors";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { Chip, EmptyNote, GroupLabel, ProgressBar, RowList } from "@/components/portal/ui/primitives";
+import { SegmentPanel, Segmented } from "@/components/portal/ui/segmented";
+import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
-import { formatDateTime, formatGrade, formatRelative, WEEKDAY_NAMES } from "@/lib/format";
-import { cn, getInitials } from "@/lib/utils";
-import { getStudentClass } from "@/services/student";
-import type { TaskCategory } from "@/types/lms";
+import { formatDate, formatDateTime, formatGrade, WEEKDAY_NAMES } from "@/lib/format";
+import { getInitials } from "@/lib/utils";
+import { getStudentClass, type StudentTaskView } from "@/services/student";
 
 interface PageProps {
   params: Promise<{ classId: string }>;
 }
-
-/** Orden en que se muestran las categorías en "Trabajo de clase". */
-const CATEGORY_ORDER: TaskCategory[] = ["Proyecto", "Examen", "Práctica", "Tarea", "Participación"];
 
 /** Título dinámico de la pestaña: nombre de la materia. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -43,7 +37,30 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: (await getStudentClass(classId))?.course.name ?? "Clase" };
 }
 
-/** Renderiza la portada y las tres pestañas de la clase. */
+/** Grupo de filas con su rótulo; no se pinta si está vacío. */
+function TaskGroup({ label, items, now }: { label: string; items: StudentTaskView[]; now: Date }) {
+  if (items.length === 0) return null;
+  return (
+    <>
+      <GroupLabel>{label}</GroupLabel>
+      <RowList>
+        {items.map((v) => (
+          <TaskListItem key={v.task.id} view={v} now={now} showBadge={false} />
+        ))}
+      </RowList>
+    </>
+  );
+}
+
+/** "Lun y Mié 07:00–08:55" cuando todas las sesiones comparten horario y aula. */
+function sessionsSummary(sessions: { day: number; start: string; end: string; room: string }[]) {
+  const same = sessions.every((s) => s.start === sessions[0]!.start && s.end === sessions[0]!.end && s.room === sessions[0]!.room);
+  if (!same || sessions.length === 0) return null;
+  const days = sessions.map((s) => WEEKDAY_NAMES[s.day]!.slice(0, 3)).join(" y ");
+  return { line1: `${days} ${sessions[0]!.start}–${sessions[0]!.end}`, line2: sessions[0]!.room };
+}
+
+/** Portada, pestañas y columna lateral de la clase. */
 export default async function StudentClassPage({ params }: PageProps) {
   const { classId } = await params;
   await requireRole("alumno");
@@ -52,178 +69,172 @@ export default async function StudentClassPage({ params }: PageProps) {
 
   const { group, course, grades, tasks, announcements, studentCount } = data;
   const now = new Date();
-  const upcoming = tasks.filter((t) => t.status === "pendiente").slice(0, 4);
-  const color = CLASS_COLORS[group.lms.color];
+  // Por estado: lo que falta hacer, lo entregado sin nota y lo ya calificado
+  const pending = tasks.filter((t) => isActionable(t.status));
+  const graded = tasks.filter((t) => t.submission?.grade !== undefined);
+  const delivered = tasks.filter((t) => !pending.includes(t) && !graded.includes(t));
+  const lastNotice = announcements[0];
+  const summary = sessionsSummary(group.sessions);
 
   return (
-    <>
-      <Link href="/alumno/clases" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Mis clases
-      </Link>
-
-      {/* --- Portada: encabezado tipográfico con franja del color de la materia --- */}
-      <header className={cn("mb-6 border-l-4 pl-4", color.border)}>
-        <p className="font-mono text-xs text-muted-foreground">
-          {course.key} · Sección {group.section} · NRC {group.id} · {course.credits} créditos
-        </p>
-        <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{course.name}</h1>
-        <p className="mt-1">{group.professorName}</p>
-        {group.lms.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{group.lms.description}</p>}
-        {/* Sesiones semanales y tamaño del grupo: una pastilla con el tinte de la materia por sesión */}
-        <p className="mt-3 flex flex-wrap gap-2 text-sm">
-          {group.sessions.map((s) => (
-            <span key={s.day} className={cn("rounded-md px-2 py-0.5 tabular-nums", color.tint)}>
-              <span className={cn("font-medium", color.accent)}>{WEEKDAY_NAMES[s.day]}</span> {s.start}–{s.end} · {s.room}
-            </span>
-          ))}
-          <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">{studentCount} alumnos</span>
-        </p>
-      </header>
-
-      <Tabs defaultValue="tablon">
-        {/* Base UI Tabs: cada TabsTrigger activa el TabsContent con el mismo `value` */}
-        {/* Control segmentado más alto; la pestaña activa se rellena con el color de la materia */}
-        <TabsList
-          variant="default"
-          className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-10"
-        >
-          {[
-            ["tablon", "Tablón"],
-            ["trabajo", "Trabajo de clase"],
-            ["calificaciones", "Calificaciones"],
-          ].map(([value, label]) => (
-            <TabsTrigger key={value} value={value} className={cn("px-4 dark:data-active:border-transparent", color.tab)}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {/* ======================= Tablón ======================= */}
-        <TabsContent value="tablon" className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:order-2">
-            <CardHeader>
-              <CardTitle>Próximas entregas</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 text-sm">
-              {upcoming.length === 0 ? (
-                <p className="text-muted-foreground">No hay entregas próximas.</p>
-              ) : (
-                // Cada entrega es una nota con el tinte y la franja de la materia
-                upcoming.map((v) => (
-                  <Link
-                    key={v.task.id}
-                    href={`/alumno/clases/${group.id}/tareas/${v.task.id}`}
-                    className={cn("rounded-md border-l-4 px-3 py-2 transition-opacity hover:opacity-80", color.tint, color.border)}
-                  >
-                    <span className="block font-medium">{v.task.title}</span>
-                    <span className="text-xs text-muted-foreground">Vence {formatRelative(v.task.dueAt, now)}</span>
-                  </Link>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="flex flex-col gap-4 lg:col-span-2">
-            {announcements.length === 0 ? (
-              <EmptyState icon={Megaphone} title="Sin avisos" description="El profesor aún no ha publicado avisos." />
+    <div className="flex flex-col gap-5">
+      {/* --- Portada azul en degradado (marino en oscuro) --- */}
+      <header className="-mx-4 -mt-6 flex flex-col gap-3 bg-gradient-to-b from-[#1f5fad] to-[#174a87] px-4 pt-6 pb-6 text-white sm:mx-0 sm:mt-0 sm:rounded-[20px] sm:px-8 sm:pt-7 dark:from-[#16325e] dark:to-[#0b1e3f]">
+        <Link href="/alumno/clases" className="inline-flex w-fit items-center gap-0.5 text-[13px] text-white/85 hover:text-white">
+          <ChevronLeft className="size-4" aria-hidden /> Mis clases
+        </Link>
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[34px]">{course.name}</h1>
+            <p className="mt-1.5 text-sm text-white/85 tabular-nums">
+              {course.key} · {group.section} · NRC {group.id} · {group.professorName}
+            </p>
+          </div>
+          <p className="shrink-0 text-[13px] text-white/85 md:text-right">
+            {summary ? (
+              <>
+                {summary.line1}
+                <br />
+                {summary.line2}
+              </>
             ) : (
-              announcements.map((a) => (
-                <Card key={a.id}>
-                  <CardContent className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                      {getInitials(a.authorName.replace(/^(Dra?|Mtr[oa]|Ing|Lic)\.\s*/, ""))}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium">{a.authorName}</p>
-                      <p className="text-xs text-muted-foreground">{formatDateTime(a.createdAt)}</p>
-                      <p className="mt-2 text-sm whitespace-pre-line">{a.body}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+              group.sessions.map((s) => (
+                <span key={s.day} className="block tabular-nums">
+                  {WEEKDAY_NAMES[s.day]} {s.start}–{s.end} · {s.room}
+                </span>
               ))
             )}
-          </div>
-        </TabsContent>
+          </p>
+        </div>
+      </header>
 
-        {/* ======================= Trabajo de clase ======================= */}
-        <TabsContent value="trabajo" className="flex flex-col gap-6">
-          {CATEGORY_ORDER.map((category) => {
-            const items = tasks.filter((t) => t.task.category === category);
-            if (items.length === 0) return null;
-            return (
-              <section key={category}>
-                <h2 className="mb-1 border-b pb-2 font-heading text-lg font-medium">{category}</h2>
-                <div className="flex flex-col">
-                  {items.map((v) => (
-                    <TaskListItem key={v.task.id} view={v} now={now} />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </TabsContent>
-
-        {/* ======================= Calificaciones ======================= */}
-        <TabsContent value="calificaciones" className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Promedio actual: {formatGrade(grades.currentAverage)}</CardTitle>
-              <CardDescription>
-                Llevas {grades.earnedPoints.toFixed(1)} de {grades.gradedWeight} puntos posibles en lo evaluado ({grades.gradedWeight} % del curso).
-                La calificación final se obtiene al completar el 100 %.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Progress value={grades.gradedWeight} aria-label="Porcentaje del curso evaluado" />
-            </CardContent>
-          </Card>
-
-          {/* Contenedor con scroll horizontal para que la tabla no desborde en móviles */}
-          <div className="overflow-x-auto rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Actividad</TableHead>
-                  <TableHead>Categoría</TableHead>
-                  <TableHead className="text-right">Ponderación</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Calificación</TableHead>
-                  <TableHead className="text-right">Puntos</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tasks.map(({ task, submission, status }) => (
-                  <TableRow key={task.id}>
-                    <TableCell className="max-w-64 truncate font-medium">
-                      <Link href={`/alumno/clases/${group.id}/tareas/${task.id}`} className="hover:underline">
-                        {task.title}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{task.category}</TableCell>
-                    <TableCell className="text-right tabular-nums">{task.weight} %</TableCell>
-                    <TableCell>
-                      <TaskStatusBadge status={status} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{submission?.grade ?? "—"}</TableCell>
-                    {/* Puntos = calificación × ponderación / 100 */}
-                    <TableCell className="text-right tabular-nums">
-                      {submission?.grade !== undefined ? ((submission.grade * task.weight) / 100).toFixed(1) : "—"}
-                    </TableCell>
-                  </TableRow>
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px]">
+        <Segmented
+          label="Secciones de la clase"
+          defaultValue="tareas"
+          items={[
+            { value: "tablon", label: "Tablón" },
+            { value: "tareas", label: "Tareas" },
+            { value: "calificaciones", label: "Calificaciones" },
+          ]}
+          className="min-w-0"
+        >
+          {/* ======================= Tablón ======================= */}
+          <SegmentPanel value="tablon" className="flex flex-col gap-3">
+            {group.lms.description && <p className="st-surface px-5 py-4 text-[15px] leading-relaxed">{group.lms.description}</p>}
+            {announcements.length === 0 ? (
+              <div className="st-surface">
+                <EmptyNote icon={Megaphone} title="Sin avisos" description="El profesor aún no ha publicado avisos." />
+              </div>
+            ) : (
+              <ul className="st-stagger flex flex-col gap-3">
+                {announcements.map((a) => (
+                  <li key={a.id} className="st-surface flex gap-3 px-5 py-4">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                      {getInitials(a.authorName.replace(/^(Dra?|Mtr[oa]|Ing|Lic)\.\s*/, ""))}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{a.authorName}</p>
+                      <p className="text-xs text-muted-foreground">{formatDateTime(a.createdAt)}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{a.body}</p>
+                    </div>
+                  </li>
                 ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={2}>Total</TableCell>
-                  <TableCell className="text-right tabular-nums">{grades.totalWeight} %</TableCell>
-                  <TableCell colSpan={2} />
-                  <TableCell className="text-right tabular-nums">{grades.earnedPoints.toFixed(1)}</TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
+              </ul>
+            )}
+          </SegmentPanel>
+
+          {/* ======================= Tareas ======================= */}
+          <SegmentPanel value="tareas">
+            <section className="st-surface overflow-hidden pb-1.5">
+              {tasks.length === 0 ? (
+                <EmptyNote icon={ClipboardList} title="Aún no hay actividades" description="Cuando el profesor publique tareas aparecerán aquí." />
+              ) : (
+                <>
+                  <TaskGroup label="Próximas" items={pending} now={now} />
+                  <TaskGroup label="Entregadas" items={delivered} now={now} />
+                  <TaskGroup label="Calificadas" items={graded} now={now} />
+                </>
+              )}
+            </section>
+          </SegmentPanel>
+
+          {/* ======================= Calificaciones ======================= */}
+          <SegmentPanel value="calificaciones">
+            {/* Scroll horizontal para que la tabla no desborde en móviles */}
+            <div className="st-surface overflow-x-auto">
+              <table className="w-full min-w-[34rem] text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-muted-foreground">
+                    <th className="px-5 py-3 font-semibold">Actividad</th>
+                    <th className="py-3 font-semibold">Tipo</th>
+                    <th className="py-3 text-right font-semibold">Valor</th>
+                    <th className="py-3 text-right font-semibold">Calificación</th>
+                    <th className="px-5 py-3 text-right font-semibold">Puntos</th>
+                  </tr>
+                </thead>
+                <tbody className="st-stagger">
+                  {tasks.map(({ task, submission }) => (
+                    <tr key={task.id} className="border-t border-border">
+                      <td className="max-w-64 truncate px-5 py-3 font-medium">
+                        <Link href={`/alumno/clases/${group.id}/tareas/${task.id}`} className="hover:underline">
+                          {task.title}
+                        </Link>
+                      </td>
+                      <td className="py-3 text-muted-foreground">{task.category}</td>
+                      <td className="py-3 text-right tabular-nums">{task.weight} %</td>
+                      <td className="py-3 text-right font-semibold tabular-nums">{submission?.grade ?? "—"}</td>
+                      {/* Puntos = calificación × ponderación / 100 */}
+                      <td className="px-5 py-3 text-right tabular-nums">
+                        {submission?.grade !== undefined ? ((submission.grade * task.weight) / 100).toFixed(1) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border font-semibold">
+                    <td className="px-5 py-3" colSpan={2}>
+                      Total
+                    </td>
+                    <td className="py-3 text-right tabular-nums">{grades.totalWeight} %</td>
+                    <td />
+                    <td className="px-5 py-3 text-right tabular-nums">{grades.earnedPoints.toFixed(1)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </SegmentPanel>
+        </Segmented>
+
+        {/* --- Columna lateral --- */}
+        <aside className="st-stagger flex flex-col gap-4 lg:pt-12">
+          <div className="st-surface flex flex-col gap-2.5 p-[18px]">
+            <p className="text-[13px] text-muted-foreground">Tu promedio parcial</p>
+            <CountUp value={grades.currentAverage ?? 0} decimals={1} className="text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums" />
+            <ProgressBar value={grades.gradedWeight} label="Porcentaje del curso evaluado" />
+            <p className="text-[13px] text-muted-foreground">
+              {grades.gradedWeight} % del curso evaluado · {formatGrade(grades.currentAverage)} de 100
+            </p>
           </div>
-        </TabsContent>
-      </Tabs>
-    </>
+          <div className="st-surface flex flex-col gap-2.5 p-[18px]">
+            <h2 className="text-[15px] font-semibold">Último aviso</h2>
+            {lastNotice ? (
+              <>
+                <p className="line-clamp-5 text-sm leading-relaxed whitespace-pre-line">{lastNotice.body}</p>
+                <p className="text-[13px] text-muted-foreground">
+                  {lastNotice.authorName.split(" ").slice(0, 2).join(" ")} · {formatDate(lastNotice.createdAt)}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">El profesor aún no ha publicado avisos.</p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip>{studentCount} alumnos</Chip>
+            <Chip>{course.credits} créditos</Chip>
+          </div>
+        </aside>
+      </div>
+    </div>
   );
 }

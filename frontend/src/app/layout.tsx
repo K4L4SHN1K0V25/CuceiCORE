@@ -6,7 +6,7 @@
  * de cliente vive en `components/providers.tsx`.
  */
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Manrope, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Manrope, Space_Grotesk } from "next/font/google";
 
 import { Providers } from "@/components/providers";
 import { siteConfig } from "@/config/site";
@@ -23,6 +23,13 @@ const manrope = Manrope({
 //   (terminales rectos, números con carácter) sin sentirse formal.
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
+  subsets: ["latin"],
+});
+
+// - Inter: fuente del portal del alumno (diseño estilo Apple). Solo se usa
+//   dentro de ese portal, que la activa con sus propios tokens en globals.css.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -58,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${manrope.variable} ${spaceGrotesk.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${spaceGrotesk.variable} ${inter.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>

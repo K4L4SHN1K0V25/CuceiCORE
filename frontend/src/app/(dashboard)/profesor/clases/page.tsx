@@ -1,56 +1,51 @@
 /**
- * Página "Mis clases" del profesor ("/profesor/clases").
- *
- * Muestra una tarjeta por cada grupo que imparte en el calendario en curso
- * (varios grupos simultáneos, incluso de la misma materia) y el botón para
- * crear una clase nueva.
+ * "Mis clases" del profesor ("/profesor/clases"): los grupos del calendario
+ * en curso como tarjetas (las mismas del inicio) con el botón "Nueva clase".
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Plus } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
+import { EmptyNote, LargeTitle } from "@/components/portal/ui/primitives";
 import { TeacherClassCard } from "@/components/teacher/teacher-class-card";
-import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
+import { weekdayInTimeZone } from "@/lib/format";
 import { getCurrentCalendar } from "@/services/student";
-import { countDistinctStudents, getTeacherClasses } from "@/services/teacher";
+import { countDistinctStudents, getTeacherClasses, getTeacherSchedule, getUpcomingTasks } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Mis clases · Profesor" };
 
-/** Cuadrícula de grupos del profesor. */
 export default async function TeacherClassesPage() {
   await requireRole("profesor");
-  const classes = await getTeacherClasses();
-  const newClassButton = (
-    <Link href="/profesor/clases/nueva" className={buttonVariants()}>
-      <Plus /> Nueva clase
-    </Link>
-  );
+  const [classes, calendar, schedule, upcoming] = await Promise.all([getTeacherClasses(), getCurrentCalendar(), getTeacherSchedule(), getUpcomingTasks(14)]);
+  const today = weekdayInTimeZone(new Date());
+  const todayAt = new Map(schedule.filter((e) => e.session.day === today).map((e) => [e.group.id, e.session.start]));
+  const nextTask = new Map<string, string>();
+  for (const u of upcoming) if (!nextTask.has(u.group.id)) nextTask.set(u.group.id, u.task.title);
 
   return (
-    <>
-      <PageHeader
+    <div className="mx-auto max-w-[72rem]">
+      <LargeTitle
+        eyebrow={`Calendario ${calendar} · ${classes.length} grupos · ${countDistinctStudents(classes)} alumnos`}
         title="Mis clases"
-        description={`Calendario ${(await getCurrentCalendar())} · ${classes.length} grupos · ${countDistinctStudents(classes)} alumnos`}
-        actions={newClassButton}
+        actions={
+          <Link href="/profesor/clases/nueva" className="st-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-sm font-semibold text-primary-foreground">
+            <Plus className="size-4" aria-hidden /> Nueva clase
+          </Link>
+        }
       />
       {classes.length === 0 ? (
-        <EmptyState
-          icon={BookOpen}
-          title="Aún no tienes clases"
-          description="Crea tu primera clase para publicar actividades y avisos."
-          action={newClassButton}
-        />
+        <div className="st-surface">
+          <EmptyNote icon={BookOpen} title="Aún no tienes clases" description="Crea tu primera clase para publicar actividades y avisos." />
+        </div>
       ) : (
-        <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="st-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {classes.map((view) => (
-            <TeacherClassCard key={view.group.id} view={view} />
+            <TeacherClassCard key={view.group.id} view={view} todayAt={todayAt.get(view.group.id)} nextTask={nextTask.get(view.group.id)} />
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

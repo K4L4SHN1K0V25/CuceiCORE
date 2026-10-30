@@ -8,15 +8,12 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import { ChevronLeft, BookOpen } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
+import { EmptyNote, LargeTitle } from "@/components/portal/ui/primitives";
 import { TaskForm } from "@/components/teacher/task-form";
-import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
 import { toDateTimeLocal } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { getCommittedWeights, getTaughtGroupOptions, getTemplateOptions } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
@@ -42,25 +39,26 @@ export default async function NewTaskPage({ searchParams }: PageProps) {
   const backHref = preselected.length ? `/profesor/clases/${preselected[0]}?tab=trabajo` : "/profesor/tareas";
 
   return (
-    <>
-      <Link href={backHref} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Volver
+    <div className="mx-auto max-w-[72rem]">
+      <Link href={backHref} className="mb-3 inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
+        <ChevronLeft className="size-4" aria-hidden /> Volver
       </Link>
-      <PageHeader
-        title="Nueva actividad"
-        description="Publica una tarea en línea o registra una actividad presencial. Puedes publicarla en varios grupos a la vez."
-      />
+      <LargeTitle title="Nueva actividad" eyebrow="Publica una tarea en línea o registra una actividad presencial. Puedes publicarla en varios grupos a la vez." />
       {options.length === 0 ? (
-        <EmptyState icon={BookOpen} title="Primero crea una clase" />
+        <div className="st-surface">
+          <EmptyNote icon={BookOpen} title="Primero crea una clase" description="Las actividades se publican en tus grupos." />
+        </div>
       ) : (
-        <TaskForm
+        <section className="st-surface st-rise p-5 sm:p-6">
+          <TaskForm
           groups={options.map(({ group, course }) => ({ id: group.id, label: `${course.name} · ${group.section}` }))}
           committedWeights={await getCommittedWeights()}
           templates={await getTemplateOptions()}
           preselected={preselected}
           defaultDueAt={suggestedDueAt()}
-        />
+          />
+        </section>
       )}
-    </>
+    </div>
   );
 }

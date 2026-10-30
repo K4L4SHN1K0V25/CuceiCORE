@@ -1,65 +1,52 @@
 /**
- * "Módulo de solicitudes varias y aclaraciones" ("/alumno/tramites/aclaraciones").
- *
- * La primera lista de SIATCE como tarjetas: cada una abre el formulario del
- * trámite (`/alumno/tramites/nuevo?tipo=…`), donde se elige la opción (la
- * segunda lista) y se escribe el mensaje. Son trámites sin costo.
+ * "Aclaraciones" ("/alumno/tramites/aclaraciones"): la primera lista de
+ * SIATCE de solicitudes varias como lista estilo Ajustes. Cada fila (ícono en
+ * cuadro de color, descripción, opciones y plazo) abre el formulario del
+ * trámite (`/alumno/tramites/nuevo?tipo=…`). Todos son sin costo.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, Clock } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { IconTile, Row, RowList } from "@/components/portal/ui/primitives";
 import { INQUIRY_OPTIONS, INQUIRY_TYPES, REQUEST_TYPES } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
-import { cn } from "@/lib/utils";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Solicitudes varias y aclaraciones" };
 
-/** Tarjetas de los trámites disponibles para el estatus del alumno. */
+/** Color del cuadro de cada trámite (se repite si hay más tipos que colores). */
+const TONES = ["bg-[#6e4fc4]", "bg-[#1f5fad]", "bg-[#0e7c86]", "bg-[#b25e00]", "bg-[#b3261e]", "bg-slate-600"];
+
+/** Lista de los trámites de aclaración disponibles. */
 export default async function InquiriesPage() {
   await requireRole("alumno");
 
   return (
     <>
-      <Link href="/alumno/tramites" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Trámites
-      </Link>
-      <PageHeader
-        title="Solicitudes varias y aclaraciones"
-        description="Elige el tipo de trámite y después una de sus opciones. Control Escolar te responde por escrito."
-      />
-
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {INQUIRY_TYPES.map((type) => {
-          const info = REQUEST_TYPES[type];
-          const Icon = info.icon;
-          return (
-            <Link
-              key={type}
-              href={`/alumno/tramites/nuevo?tipo=${type}`}
-              className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <Card className="h-full transition-colors group-hover:border-primary/40">
-                <CardHeader>
-                  <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <CardTitle>{info.title}</CardTitle>
-                  <CardDescription>{info.description}</CardDescription>
-                  <p className="mt-2 text-xs text-muted-foreground">{Object.values(INQUIRY_OPTIONS[type]).join(" · ")}</p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="size-3" aria-hidden /> Sin costo · {info.processingDays} días hábiles · {info.area}
-                  </p>
-                </CardHeader>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
+      <p className="mb-4 text-[13px] text-muted-foreground">Elige el trámite y después una de sus opciones. Control Escolar te responde por escrito.</p>
+      <section className="st-surface overflow-hidden py-1.5">
+        <RowList>
+          {INQUIRY_TYPES.map((type, i) => {
+            const info = REQUEST_TYPES[type];
+            return (
+              <Row
+                key={type}
+                href={`/alumno/tramites/nuevo?tipo=${type}`}
+                leading={<IconTile icon={info.icon} className={TONES[i % TONES.length]!} />}
+                title={info.title}
+                subtitle={
+                  <>
+                    {info.description}
+                    <span className="mt-1 block text-xs text-foreground/75">{Object.values(INQUIRY_OPTIONS[type]).join(" · ")}</span>
+                  </>
+                }
+                trailing={<span className="hidden text-[13px] text-muted-foreground sm:inline">{info.processingDays} días · sin costo</span>}
+                chevron
+                className="py-3.5"
+              />
+            );
+          })}
+        </RowList>
+      </section>
     </>
   );
 }

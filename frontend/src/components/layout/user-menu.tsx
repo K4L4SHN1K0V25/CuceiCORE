@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { logout } from "@/lib/auth/actions";
 import { dashboardPathFor } from "@/lib/routes";
-import { getInitials } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { ROLE_LABELS, type Role } from "@/types/roles";
 import type { User } from "@/types/user";
 
@@ -37,10 +37,16 @@ interface UserMenuProps {
   user: User;
   /** Portal (rol) que se está visualizando; se excluye de "Cambiar de portal". */
   activeRole: Role;
+  /** Disparador propio (p. ej. la tarjeta de usuario del sidebar del alumno); por defecto, el avatar. */
+  children?: React.ReactNode;
+  /** Clases del disparador cuando se usa uno propio. */
+  triggerClassName?: string;
+  /** Lado en que se abre el panel: abajo (encabezado) o arriba (pie del sidebar). */
+  side?: "top" | "bottom";
 }
 
 /** Avatar clicable con el menú desplegable del usuario. */
-export function UserMenu({ user, activeRole }: UserMenuProps) {
+export function UserMenu({ user, activeRole, children, triggerClassName, side = "bottom" }: UserMenuProps) {
   // `useTransition` marca el cierre de sesión como pendiente mientras la
   // Server Action se ejecuta, para mostrar un indicador de carga.
   const [isLoggingOut, startTransition] = useTransition();
@@ -51,16 +57,21 @@ export function UserMenu({ user, activeRole }: UserMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-tour="usuario"
-        className="relative flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+        className={cn(
+          "relative flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5",
+          triggerClassName,
+        )}
         aria-label="Menú de usuario"
       >
         {/* Sin foto de perfil: el avatar muestra las iniciales del nombre */}
-        <Avatar>
-          <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-        </Avatar>
+        {children ?? (
+          <Avatar>
+            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+          </Avatar>
+        )}
       </DropdownMenuTrigger>
-      {/* `align="end"` alinea el panel al borde derecho del avatar para que no se salga de la pantalla */}
-      <DropdownMenuContent align="end" className="w-64">
+      {/* `align="end"` alinea el panel al borde derecho del avatar; arriba (pie del sidebar) se alinea al inicio */}
+      <DropdownMenuContent align={side === "top" ? "start" : "end"} side={side} className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-foreground">{user.name}</span>

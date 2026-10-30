@@ -8,7 +8,7 @@
  */
 import type { Metadata } from "next";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { LargeTitle } from "@/components/portal/ui/primitives";
 import { StudentsTable, type StudentTableRow } from "@/components/teacher/students-table";
 import { requireRole } from "@/lib/auth/dal";
 import { getTaughtGroupOptions, getTeacherStudents } from "@/services/teacher";
@@ -38,9 +38,9 @@ export default async function TeacherStudentsPage() {
   const distinct = new Set(rows.map((r) => r.code)).size;
 
   return (
-    <>
-      <PageHeader title="Alumnos" description={`${distinct} alumnos en ${groups.length} grupos.`} />
+    <div className="mx-auto max-w-[72rem]">
+      <LargeTitle eyebrow={`${distinct} alumnos en ${groups.length} grupos`} title="Alumnos" />
       <StudentsTable rows={rows} groups={groups} />
-    </>
+    </div>
   );
 }

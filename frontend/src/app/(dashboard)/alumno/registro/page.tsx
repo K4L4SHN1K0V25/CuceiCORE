@@ -1,14 +1,15 @@
 /**
- * Página "Armar horario" ("/alumno/registro").
+ * "Armar horario" ("/alumno/registro").
  *
  * Prepara en el servidor la oferta del calendario (la misma del trámite de
  * alta) y el horario actual del alumno, y los pasa al componente de cliente
- * `ScheduleBuilder`, donde se eligen grupos y se registra la selección.
+ * `ScheduleBuilder`: oferta en listas agrupadas con botón +/✓, "Mi selección"
+ * como carrito y la vista previa de la semana.
  */
 import type { Metadata } from "next";
 
-import { PageHeader } from "@/components/layout/page-header";
 import { ScheduleBuilder } from "@/components/student/schedule-builder";
+import { LargeTitle } from "@/components/portal/ui/primitives";
 import { requireRole } from "@/lib/auth/dal";
 import { getAltaOptions, getCurrentCalendar, getSchedule } from "@/services/student";
 
@@ -22,9 +23,9 @@ export default async function StudentRegistrationPage() {
 
   return (
     <>
-      <PageHeader
+      <LargeTitle
+        eyebrow={`Calendario ${calendar} · un grupo por materia; los que no tienen cupo o chocan con tu horario se bloquean`}
         title="Armar horario"
-        description={`Calendario ${calendar} · Elige un grupo por materia; los que no tienen cupo o se traslapan con tu horario aparecen bloqueados.`}
       />
       <ScheduleBuilder offer={offer} current={current} calendar={calendar} />
     </>

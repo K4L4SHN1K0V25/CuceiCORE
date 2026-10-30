@@ -1,13 +1,10 @@
 /**
- * Estado de carga del portal del profesor.
- *
- * Next.js lo muestra automáticamente (mediante React Suspense) mientras se
- * renderiza en el servidor cualquier página bajo "/profesor"; el sidebar y el
- * encabezado permanecen visibles.
+ * Estado de carga del portal del profesor: Next.js lo muestra mientras se
+ * renderiza cualquier página del portal; el sidebar permanece y el contenido
+ * se sustituye por el esqueleto con la forma del diseño (`PortalSkeleton`).
  */
-import { PageSkeleton } from "@/components/shared/page-skeleton";
+import { PortalSkeleton } from "@/components/portal/portal-skeleton";
 
-/** Esqueleto genérico: título, fila de indicadores y bloque de contenido. */
-export default function TeacherLoading() {
-  return <PageSkeleton />;
+export default function Loading() {
+  return <PortalSkeleton />;
 }

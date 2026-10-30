@@ -1,44 +1,28 @@
 /**
- * Página principal del portal del alumno ("/alumno").
+ * Inicio del portal del alumno ("/alumno"), diseño estilo Apple.
  *
- * Server Component que reúne en un solo vistazo (diseño tipo "bento"):
- *  - Bloque principal: clase en curso/siguiente y la entrega más urgente.
- *  - Indicadores: promedio general, promedio del semestre, créditos y pendientes.
- *  - Próximas entregas (pendientes y faltantes).
- *  - Clases de hoy según el horario.
- *  - Trámites recientes.
- * Los datos se leen de la capa de servicios con el código del usuario en sesión.
+ *  - Saludo según la hora y el nombre de pila en título grande.
+ *  - "Hoy" (clases del día) junto a cuatro indicadores 2×2 cuyas cifras
+ *    cuentan hasta su valor: promedio general, créditos (con barra que crece),
+ *    semestre y trámites en curso.
+ *  - "Por entregar": actividades accionables, las vencidas primero.
+ *  - Móvil: tarjeta marino "Ahora" en lugar de la lista de hoy y solo los dos
+ *    indicadores principales.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, CalendarDays, FileText } from "lucide-react";
+import { BookOpenCheck } from "lucide-react";
 
-import { WelcomeHero } from "@/components/brand/welcome-hero";
-import { NoticeBoard } from "@/components/shared/notice-board";
-import { EmptyState } from "@/components/shared/empty-state";
-import { StatCard } from "@/components/shared/stat-card";
-import { RequestStatusBadge } from "@/components/shared/status-badges";
-import { NowNextCard } from "@/components/student/now-next-card";
+import { NowCard, TodayCard } from "@/components/student/now-next-card";
 import { TaskListItem } from "@/components/student/task-list-item";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { CLASS_COLORS } from "@/config/class-colors";
-import { REQUEST_TYPES } from "@/config/request-types";
-import { getNotices } from "@/config/notices";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { EmptyNote, ProgressBar, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { REQUEST_STATUS, REQUEST_TYPES } from "@/config/request-types";
 import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
-import { formatDate, formatGrade, formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
+import { formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  getKardexView,
-  getSchedule,
-  getStudentClasses,
-  getStudentProfile,
-  getStudentRequests,
-  getStudentTasks,
-  semesterAverage,
-} from "@/services/student";
+import { getKardexView, getSchedule, getStudentProfile, getStudentRequests, getStudentTasks } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Inicio · Alumno" };
@@ -46,152 +30,116 @@ export const metadata: Metadata = { title: "Inicio · Alumno" };
 /** Número máximo de entregas que se listan en el inicio. */
 const UPCOMING_LIMIT = 5;
 
-/** Construye el dashboard con los datos del alumno autenticado. */
+/** Saludo según la hora en Guadalajara (minutos del día). */
+function greeting(minutes: number): string {
+  if (minutes < 12 * 60) return "Buenos días";
+  if (minutes < 19 * 60) return "Buenas tardes";
+  return "Buenas noches";
+}
+
+/** Nombre de pila: el nombre completo sin los dos apellidos ("Ana Sofía Ramírez Torres" → "Ana Sofía"). */
+function givenName(fullName: string): string {
+  const words = fullName.trim().split(/\s+/);
+  return words.slice(0, Math.max(1, words.length - 2)).join(" ");
+}
+
+/** Indicador: etiqueta gris, cifra grande que cuenta y una nota o barra. */
+function Stat({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("st-surface flex flex-col gap-1.5 p-[18px]", className)}>
+      <p className="text-[13px] text-muted-foreground">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Construye el inicio con los datos del alumno autenticado. */
 export default async function AlumnoDashboardPage() {
   const user = await requireRole("alumno");
   const now = new Date();
+  const nowMinutes = minutesInTimeZone(now);
 
-  const profile = await getStudentProfile();
-  const kardex = await getKardexView();
-  const classes = await getStudentClasses();
-  const tasks = await getStudentTasks();
-  const requests = (await getStudentRequests()).slice(0, 3);
+  const [profile, kardex, tasks, requests, schedule] = await Promise.all([
+    getStudentProfile(),
+    getKardexView(),
+    getStudentTasks(),
+    getStudentRequests(),
+    getSchedule(),
+  ]);
 
-  // Las faltantes (vencidas) se muestran primero; luego las pendientes por fecha.
+  // Las vencidas primero; luego las pendientes por fecha.
   const actionable = tasks.filter((t) => isActionable(t.status));
   const upcoming = [...actionable.filter((t) => t.status === "faltante"), ...actionable.filter((t) => t.status === "pendiente")];
-
-  // Sesiones de hoy (según el día en la zona horaria de Guadalajara).
-  const today = weekdayInTimeZone(now);
-  const todaySessions = (await getSchedule()).filter((e) => e.session.day === today);
-
+  const todaySessions = schedule.filter((e) => e.session.day === weekdayInTimeZone(now));
   const creditsPct = (kardex.approvedCredits / kardex.requiredCredits) * 100;
-  // Solo el nombre de pila para el saludo.
-  const firstName = user.name.split(" ")[0];
+  // Trámites en curso (enviados o en revisión); el más reciente da la nota
+  const openRequests = requests.filter((r) => r.status === "enviada" || r.status === "en-revision");
+  const numberClass = "text-[34px] leading-none font-bold tracking-[-0.025em] tabular-nums";
 
   return (
-    <>
-      {/* Bienvenida de marca (banda azul marino con el león) */}
-      <WelcomeHero
-        title={`Hola, ${firstName}`}
-        description={`${formatLongDate(now)} · ${profile?.career ?? ""} · ${profile?.currentSemester ?? "—"}.º semestre`}
-      />
+    <div className="flex flex-col gap-6">
+      {/* --- Saludo en título grande --- */}
+      <header>
+        <p className="text-[13px] text-muted-foreground">
+          {greeting(nowMinutes)}
+          {/* En móvil no hay barra con la fecha: va junto al saludo */}
+          <span className="md:hidden"> · {formatLongDate(now)}</span>
+        </p>
+        <h1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[34px]">{givenName(user.name)}</h1>
+      </header>
 
-      {/* --- Bloque principal: ahora/siguiente + lo más urgente --- */}
-      <NowNextCard todaySessions={todaySessions} nowMinutes={minutesInTimeZone(now)} urgent={upcoming[0]} now={now} />
+      {/* Móvil: la clase en curso o la siguiente */}
+      <NowCard todaySessions={todaySessions} nowMinutes={nowMinutes} className="sm:hidden" />
 
-      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
-      <NoticeBoard notices={getNotices("alumno", now, 4)} now={now} className="mb-6" />
+      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <TodayCard todaySessions={todaySessions} nowMinutes={nowMinutes} className="hidden sm:flex" />
 
-      {/* --- Indicadores --- */}
-      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Promedio general" value={formatGrade(kardex.generalAverage)} hint="Todas las materias del kardex" />
-        <StatCard
-          label="Promedio del semestre"
-          value={formatGrade(semesterAverage(classes))}
-          hint="Sobre las actividades ya calificadas"
-        />
-        <StatCard
-          label="Créditos"
-          value={`${kardex.approvedCredits}/${kardex.requiredCredits}`}
-          hint={`${creditsPct.toFixed(0)} % del plan de estudios`}
-        >
-          <Progress value={creditsPct} aria-label="Avance de créditos" />
-        </StatCard>
-        <StatCard
-          label="Por entregar"
-          value={String(actionable.length)}
-          hint={`${actionable.filter((t) => t.status === "faltante").length} con fecha vencida`}
-        />
+        {/* --- Indicadores 2×2 --- */}
+        <div className="st-stagger grid grid-cols-2 gap-3 self-start">
+          <Stat label="Promedio general">
+            <CountUp value={kardex.generalAverage ?? 0} decimals={1} className={numberClass} />
+            <p className="text-[13px] text-muted-foreground">{kardex.approvedCount} materias acreditadas</p>
+          </Stat>
+          <Stat label="Créditos">
+            <p className={numberClass}>
+              <CountUp value={kardex.approvedCredits} />
+              <span className="text-[17px] font-medium tracking-normal text-muted-foreground"> / {kardex.requiredCredits}</span>
+            </p>
+            <ProgressBar value={creditsPct} label="Avance de créditos" className="mt-1" />
+          </Stat>
+          <Stat label="Semestre" className="hidden sm:flex">
+            <p className={numberClass}>{profile?.currentSemester ?? "—"}.º</p>
+            <p className="truncate text-[13px] text-muted-foreground">{profile?.career ?? ""}</p>
+          </Stat>
+          <Link href="/alumno/tramites" className="st-press-lg hidden rounded-2xl sm:block">
+            <Stat label="Trámites" className="h-full">
+              <CountUp value={openRequests.length} className={numberClass} />
+              <p className="truncate text-[13px] text-muted-foreground">
+                {openRequests[0]
+                  ? `${REQUEST_TYPES[openRequests[0].details.type].title} ${REQUEST_STATUS[openRequests[0].status].label.toLowerCase()}`
+                  : "Nada en revisión"}
+              </p>
+            </Stat>
+          </Link>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* --- Próximas entregas --- */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Próximas entregas</CardTitle>
-            <CardAction>
-              <Link href="/alumno/pendientes" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Ver todo <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="px-1">
-            {upcoming.length === 0 ? (
-              <EmptyState icon={BookOpenCheck} title="¡Estás al día!" description="No tienes actividades pendientes." />
-            ) : (
-              upcoming.slice(0, UPCOMING_LIMIT).map((view) => <TaskListItem key={view.task.id} view={view} now={now} showCourse />)
-            )}
-          </CardContent>
-        </Card>
-
-        {/* --- Clases de hoy --- */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Clases de hoy</CardTitle>
-            <CardAction>
-              <Link href="/alumno/horario" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Horario <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {todaySessions.length === 0 ? (
-              <EmptyState icon={CalendarDays} title="Sin clases hoy" />
-            ) : (
-              todaySessions.map(({ session, group, course }) => (
-                <Link
-                  key={`${group.id}-${session.day}`}
-                  href={`/alumno/clases/${group.id}`}
-                  className="flex gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/60"
-                >
-                  {/* Barra vertical con el color de la clase */}
-                  <span className={cn("w-1 shrink-0 rounded-full", CLASS_COLORS[group.lms.color].cover)} aria-hidden />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{course.name}</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      {session.start} – {session.end} · {session.room}
-                    </p>
-                  </div>
-                </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {/* --- Trámites recientes --- */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Trámites recientes</CardTitle>
-            <CardAction>
-              <Link href="/alumno/tramites" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Ir a trámites <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {requests.length === 0 ? (
-              <EmptyState icon={FileText} title="No has solicitado trámites" />
-            ) : (
-              <ul className="divide-y">
-                {requests.map((r) => (
-                  <li key={r.id}>
-                    <Link href={`/alumno/tramites/${r.id}`} className="flex items-center justify-between gap-3 py-3 hover:underline">
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{REQUEST_TYPES[r.details.type].title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {r.id} · {formatDate(r.createdAt)}
-                        </span>
-                      </span>
-                      <RequestStatusBadge status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+      {/* --- Por entregar --- */}
+      <SectionCard
+        title="Por entregar"
+        action={actionable.length > 0 ? { href: "/alumno/pendientes", label: actionable.length > UPCOMING_LIMIT ? `Ver las ${actionable.length}` : "Ver todo" } : undefined}
+        bodyClassName="pb-1.5"
+      >
+        {upcoming.length === 0 ? (
+          <EmptyNote icon={BookOpenCheck} title="¡Estás al día!" description="No tienes actividades pendientes." />
+        ) : (
+          <RowList className="border-t border-border">
+            {upcoming.slice(0, UPCOMING_LIMIT).map((view) => (
+              <TaskListItem key={view.task.id} view={view} now={now} showCourse />
+            ))}
+          </RowList>
+        )}
+      </SectionCard>
+    </div>
   );
 }
