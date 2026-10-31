@@ -336,3 +336,255 @@
 .stagger > :nth-child(4) { animation-delay: 180ms; }
 .stagger > :nth-child(5) { animation-delay: 240ms; }
 .stagger > :nth-child(n + 6) { animation-delay: 300ms; }
+
+/* =========================================================================
+ * Portal del alumno · sistema visual propio (estilo Apple)
+ *
+ * El portal del alumno tiene su propio shell (`StudentShell`), que marca su
+ * raíz con `data-portal="alumno"`. Con `html:has(...)` los tokens se aplican
+ * a todo el documento mientras se está en el portal, así también los toman
+ * los menús, diálogos y avisos que se pintan fuera del shell (portales).
+ * Las pantallas públicas (acceso, 404 y error) usan el mismo sistema con
+ * `data-portal="acceso"`. Profesor y administrativo no se ven afectados.
+ * ========================================================================= */
+
+/* Claro: grises neutros, tinta azul marino y azul UdeG como acento */
+html:not(.dark):not(.daltonismo):has([data-portal="alumno"], [data-portal="admin"], [data-portal="profesor"], [data-portal="acceso"]) {
+  --background: #f5f6f8;
+  --foreground: #0f1b33;
+  --card: #ffffff;
+  --card-foreground: #0f1b33;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b33;
+  --primary: #1f5fad;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f6;
+  --secondary-foreground: #0f1b33;
+  --muted: #f1f3f7;
+  --muted-foreground: #5b6475;
+  --accent: #eef2f8;
+  --accent-foreground: #0f1b33;
+  --highlight: #e3b23c;
+  --highlight-foreground: #2b1f04;
+  --destructive: #b3261e;
+  --border: rgb(15 27 51 / 10%);
+  --input: rgb(15 27 51 / 12%);
+  --ring: #1f5fad;
+  /* Propios del portal: barra lateral, material translúcido y sombra de superficie */
+  --st-sidebar: rgb(236 240 246 / 82%);
+  --st-bar: rgb(245 246 248 / 78%);
+  --st-shadow: 0 0 0 0.5px rgb(15 27 51 / 8%), 0 1px 3px rgb(15 27 51 / 5%);
+  --st-shadow-lift: 0 0 0 0.5px rgb(15 27 51 / 8%), 0 12px 32px -12px rgb(15 27 51 / 22%);
+  --st-ink: #0f1b33;
+}
+
+/* Oscuro: azul noche neutro, superficies elevadas y dorado UdeG como acento */
+html.dark:has([data-portal="alumno"], [data-portal="admin"], [data-portal="profesor"], [data-portal="acceso"]) {
+  --background: #0b111c;
+  --foreground: #eef1f6;
+  --card: #151c2a;
+  --card-foreground: #eef1f6;
+  --popover: #182031;
+  --popover-foreground: #eef1f6;
+  --primary: #e3b23c;
+  --primary-foreground: #1a1404;
+  --secondary: #1c2434;
+  --secondary-foreground: #eef1f6;
+  --muted: #1c2434;
+  --muted-foreground: #9aa4b6;
+  --accent: #1f2838;
+  --accent-foreground: #eef1f6;
+  --highlight: #e3b23c;
+  --highlight-foreground: #1a1404;
+  --destructive: #f2766b;
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 10%);
+  --ring: #e3b23c;
+  --st-sidebar: rgb(16 23 37 / 86%);
+  --st-bar: rgb(11 17 28 / 78%);
+  --st-shadow: 0 0 0 0.5px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 4%);
+  --st-shadow-lift: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 16px 40px -16px rgb(0 0 0 / 60%);
+  --st-ink: #eef1f6;
+}
+
+/* Daltonismo: conserva su paleta Okabe-Ito; solo hereda superficies y tipografía */
+html.daltonismo:has([data-portal="alumno"], [data-portal="admin"], [data-portal="profesor"], [data-portal="acceso"]) {
+  --st-sidebar: var(--sidebar);
+  --st-bar: color-mix(in srgb, var(--background) 80%, transparent);
+  --st-shadow: 0 0 0 1px var(--border);
+  --st-shadow-lift: 0 0 0 1px var(--border), 0 12px 32px -12px rgb(0 0 0 / 20%);
+  --st-ink: var(--foreground);
+}
+
+/* Tipografía del portal: Inter para todo (texto, títulos y cifras) */
+html:has([data-portal="alumno"], [data-portal="admin"], [data-portal="profesor"], [data-portal="acceso"]) {
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-inter);
+  /* Resorte críticamente amortiguado (amortiguamiento 1.0, respuesta 0.35 s) muestreado en 500 ms */
+  --ease-spring: linear(0, 0.075, 0.227, 0.39, 0.536, 0.656, 0.75, 0.821, 0.873, 0.911, 0.938, 0.957, 0.971, 0.98, 0.986, 0.991, 0.994, 0.996, 0.997, 0.998, 1);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Superficie (tarjeta blanca) del portal */
+@utility st-surface {
+  background-color: var(--card);
+  border-radius: 16px;
+  box-shadow: var(--st-shadow);
+}
+
+/* Material translúcido (barra superior, sidebar, tab bar): el contenido pasa debajo */
+@utility st-material {
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .st-material {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--background) !important;
+  }
+}
+
+/* ---------- Movimiento del portal del alumno ---------- */
+
+/* Entrada: sube 10px y aparece con el resorte */
+@keyframes st-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.st-rise {
+  animation: st-rise 0.55s var(--ease-spring) both;
+}
+/* Escalonado: cada hijo entra 45ms después del anterior (tope en el 10.º) */
+.st-stagger > * {
+  animation: st-rise 0.55s var(--ease-spring) both;
+}
+.st-stagger > :nth-child(2) { animation-delay: 45ms; }
+.st-stagger > :nth-child(3) { animation-delay: 90ms; }
+.st-stagger > :nth-child(4) { animation-delay: 135ms; }
+.st-stagger > :nth-child(5) { animation-delay: 180ms; }
+.st-stagger > :nth-child(6) { animation-delay: 225ms; }
+.st-stagger > :nth-child(7) { animation-delay: 270ms; }
+.st-stagger > :nth-child(8) { animation-delay: 315ms; }
+.st-stagger > :nth-child(9) { animation-delay: 360ms; }
+.st-stagger > :nth-child(n + 10) { animation-delay: 400ms; }
+
+/* Presionar: se hunde al instante (pointer-down) y regresa con el resorte */
+.st-press {
+  transition: transform 0.5s var(--ease-spring), background-color 0.15s ease-out, box-shadow 0.25s ease-out;
+}
+.st-press:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+/* Superficies grandes: menos hundimiento (la misma fuerza mueve menos a algo más grande) */
+.st-press-lg {
+  transition: transform 0.5s var(--ease-spring), box-shadow 0.3s ease-out;
+}
+.st-press-lg:active {
+  transform: scale(0.985);
+  transition-duration: 0.08s;
+}
+/* Elevar al pasar el cursor (solo con puntero fino) */
+@media (hover: hover) {
+  .st-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--st-shadow-lift);
+  }
+}
+
+/* Elevada y presionada a la vez: conserva la elevación y se hunde un poco */
+@media (hover: hover) {
+  .st-lift.st-press-lg:active {
+    transform: translateY(-1px) scale(0.985);
+  }
+}
+.st-lift {
+  transition: transform 0.5s var(--ease-spring), box-shadow 0.3s ease-out;
+}
+
+/* Barras de progreso y gráficas: crecen desde cero */
+@keyframes st-grow-x {
+  from { transform: scaleX(0); }
+}
+.st-grow-x {
+  transform-origin: left center;
+  animation: st-grow-x 0.9s var(--ease-spring) 0.15s both;
+}
+@keyframes st-grow-y {
+  from { transform: scaleY(0); }
+}
+.st-grow-y {
+  transform-origin: center bottom;
+  animation: st-grow-y 0.8s var(--ease-spring) both;
+}
+
+/* Sacudida horizontal (contraseña incorrecta, como en macOS): amortiguada, sin rebote extra */
+@keyframes st-shake {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(-9px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+.st-shake {
+  animation: st-shake 0.5s ease-out;
+}
+/* Entrada lateral (el panel del formulario llega desde la derecha) */
+@keyframes st-slide-in {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: none; }
+}
+.st-slide-in {
+  animation: st-slide-in 0.7s var(--ease-spring) both;
+}
+
+/* Panel del formulario de acceso: sube como hoja en móvil y entra de lado en escritorio */
+.st-auth-panel {
+  animation: st-sheet 0.6s var(--ease-spring) both;
+}
+@media (min-width: 1024px) {
+  .st-auth-panel {
+    animation-name: st-slide-in;
+    animation-duration: 0.7s;
+  }
+}
+
+/* Anillo de avance: el trazo se dibuja desde vacío (--ring-len = circunferencia) */
+@keyframes st-ring {
+  from { stroke-dashoffset: var(--ring-len); }
+}
+
+/* Hoja (sheet) que sube desde abajo, como en iOS */
+@keyframes st-sheet {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+.st-sheet {
+  animation: st-sheet 0.6s var(--ease-spring) both;
+}
+@keyframes st-fade {
+  from { opacity: 0; }
+}
+.st-fade {
+  animation: st-fade 0.4s ease-out both;
+}
+
+/* Indicador del control segmentado (Base UI Tabs.Indicator): se desliza a la
+   pestaña activa usando las variables que expone el componente */
+.st-seg-indicator {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: var(--active-tab-width);
+  transform: translateX(var(--active-tab-left));
+  border-radius: 8px;
+  background-color: var(--card);
+  box-shadow: 0 1px 3px rgb(15 27 51 / 14%), 0 0 0 0.5px rgb(15 27 51 / 6%);
+  transition: transform 0.45s var(--ease-spring), width 0.45s var(--ease-spring);
+}
+html.dark .st-seg-indicator {
+  background-color: #2a3346;
+}

@@ -1,22 +1,23 @@
 /**
- * Tarjeta de una clase en el listado "Mis clases" (estilo Classroom).
+ * Tarjeta de una clase en "Mis clases" (estilo Apple).
  *
- * Muestra una portada de color con el nombre de la materia, el profesor y el
- * grupo; debajo, el promedio actual, la cantidad de pendientes y la próxima
- * entrega. Toda la tarjeta es un enlace al detalle de la clase.
+ * Arriba, una franja con el color de la materia y su insignia; luego el nombre
+ * como protagonista, profesor y datos del grupo. Al pie, la siguiente entrega
+ * y el promedio actual en cifra grande. Se eleva al pasar el cursor y se
+ * hunde al presionar. Toda la tarjeta es un enlace.
  */
 import Link from "next/link";
-import { CalendarClock, CircleAlert } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
+import { Chip, CourseBadge } from "@/components/portal/ui/primitives";
 import { CLASS_COLORS } from "@/config/class-colors";
-import { formatGrade, formatRelative } from "@/lib/format";
+import { formatGrade } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { dueLabel } from "@/components/student/task-list-item";
 import type { StudentClassView } from "@/services/student";
 
 interface ClassCardProps {
   view: StudentClassView;
-  /** Momento de referencia para calcular "vence en X días". */
+  /** Momento de referencia para la fecha de la siguiente entrega. */
   now: Date;
 }
 
@@ -28,44 +29,39 @@ export function ClassCard({ view, now }: ClassCardProps) {
   return (
     <Link
       href={`/alumno/clases/${group.id}`}
-      className="group min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="st-surface st-lift st-press-lg group flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      {/* Franja superior + encabezado teñido con el color de la materia; al pasar el cursor la
-          tarjeta se eleva 2px y el borde toma el azul primario */}
-      <Card className={cn("h-full gap-0 border-t-4 py-0 transition group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-primary/10 group-hover:ring-primary/40", colors.border)}>
-        <div className={cn("flex flex-col gap-1 border-b p-4", colors.tint)}>
-          <p className="line-clamp-2 font-heading text-lg leading-tight font-semibold group-hover:underline">{course.name}</p>
-          <p className="font-mono text-xs text-muted-foreground">
-            {course.key} · {group.section} · NRC {group.id}
-          </p>
-          <p className="truncate text-sm" title={group.professorName}>{group.professorName}</p>
-        </div>
-
-        {/* Resumen del alumno en la clase */}
-        <div className="flex flex-1 flex-col gap-3 p-4 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Promedio actual</span>
-            <span className="font-semibold tabular-nums">{formatGrade(grades.currentAverage)}</span>
-          </div>
-          {actionableCount > 0 && (
-            <p className="flex items-center gap-1.5 text-destructive">
-              <CircleAlert className="size-4" aria-hidden />
-              {actionableCount} {actionableCount === 1 ? "actividad por entregar" : "actividades por entregar"}
-            </p>
-          )}
+      {/* Franja de color de la materia: la identifica igual que en el horario */}
+      <span aria-hidden className={cn("h-1.5", colors.cover)} />
+      <span className="flex flex-1 flex-col gap-1 p-5">
+        <span className="mb-3 flex items-start justify-between gap-3">
+          <CourseBadge name={course.name} color={group.lms.color} size="lg" />
+          {actionableCount > 0 ? <Chip tone="amber">{actionableCount} por entregar</Chip> : <Chip tone="green">Al día</Chip>}
+        </span>
+        <span className="line-clamp-2 text-[17px] leading-snug font-semibold tracking-[-0.01em]">{course.name}</span>
+        <span className="truncate text-[13px] text-muted-foreground" title={group.professorName}>
+          {group.professorName}
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {course.key} · {group.section} · NRC {group.id}
+        </span>
+      </span>
+      <span className="flex items-end justify-between gap-3 border-t border-border px-5 py-4">
+        <span className="min-w-0 text-[13px] text-muted-foreground">
           {nextTask ? (
-            <p className="mt-auto flex items-start gap-1.5 text-muted-foreground">
-              <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>
-                <span className="text-foreground">{nextTask.task.title}</span> · vence{" "}
-                {formatRelative(nextTask.task.dueAt, now)}
-              </span>
-            </p>
+            <>
+              <span className="line-clamp-1 font-medium text-foreground">{nextTask.task.title}</span>
+              {dueLabel(nextTask.task.dueAt, now)}
+            </>
           ) : (
-            <p className="mt-auto text-muted-foreground">Sin entregas próximas.</p>
+            "Sin entregas próximas"
           )}
-        </div>
-      </Card>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-[11px] text-muted-foreground">Promedio</span>
+          <span className="text-[26px] leading-none font-bold tracking-[-0.025em] tabular-nums">{formatGrade(grades.currentAverage)}</span>
+        </span>
+      </span>
     </Link>
   );
 }

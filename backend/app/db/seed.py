@@ -108,7 +108,8 @@ APP_TABLES = (
     "core.folio_counters", "core.grade_audit",
     "acad.careers", "acad.courses", "acad.curriculum", "acad.course_prerequisites", "acad.calendars",
     "acad.student_profiles", "acad.class_groups", "acad.class_sessions", "acad.enrollments",
-    "acad.kardex_entries",
+    "acad.kardex_entries", "acad.group_proposals", "acad.registration_windows", "acad.window_releases",
+    "acad.registration_turns", "core.notifications",
     "lms.files", "lms.tasks", "lms.task_attachments", "lms.submissions", "lms.submission_files",
     "lms.announcements",
     "adm.request_types", "adm.requests", "adm.request_document_details",
@@ -268,6 +269,8 @@ class Seeder:
                 "calendar": src["calendar"], "career_key": CAREER_KEY, "professor_code": professor,
                 "capacity": capacity, "origin": "oferta", "lms_color": color,
                 "lms_description": description, "created_at": self.course_start,
+                # Grupos que ya funcionan desde el inicio del calendario: aceptados y con aula.
+                "assignment_status": "aceptada", "lms_opened_at": self.course_start,
             })
             sessions.extend(
                 {"nrc": nrc, "weekday": s["day"], "start_time": self.clock(s["start"]),
@@ -281,7 +284,8 @@ class Seeder:
             professor = g["professorCode"] or self.code_by_name[g["professorName"]]
             add_group(g["id"], g, professor, DEFAULT_CAPACITY, g["lms"]["color"], g["lms"]["description"])
             enrollments.extend(
-                {"nrc": g["id"], "student_code": code, "source": "inscripcion", "enrolled_at": self.course_start}
+                {"nrc": g["id"], "student_code": code, "source": "inscripcion", "enrolled_at": self.course_start,
+                 "lms_joined_at": self.course_start}
                 for code in g["studentCodes"]
             )
 

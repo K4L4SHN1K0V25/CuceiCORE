@@ -18,13 +18,14 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    Numeric,
     SmallInteger,
     String,
     UniqueConstraint,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import TIME
+from sqlalchemy.dialects.postgresql import JSONB, TIME
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import SCHEMA_ACAD, Base, check_in
@@ -34,8 +35,13 @@ from app.models.core import Area, User
 CURRICULUM_AREAS = ("basica-comun", "basica-particular", "especializante", "optativa")
 #: Situación escolar del alumno (frontend: StudentProfile.status).
 STUDENT_STATUSES = ("Activo", "Baja temporal", "Egresado")
-#: Origen del grupo: oferta institucional o creado por el profesor.
+#: Origen del grupo: oferta institucional o creado por el profesor (solo datos
+#: anteriores a la Fase 10: hoy todos los grupos los crea el administrativo).
 GROUP_ORIGINS = ("oferta", "profesor")
+#: Respuesta del profesor a un grupo que le asignaron.
+ASSIGNMENT_STATUSES = ("pendiente", "aceptada", "propuesta")
+#: Estado de una propuesta de horario del profesor.
+PROPOSAL_STATUSES = ("pendiente", "aceptada", "rechazada")
 #: Colores de portada del aula virtual (frontend: ClassColor).
 CLASS_COLORS = ("blue", "emerald", "violet", "amber", "rose", "cyan")
 #: Estado de una inscripción.
@@ -172,6 +178,7 @@ class ClassGroup(Base):
         CheckConstraint("capacity BETWEEN 0 AND 200", name="capacity"),
         CheckConstraint(check_in("origin", GROUP_ORIGINS), name="origin"),
         CheckConstraint(check_in("lms_color", CLASS_COLORS), name="color"),
+        CheckConstraint(check_in("assignment_status", ASSIGNMENT_STATUSES), name="assignment"),
         CheckConstraint("nrc ~ '^[0-9]{6}$'", name="nrc"),
         CheckConstraint("section ~ '^D[0-9]{2}$'", name="section"),
         # No se repite materia + sección dentro del mismo calendario.
@@ -194,6 +201,10 @@ class ClassGroup(Base):
     origin: Mapped[str] = mapped_column(String(10), server_default=text("'oferta'"))
     lms_color: Mapped[str] = mapped_column(String(10), server_default=text("'blue'"))
     lms_description: Mapped[str] = mapped_column(String(500), server_default=text("''"))
+    #: Respuesta del profesor: pendiente → aceptada, o propuesta (pidió otro horario).
+    assignment_status: Mapped[str] = mapped_column(String(10), server_default=text("'pendiente'"))
+    #: Cuándo el profesor creó el tablón; None = el aula aún no existe.
+    lms_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     course: Mapped[Course] = relationship()
@@ -259,6 +270,8 @@ class Enrollment(Base):
     dropped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     #: Solicitud de alta o baja que produjo el último cambio.
     request_id: Mapped[str | None] = mapped_column(String(13), ForeignKey("adm.requests.id"))
+    #: Cuándo aceptó la invitación al aula; None = aún no ve el grupo en sus clases.
+    lms_joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     group: Mapped[ClassGroup] = relationship(back_populates="enrollments")
     student: Mapped[User] = relationship()
@@ -287,3 +300,96 @@ class KardexEntry(Base):
     nrc: Mapped[str | None] = mapped_column(CHAR(6), ForeignKey("acad.class_groups.nrc"))
 
     course: Mapped[Course] = relationship()
+
+
+class GroupProposal(Base):
+    """
+    Horario alterno que propone el profesor para un grupo que le asignaron.
+    El administrativo la acepta (se reemplazan las sesiones) o la rechaza.
+    """
+
+    __tablename__ = "group_proposals"
+    __table_args__ = (
+        CheckConstraint(check_in("status", PROPOSAL_STATUSES), name="status"),
+        # Una sola propuesta pendiente por grupo.
+        Index("uq_group_proposals_pending", "nrc", unique=True, postgresql_where=text("status = 'pendiente'")),
+        {"schema": SCHEMA_ACAD},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    nrc: Mapped[str] = mapped_column(CHAR(6), ForeignKey("acad.class_groups.nrc", ondelete="CASCADE"))
+    professor_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+    #: Sesiones propuestas con la forma de `ClassSession` del frontend: [{day, start, end, room}].
+    sessions: Mapped[list[dict]] = mapped_column(JSONB)
+    note: Mapped[str] = mapped_column(String(500), server_default=text("''"))
+    status: Mapped[str] = mapped_column(String(10), server_default=text("'pendiente'"))
+    #: Comentario del administrativo al resolverla.
+    response: Mapped[str] = mapped_column(String(500), server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[str | None] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+
+
+class RegistrationWindow(Base):
+    """Periodo de registro: entre `opens_at` y `closes_at` los alumnos agendan, cada uno desde su turno."""
+
+    __tablename__ = "registration_windows"
+    __table_args__ = (
+        CheckConstraint("opens_at < closes_at", name="dates"),
+        Index("ix_registration_windows_calendar", "calendar", "opens_at"),
+        {"schema": SCHEMA_ACAD},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    calendar: Mapped[str] = mapped_column(CHAR(5), ForeignKey("acad.calendars.code"))
+    label: Mapped[str] = mapped_column(String(80))
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    #: Lugares que libera; se borran junto con el periodo.
+    releases: Mapped[list[WindowRelease]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+
+class WindowRelease(Base):
+    """
+    Lugares de un grupo que libera un periodo. Los lugares de un grupo en un
+    momento dado son la suma de los periodos ya abiertos (con tope en el cupo).
+    """
+
+    __tablename__ = "window_releases"
+    __table_args__ = (
+        CheckConstraint("seats BETWEEN 1 AND 200", name="seats"),
+        {"schema": SCHEMA_ACAD},
+    )
+
+    window_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("acad.registration_windows.id", ondelete="CASCADE"), primary_key=True
+    )
+    nrc: Mapped[str] = mapped_column(CHAR(6), ForeignKey("acad.class_groups.nrc", ondelete="CASCADE"), primary_key=True)
+    seats: Mapped[int] = mapped_column(SmallInteger)
+
+
+class RegistrationTurn(Base):
+    """
+    Turno de registro de un alumno en un calendario. Lo genera el sistema:
+    primero por promedio general (de mayor a menor) y después, por rifa,
+    quienes aún no tienen promedio (primer semestre).
+    """
+
+    __tablename__ = "registration_turns"
+    __table_args__ = (
+        Index("ix_registration_turns_position", "calendar", "position"),
+        {"schema": SCHEMA_ACAD},
+    )
+
+    calendar: Mapped[str] = mapped_column(CHAR(5), ForeignKey("acad.calendars.code"), primary_key=True)
+    student_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"), primary_key=True)
+    #: Lugar en el orden (1 = primero).
+    position: Mapped[int] = mapped_column(Integer)
+    #: Promedio general al generar el turno; None = sin promedio (entra por rifa).
+    average: Mapped[float | None] = mapped_column(Numeric(5, 2, asdecimal=False))
+    #: Número que sacó en la rifa (solo sin promedio); se conserva al regenerar los turnos.
+    raffle: Mapped[int | None] = mapped_column(Integer)
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

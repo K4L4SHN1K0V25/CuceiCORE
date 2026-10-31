@@ -18,12 +18,14 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { FileUp, Loader2, Paperclip, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { CountUp } from "@/components/portal/ui/count-up";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
 import { submitTask, unsubmitTask, type ActionState } from "@/lib/actions/student";
 import { formatDateTime, formatFileSize } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { StudentTaskStatus, Submission } from "@/types/lms";
 
 interface SubmissionPanelProps {
@@ -43,6 +45,8 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
   const [, startSubmit] = useTransition();
   const [files, setFiles] = useState<File[]>([]);
   const [clientError, setClientError] = useState<string | null>(null);
+  // Resalta la zona de archivos mientras se arrastra algo encima
+  const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Notifica el resultado de cada envío. `state` es un objeto nuevo en cada
@@ -93,17 +97,18 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
   if (status === "calificada" && submission) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="rounded-lg bg-primary/10 p-4 text-center">
-          <p className="text-sm text-muted-foreground">Calificación</p>
-          <p className="font-heading text-4xl font-semibold text-primary tabular-nums">
-            {submission.grade}
-            <span className="text-lg text-muted-foreground">/100</span>
+        <div className="rounded-xl bg-primary/[0.08] p-4 text-center">
+          <p className="text-[13px] text-muted-foreground">Calificación</p>
+          <p className="text-[40px] leading-none font-bold tracking-[-0.03em] text-primary tabular-nums">
+            <CountUp value={submission.grade ?? 0} />
+            <span className="text-lg font-medium text-muted-foreground">/100</span>
           </p>
         </div>
         {submission.feedback && (
           <div>
-            <p className="mb-1 text-sm font-medium">Comentario del profesor</p>
-            <p className="rounded-lg border bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">{submission.feedback}</p>
+            <p className="mb-1 text-[13px] text-muted-foreground">Comentario del profesor</p>
+            {/* Burbuja gris, como un mensaje recibido */}
+            <p className="rounded-[18px] rounded-bl-[6px] bg-foreground/[0.07] px-3.5 py-2 text-sm [overflow-wrap:anywhere]">{submission.feedback}</p>
           </div>
         )}
         <SubmittedFiles submission={submission} />
@@ -116,7 +121,7 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
     return (
       <div className="flex flex-col gap-4">
         <SubmittedFiles submission={submission} />
-        <Button variant="outline" onClick={handleUndo} disabled={isUndoing}>
+        <Button variant="outline" onClick={handleUndo} disabled={isUndoing} className="st-press h-10 rounded-xl">
           {isUndoing ? <Loader2 className="animate-spin" /> : <Undo2 />}
           Anular entrega
         </Button>
@@ -141,20 +146,41 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
         onChange={(e) => handleFiles(e.target.files)}
         aria-describedby="files-help"
       />
-      <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
-        <FileUp /> Agregar archivos
-      </Button>
-      <p id="files-help" className="-mt-2 text-xs text-muted-foreground">
-        Hasta {MAX_SUBMISSION_FILES} archivos, 5 MB en total.
-      </p>
+      {/* Zona para soltar archivos (o hacer clic): borde punteado como en el mockup */}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          handleFiles(e.dataTransfer.files);
+        }}
+        className={cn(
+          "st-press flex flex-col items-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-primary/40 bg-primary/[0.04] px-3 py-5 text-center transition-colors",
+          dragging && "border-primary bg-primary/10",
+        )}
+      >
+        <FileUp className="size-5 text-primary" aria-hidden />
+        <span className="text-sm font-semibold text-primary">Arrastra tu archivo</span>
+        <span id="files-help" className="text-xs text-muted-foreground">
+          o haz clic para elegirlo · hasta {MAX_SUBMISSION_FILES} archivos, 5 MB en total
+        </span>
+      </button>
 
       {files.length > 0 && (
         <ul className="flex flex-col gap-2">
           {files.map((file, i) => (
-            <li key={`${file.name}-${i}`} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-              <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{file.name}</span>
-              <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+            <li key={`${file.name}-${i}`} className="st-rise flex items-center gap-2.5 rounded-[10px] bg-foreground/[0.05] px-3 py-2.5 text-sm">
+              <FileBadge name={file.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold">{file.name}</span>
+                <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -175,7 +201,7 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
         <Textarea id="comment" name="comment" rows={3} maxLength={500} placeholder="Mensaje para tu profesor" />
       </div>
 
-      <Button type="submit" disabled={isSubmitting || files.length === 0}>
+      <Button type="submit" size="lg" className="st-press h-11 rounded-xl text-[15px] font-semibold" disabled={isSubmitting || files.length === 0}>
         {isSubmitting ? <Loader2 className="animate-spin" /> : <Send />}
         {status === "faltante" ? "Entregar con retraso" : "Entregar"}
       </Button>
@@ -188,7 +214,7 @@ function SubmittedFiles({ submission }: { submission: Submission }) {
   if (!submission.submittedAt) return null;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">Entregado el {formatDateTime(submission.submittedAt)}</p>
+      <p className="text-[13px] text-muted-foreground">Entregado el {formatDateTime(submission.submittedAt)}</p>
       <ul className="flex flex-col gap-2">
         {submission.files.map((file) => (
           <li key={file.id}>
@@ -196,16 +222,34 @@ function SubmittedFiles({ submission }: { submission: Submission }) {
             <a
               href={`/api/archivos/${file.id}`}
               download
-              className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+              className="flex items-center gap-2.5 rounded-[10px] bg-foreground/[0.05] px-3 py-2.5 text-sm transition-colors hover:bg-foreground/[0.08]"
             >
-              <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{file.name}</span>
-              <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+              <FileBadge name={file.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold">{file.name}</span>
+                <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+              </span>
             </a>
           </li>
         ))}
       </ul>
       {submission.comment && <p className="text-sm text-muted-foreground italic [overflow-wrap:anywhere]">“{submission.comment}”</p>}
     </div>
+  );
+}
+
+/** Cuadrito con la extensión del archivo (PDF en rojo, el resto en azul), como en Archivos. */
+function FileBadge({ name }: { name: string }) {
+  const ext = name.includes(".") ? name.split(".").pop()!.slice(0, 4) : "";
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex h-[34px] w-7 shrink-0 items-center justify-center rounded-[5px] text-[9px] font-bold text-white uppercase",
+        ext.toLowerCase() === "pdf" ? "bg-[#b3261e]" : "bg-primary",
+      )}
+    >
+      {ext || <Paperclip className="size-3.5" />}
+    </span>
   );
 }

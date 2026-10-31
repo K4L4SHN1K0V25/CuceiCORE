@@ -88,6 +88,19 @@ export function formatGrade(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : value.toFixed(1);
 }
 
+/**
+ * Horario compacto de un grupo; junta los días con la misma hora y aula:
+ * "Lun/Mié 07:00–08:55 · Módulo X · Aula 12".
+ */
+export function formatSessions(sessions: { day: number; start: string; end: string; room: string }[]): string {
+  const slots = new Map<string, number[]>();
+  for (const s of sessions) {
+    const key = `${s.start}–${s.end} · ${s.room}`;
+    slots.set(key, [...(slots.get(key) ?? []), s.day]);
+  }
+  return [...slots].map(([slot, days]) => `${days.map((d) => WEEKDAY_NAMES[d].slice(0, 3)).join("/")} ${slot}`).join("; ");
+}
+
 /** Moneda en pesos mexicanos: 85 → "$85.00". */
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat(LOCALE, { style: "currency", currency: "MXN" }).format(amount);

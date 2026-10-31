@@ -227,13 +227,24 @@ class Data:
         return found[0] if found else None
 
     def student_groups(self, code: str) -> list[dict]:
-        """Grupos en los que el alumno está inscrito (activo)."""
+        """Grupos en los que el alumno está inscrito (activo): su horario y sus choques."""
         mine = select(Enrollment.nrc).where(Enrollment.student_code == code, Enrollment.status == "inscrito")
         return self.groups(ClassGroup.nrc.in_(mine))
 
+    def student_classes(self, code: str) -> list[dict]:
+        """Clases del aula virtual del alumno: inscrito, con tablón creado y con la invitación aceptada."""
+        mine = select(Enrollment.nrc).where(
+            Enrollment.student_code == code, Enrollment.status == "inscrito", Enrollment.lms_joined_at.is_not(None)
+        )
+        return self.groups(ClassGroup.nrc.in_(mine), ClassGroup.lms_opened_at.is_not(None))
+
     def taught_groups(self, code: str) -> list[dict]:
-        """Grupos que imparte el profesor."""
-        return self.groups(ClassGroup.professor_code == code)
+        """Clases del aula virtual del profesor: sus grupos con tablón creado."""
+        return self.groups(ClassGroup.professor_code == code, ClassGroup.lms_opened_at.is_not(None))
+
+    def assigned_groups(self, code: str) -> list[dict]:
+        """Grupos que el profesor aceptó, tengan o no tablón (su horario)."""
+        return self.groups(ClassGroup.professor_code == code, ClassGroup.assignment_status == "aceptada")
 
     def offering(self, course_key: str | None = None) -> list[dict]:
         """

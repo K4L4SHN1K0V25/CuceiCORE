@@ -7,6 +7,8 @@ Autenticación (`/auth/*`, docs/PropuestaBACKEND.md §4).
   GET  /auth/contact  correo y teléfonos de contacto.
   PUT  /auth/contact  actualiza correo alterno y teléfonos.
   POST /auth/password cambia la contraseña y cierra las demás sesiones.
+  GET  /auth/notifications       avisos de la persona (campana del portal).
+  POST /auth/notifications/read  marca todos como leídos.
 
 Seguridad: hash Argon2id, mensaje genérico para código inexistente o
 contraseña incorrecta, bitácora de intentos (core.login_attempts) y límite
@@ -27,6 +29,7 @@ from app.core.errors import ApiError, error_body
 from app.core.security import TOKEN_TTL, hash_password, issue_token, verify_password
 from app.models import AuthSession, LoginAttempt, User
 from app.schemas.bodies import ContactBody, LoginBody, PasswordBody
+from app.services import offer
 
 router = APIRouter(prefix="/auth", tags=["autenticación"])
 
@@ -130,4 +133,17 @@ def change_password(body: PasswordBody, user: CurrentUser, db: DB) -> Response:
     db.execute(update(AuthSession).where(
         AuthSession.user_code == user.code, AuthSession.jti != uuid.UUID(user.jti), AuthSession.revoked_at.is_(None),
     ).values(revoked_at=now()))
+    return Response(status_code=204)
+
+
+@router.get("/notifications")
+def notifications(user: CurrentUser, db: DB) -> dict:
+    """`NotificationsView`: avisos recientes y cuántos faltan por leer."""
+    return offer.notifications(db, user.code)
+
+
+@router.post("/notifications/read", status_code=204)
+def read_notifications(user: CurrentUser, db: DB) -> Response:
+    """Marca como leídos todos los avisos."""
+    offer.mark_read(db, user.code)
     return Response(status_code=204)

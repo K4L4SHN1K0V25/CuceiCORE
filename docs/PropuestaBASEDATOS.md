@@ -40,7 +40,7 @@ Modelo relacional de CuceiCORE en **PostgreSQL 18** (`postgres:18` en el `docker
 | **Valores iguales a los del frontend** | Los valores de los `CHECK` son las mismas cadenas que usan los tipos de TypeScript (`'en-revision'`, `'Baja temporal'`, `'Práctica'`…), así la API no traduce nada. |
 | **`updated_at` automático** | Un trigger (`core.set_updated_at`) actualiza la columna en cada `UPDATE`, sin depender de que el backend lo recuerde. |
 
-**Tamaño:** 4 esquemas, 31 tablas, 4 vistas, 3 funciones, 6 triggers y 1 secuencia.
+**Tamaño:** 4 esquemas, 36 tablas, 4 vistas, 3 funciones, 6 triggers y 1 secuencia.
 
 ---
 
@@ -273,6 +273,72 @@ erDiagram
         char nrc FK "grupo donde se curso"
     }
 ```
+
+### 3.2.1 Oferta y registro de materias (Fase 10, migración `c4f8a1d2e6b9`)
+
+El administrativo crea los grupos (`class_groups`) y se los asigna a un profesor, que responde con `assignment_status` o con una propuesta de horario. Los periodos de registro liberan lugares por grupo y cada alumno tiene un turno (por promedio general o, sin promedio, por rifa). Cerrado el registro, el profesor crea el tablón (`lms_opened_at`) y cada inscrito acepta la invitación (`lms_joined_at`). Los avisos de cada persona viven en `core.notifications`.
+
+```mermaid
+erDiagram
+    CLASS_GROUPS ||--o{ GROUP_PROPOSALS : "propuestas de horario"
+    REGISTRATION_WINDOWS ||--o{ WINDOW_RELEASES : "libera lugares"
+    CLASS_GROUPS ||--o{ WINDOW_RELEASES : "lugares del grupo"
+    CALENDARS ||--o{ REGISTRATION_WINDOWS : "periodos"
+    CALENDARS ||--o{ REGISTRATION_TURNS : "turnos"
+    USERS ||--o{ REGISTRATION_TURNS : "turno del alumno"
+    USERS ||--o{ NOTIFICATIONS : "avisos"
+
+    CLASS_GROUPS {
+        varchar assignment_status "pendiente | aceptada | propuesta"
+        timestamptz lms_opened_at "NULL = sin tablón"
+    }
+    ENROLLMENTS {
+        timestamptz lms_joined_at "NULL = invitación sin aceptar"
+    }
+    GROUP_PROPOSALS {
+        int id PK
+        char nrc FK "CASCADE"
+        char professor_code FK
+        jsonb sessions "[{day, start, end, room}]"
+        varchar note
+        varchar status "pendiente | aceptada | rechazada"
+        varchar response
+        timestamptz resolved_at
+        char resolved_by FK
+    }
+    REGISTRATION_WINDOWS {
+        int id PK
+        char calendar FK
+        varchar label
+        timestamptz opens_at
+        timestamptz closes_at "opens_at < closes_at"
+        char created_by FK
+    }
+    WINDOW_RELEASES {
+        int window_id PK "CASCADE"
+        char nrc PK "CASCADE"
+        smallint seats "1 a 200"
+    }
+    REGISTRATION_TURNS {
+        char calendar PK
+        char student_code PK
+        int position "1 = primero"
+        numeric average "NULL = rifa"
+        int raffle "se conserva al regenerar"
+        timestamptz opens_at
+    }
+    NOTIFICATIONS {
+        bigint id PK
+        char user_code FK "CASCADE"
+        varchar kind "asignacion | propuesta | turno | invitacion"
+        varchar title
+        varchar body
+        varchar href
+        timestamptz read_at "NULL = sin leer"
+    }
+```
+
+Los datos que ya existían al aplicar la migración quedan como antes: grupos `aceptada` con tablón (`lms_opened_at = created_at`) e inscripciones ya unidas (`lms_joined_at = enrolled_at`).
 
 ### 3.3 `lms` — aula virtual y archivos
 
@@ -561,10 +627,26 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> inscrito: inscripción, alta aprobada<br/>o el profesor lo agrega
-    inscrito --> baja: baja aprobada o el profesor lo quita<br/>(se conservan sus entregas)
-    baja --> inscrito: nueva alta
+    [*] --> inscrito: agenda en su turno<br/>o alta aprobada
+    inscrito --> baja: baja aprobada o la suelta<br/>en el periodo (se conservan sus entregas)
+    baja --> inscrito: nueva alta o vuelve a agendar
 ```
+
+Dentro de `inscrito`, el grupo aparece en el aula virtual del alumno solo cuando el profesor creó el tablón (`class_groups.lms_opened_at`) y el alumno aceptó la invitación (`enrollments.lms_joined_at`). El horario usa todas las inscripciones activas.
+
+### 5.3.1 Grupo asignado al profesor (`acad.class_groups.assignment_status`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pendiente: el administrativo crea el grupo
+    pendiente --> aceptada: el profesor acepta
+    pendiente --> propuesta: propone otro horario
+    propuesta --> aceptada: propuesta aceptada (cambian las sesiones)<br/>o el profesor acepta el original
+    propuesta --> pendiente: propuesta rechazada
+    aceptada --> pendiente: el administrativo cambia profesor u horario
+```
+
+Un profesor sin cuenta no puede responder: su grupo nace `aceptada`.
 
 ### 5.4 Actividad para un alumno (derivado, no se guarda)
 
@@ -1209,6 +1291,74 @@ CREATE TRIGGER trg_kardex_entries_audit_grade AFTER INSERT OR UPDATE OF grade OR
 -- NRC de los grupos que crean los profesores (el mock empieza en 209001).
 -- -----------------------------------------------------------------------------
 CREATE SEQUENCE acad.nrc_seq START WITH 209001;
+
+-- =============================================================================
+-- Fase 10: oferta académica y registro de materias (migración c4f8a1d2e6b9).
+-- =============================================================================
+ALTER TABLE acad.class_groups
+  ADD COLUMN assignment_status varchar(10) NOT NULL DEFAULT 'pendiente',
+  ADD COLUMN lms_opened_at     timestamptz,
+  ADD CONSTRAINT ck_class_groups_assignment CHECK (assignment_status IN ('pendiente', 'aceptada', 'propuesta'));
+ALTER TABLE acad.enrollments ADD COLUMN lms_joined_at timestamptz;
+
+CREATE TABLE acad.group_proposals (
+  id             integer GENERATED BY DEFAULT AS IDENTITY CONSTRAINT pk_group_proposals PRIMARY KEY,
+  nrc            char(6)      NOT NULL CONSTRAINT fk_group_proposals_nrc REFERENCES acad.class_groups (nrc) ON DELETE CASCADE,
+  professor_code char(9)      NOT NULL CONSTRAINT fk_group_proposals_professor_code REFERENCES core.users (code),
+  sessions       jsonb        NOT NULL,
+  note           varchar(500) NOT NULL DEFAULT '',
+  status         varchar(10)  NOT NULL DEFAULT 'pendiente'
+                 CONSTRAINT ck_group_proposals_status CHECK (status IN ('pendiente', 'aceptada', 'rechazada')),
+  response       varchar(500) NOT NULL DEFAULT '',
+  created_at     timestamptz  NOT NULL DEFAULT now(),
+  resolved_at    timestamptz,
+  resolved_by    char(9) CONSTRAINT fk_group_proposals_resolved_by REFERENCES core.users (code)
+);
+-- Una sola propuesta pendiente por grupo.
+CREATE UNIQUE INDEX uq_group_proposals_pending ON acad.group_proposals (nrc) WHERE status = 'pendiente';
+
+CREATE TABLE acad.registration_windows (
+  id         integer GENERATED BY DEFAULT AS IDENTITY CONSTRAINT pk_registration_windows PRIMARY KEY,
+  calendar   char(5)     NOT NULL CONSTRAINT fk_registration_windows_calendar REFERENCES acad.calendars (code),
+  label      varchar(80) NOT NULL,
+  opens_at   timestamptz NOT NULL,
+  closes_at  timestamptz NOT NULL,
+  created_by char(9)     NOT NULL CONSTRAINT fk_registration_windows_created_by REFERENCES core.users (code),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ck_registration_windows_dates CHECK (opens_at < closes_at)
+);
+CREATE INDEX ix_registration_windows_calendar ON acad.registration_windows (calendar, opens_at);
+
+CREATE TABLE acad.window_releases (
+  window_id integer  NOT NULL CONSTRAINT fk_window_releases_window_id REFERENCES acad.registration_windows (id) ON DELETE CASCADE,
+  nrc       char(6)  NOT NULL CONSTRAINT fk_window_releases_nrc REFERENCES acad.class_groups (nrc) ON DELETE CASCADE,
+  seats     smallint NOT NULL CONSTRAINT ck_window_releases_seats CHECK (seats BETWEEN 1 AND 200),
+  CONSTRAINT pk_window_releases PRIMARY KEY (window_id, nrc)
+);
+
+CREATE TABLE acad.registration_turns (
+  calendar     char(5)      NOT NULL CONSTRAINT fk_registration_turns_calendar REFERENCES acad.calendars (code),
+  student_code char(9)      NOT NULL CONSTRAINT fk_registration_turns_student_code REFERENCES core.users (code),
+  position     integer      NOT NULL,
+  average      numeric(5,2),          -- NULL = sin promedio: entra por rifa
+  raffle       integer,               -- número de la rifa (solo sin promedio)
+  opens_at     timestamptz  NOT NULL,
+  CONSTRAINT pk_registration_turns PRIMARY KEY (calendar, student_code)
+);
+CREATE INDEX ix_registration_turns_position ON acad.registration_turns (calendar, position);
+
+CREATE TABLE core.notifications (
+  id         bigint GENERATED BY DEFAULT AS IDENTITY CONSTRAINT pk_notifications PRIMARY KEY,
+  user_code  char(9)      NOT NULL CONSTRAINT fk_notifications_user_code REFERENCES core.users (code) ON DELETE CASCADE,
+  kind       varchar(12)  NOT NULL
+             CONSTRAINT ck_notifications_kind CHECK (kind IN ('asignacion', 'propuesta', 'turno', 'invitacion')),
+  title      varchar(120) NOT NULL,
+  body       varchar(300) NOT NULL,
+  href       varchar(200) NOT NULL,
+  created_at timestamptz  NOT NULL DEFAULT now(),
+  read_at    timestamptz
+);
+CREATE INDEX ix_notifications_user_code ON core.notifications (user_code, created_at);
 ```
 
 ### 6.1 Generar un folio sin duplicados
@@ -1333,6 +1483,10 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 | Al anular una entrega o quitar material, se libera el archivo | `lms.files`, blob storage | Borrar la fila de `files` y el objeto del almacenamiento. |
 | El kardex se llena al cerrar el calendario | `lms.vw_class_grades` → `acad.kardex_entries` | Proceso de cierre: el promedio final de cada inscripción activa se inserta como `ordinario` con su `nrc`. |
 | Los casos actualizan la bitácora solo si algo cambió | `adm.cases`, `adm.case_events` | Comparar valores antes de escribir (`updated_at` lo pone el trigger). |
+| Un grupo nuevo o editado no choca con otro grupo del mismo profesor ni con otro en la misma aula y hora | `acad.class_groups`, `acad.class_sessions` | `pg_advisory_xact_lock(hashtext('acad.offer'))` serializa los cambios de la oferta; luego intersección de sesiones (también entre las filas del mismo lote). |
+| Los lugares liberados de un grupo no pasan de su cupo | `acad.window_releases` | Suma de todos los periodos del calendario + lo nuevo ≤ `capacity`, con el mismo candado. |
+| El alumno agenda en su turno, con lugares, un grupo por materia y sin choques | `acad.registration_turns`, `acad.window_releases`, `acad.enrollments` | Bloquear los grupos con `FOR UPDATE` en orden de NRC (evita bloqueos cruzados) y revalidar lugares = min(cupo, liberados en periodos abiertos) − inscritos. |
+| El tablón se crea solo con el grupo aceptado y el registro cerrado | `acad.class_groups`, `acad.registration_windows` | Ningún periodo del calendario abierto o programado. |
 
 ---
 
@@ -1398,7 +1552,7 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 | Pieza | Qué hace |
 |---|---|
 | `backend/db/init/00-init.sql` | Lo ejecuta el contenedor `db` solo al crear el volumen `pg-data`: extensiones `pgcrypto` y `unaccent`. No crea esquemas. |
-| `backend/app/models/` | Modelos ORM de SQLAlchemy 2, un archivo por esquema. `import app.models` registra las 31 tablas en `Base.metadata`. |
+| `backend/app/models/` | Modelos ORM de SQLAlchemy 2, un archivo por esquema. `import app.models` registra las 36 tablas en `Base.metadata`. |
 | `backend/app/db/base.py` | Base declarativa con la convención de nombres `pk_/fk_/uq_/ck_/ix_` de la §6 y las constantes de los esquemas. |
 | `backend/migrations/` | Alembic. La migración inicial crea esquemas, tablas, índices, funciones, triggers, la secuencia y las vistas (las cuatro últimas escritas a mano con `op.execute`, porque `autogenerate` no las detecta). La tabla `alembic_version` vive en `public`. |
 | `backend/app/db/seed.py` | Carga los datos de prueba (idempotente). |

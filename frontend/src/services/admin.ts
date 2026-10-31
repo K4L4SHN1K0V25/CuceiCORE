@@ -15,8 +15,10 @@ import "server-only";
 import { cache } from "react";
 
 import { apiRequest, orNull } from "@/lib/api/client";
+import { getCurriculum } from "@/services/student";
 import type { ClassSession, Course, StudentProfile } from "@/types/academic";
 import type { SchoolCase } from "@/types/cases";
+import type { AdminGroupView, AdminRegistrationView, ProfessorOption } from "@/types/offer";
 import type { RequestCategory, RequestType, StudentRequest } from "@/types/requests";
 
 // ============================================================ Personal administrativo
@@ -274,4 +276,49 @@ export interface ActivityItem {
  */
 export function getRecentActivity(limit: number): Promise<ActivityItem[]> {
   return apiRequest("admin.activity", { query: { limit } });
+}
+
+// ============================================================ Oferta académica y registro
+
+/**
+ * Oferta del calendario: cada grupo con profesor, cupo, inscritos, lugares
+ * liberados, respuesta del profesor y su última propuesta de horario.
+ *
+ * @backend admin.groups
+ */
+export const getAdminGroups = cache(() => apiRequest<AdminGroupView[]>("admin.groups"));
+
+/**
+ * Un grupo de la oferta, o `null` si no existe en el calendario.
+ *
+ * @backend admin.groups
+ */
+export async function getAdminGroup(id: string): Promise<AdminGroupView | null> {
+  return (await getAdminGroups()).find((v) => v.group.id === id) ?? null;
+}
+
+/**
+ * Profesores que se pueden asignar a un grupo.
+ *
+ * @backend admin.professors
+ */
+export const getProfessorOptions = cache(() => apiRequest<ProfessorOption[]>("admin.professors"));
+
+/**
+ * Materias de la malla para crear grupos, por semestre y nombre.
+ *
+ * @backend catalog.curriculum
+ */
+export async function getCourseOptions(): Promise<Course[]> {
+  const { courses } = await getCurriculum();
+  return [...courses].sort((a, b) => a.semester - b.semester || a.name.localeCompare(b.name, "es"));
+}
+
+/**
+ * Periodos de registro con sus lugares y la lista de turnos.
+ *
+ * @backend admin.registration
+ */
+export function getAdminRegistration(): Promise<AdminRegistrationView> {
+  return apiRequest("admin.registration");
 }

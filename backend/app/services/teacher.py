@@ -10,9 +10,8 @@ Los promedios usan `services/academic.py`, igual que el portal del alumno.
 from __future__ import annotations
 
 import uuid
-from datetime import time
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import now, parse_iso
@@ -21,16 +20,13 @@ from app.core.errors import ApiError
 from app.models import (
     Announcement,
     ClassGroup,
-    ClassSession,
-    Enrollment,
     File,
     Submission,
     Task,
     TaskAttachment,
-    User,
 )
 from app.services import student
-from app.services.academic import average, class_grade_summary, is_passing, sessions_overlap, student_task_status
+from app.services.academic import average, class_grade_summary, is_passing, student_task_status
 from app.services.data import Data, es_key, to_int_id
 
 # ============================================================ Utilidades
@@ -284,96 +280,16 @@ def students(data: Data, code: str) -> list[dict]:
 # ============================================================ Acciones: clases
 
 
-def _clock(value: str) -> time:
-    """'13:00' → time(13, 0)."""
-    hours, minutes = value.split(":")
-    return time(int(hours), int(minutes))
-
-
-def _validate_group_rules(db: Session, data: Data, professor: str, sessions: list[dict], codes: list[str], exclude: str | None = None) -> None:
-    """Sesiones sin traslapes, sin choques con otros grupos del profesor y alumnos existentes."""
-    for i, a in enumerate(sessions):
-        if any(sessions_overlap(a, b) for b in sessions[i + 1:]):
-            raise ApiError(400, "Revisa los campos marcados.", {"sessions": ["Dos sesiones del grupo se traslapan."]})
-    for other in data.taught_groups(professor):
-        if other["id"] != exclude and any(sessions_overlap(s, o) for s in sessions for o in other["sessions"]):
-            raise ApiError(400, "Revisa los campos marcados.",
-                           {"sessions": [f"Una sesión choca con tu grupo {other['section']} (NRC {other['id']})."]})
-    known = {s["code"] for s in data.directory}
-    if any(c not in known for c in codes):
-        raise ApiError(400, "Revisa los campos marcados.", {"studentCodes": ["Hay alumnos que no existen."]})
-
-
-def _lock_professor(db: Session, code: str) -> None:
-    """Serializa los cambios de grupos del profesor (choques de horario entre peticiones simultáneas)."""
-    db.execute(select(User.code).where(User.code == code).with_for_update())
-
-
-def _set_sessions(db: Session, nrc: str, sessions: list[dict]) -> None:
-    """Reemplaza las sesiones semanales del grupo."""
-    db.execute(delete(ClassSession).where(ClassSession.nrc == nrc))
-    for s in sessions:
-        db.add(ClassSession(nrc=nrc, weekday=s["day"], start_time=_clock(s["start"]), end_time=_clock(s["end"]), room=s["room"]))
-
-
-def _set_students(db: Session, nrc: str, codes: list[str]) -> None:
-    """
-    Ajusta la lista: inscribe (o reactiva) a los nuevos y da de baja a los que
-    se quitaron. Las bajas no borran la fila, así las entregas se conservan.
-    """
-    current = now()
-    rows = {e.student_code: e for e in db.scalars(select(Enrollment).where(Enrollment.nrc == nrc))}
-    for code in codes:
-        row = rows.get(code)
-        if row is None:
-            db.add(Enrollment(nrc=nrc, student_code=code, status="inscrito", source="profesor", enrolled_at=current))
-        elif row.status == "baja":
-            row.status, row.dropped_at, row.source, row.enrolled_at = "inscrito", None, "profesor", current
-    for code, row in rows.items():
-        if code not in codes and row.status == "inscrito":
-            row.status, row.dropped_at = "baja", current
-
-
-def create_class(db: Session, user: AuthUser, body: dict) -> dict:
-    """`teacher.createClass`: nuevo grupo con NRC de la secuencia `acad.nrc_seq`."""
-    data = Data(db)
-    if body["courseKey"] not in data.courses:
-        raise ApiError(422, "Revisa los campos marcados.", {"courseKey": ["Elige una materia."]})
-    _lock_professor(db, user.code)
-    codes = list(dict.fromkeys(body["studentCodes"]))
-    duplicate = db.scalar(select(ClassGroup.nrc).where(
-        ClassGroup.course_key == body["courseKey"], ClassGroup.section == body["section"], ClassGroup.calendar == data.calendar,
-    ))
-    if duplicate:
-        raise ApiError(400, "Revisa los campos marcados.", {"section": ["Ya existe un grupo de esta materia con esa sección."]})
-    _validate_group_rules(db, data, user.code, body["sessions"], codes)
-
-    nrc = str(db.scalar(text("SELECT nextval('acad.nrc_seq')")))
-    db.add(ClassGroup(
-        nrc=nrc, course_key=body["courseKey"], section=body["section"], calendar=data.calendar,
-        # shortcut: carrera piloto fija; con más carreras vendría de la materia o del profesor.
-        career_key="INCO", professor_code=user.code,
-        # Grupo propio del profesor: no forma parte de la oferta, el cupo no se usa.
-        capacity=200, origin="profesor", lms_color=body["color"], lms_description=body["description"],
-    ))
-    db.flush()
-    _set_sessions(db, nrc, body["sessions"])
-    _set_students(db, nrc, codes)
-    db.flush()
-    return Data(db).group(nrc)
-
-
 def update_class(db: Session, user: AuthUser, class_id: str, body: dict) -> dict:
-    """`teacher.updateClass`: portada, horario y lista (la materia y la sección no cambian)."""
+    """
+    `teacher.updateClass`: portada del aula (color y descripción). El horario
+    y la lista de alumnos ya no los cambia el profesor: el horario lo pide
+    con una propuesta antes de crear el tablón y los alumnos se registran solos.
+    """
     data = Data(db)
-    _lock_professor(db, user.code)
     own_group(data, user.code, class_id)
-    codes = list(dict.fromkeys(body["studentCodes"]))
-    _validate_group_rules(db, data, user.code, body["sessions"], codes, exclude=class_id)
     group = db.get(ClassGroup, class_id)
     group.lms_color, group.lms_description = body["color"], body["description"]
-    _set_sessions(db, class_id, body["sessions"])
-    _set_students(db, class_id, codes)
     db.flush()
     return Data(db).group(class_id)
 

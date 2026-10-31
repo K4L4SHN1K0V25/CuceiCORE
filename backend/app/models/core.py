@@ -35,6 +35,8 @@ ROLES = ("alumno", "profesor", "admin")
 AREA_KINDS = ("departamento", "coordinacion", "servicio")
 #: Origen de un cambio de calificación auditado.
 GRADE_SOURCES = ("entrega", "kardex")
+#: Tipos de aviso: grupo asignado, propuesta de horario, turno de registro e invitación al aula.
+NOTIFICATION_KINDS = ("asignacion", "propuesta", "turno", "invitacion")
 
 
 class Area(Base):
@@ -206,3 +208,24 @@ class GradeAudit(Base):
     new_grade: Mapped[int | None] = mapped_column(SmallInteger)
     changed_by: Mapped[str | None] = mapped_column(CHAR(9))
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Notification(Base):
+    """Aviso para una persona (campana del portal); `read_at = None` = sin leer."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(check_in("kind", NOTIFICATION_KINDS), name="kind"),
+        Index("ix_notifications_user_code", "user_code", "created_at"),
+        {"schema": SCHEMA_CORE},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=False), primary_key=True)
+    user_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(12))
+    title: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(String(300))
+    #: Ruta del portal a la que lleva el aviso.
+    href: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,25 +1,27 @@
 /**
  * Detalle de una tarea ("/alumno/clases/[classId]/tareas/[taskId]").
  *
- * Columna principal: instrucciones, fecha límite, ponderación y plantillas
- * descargables. Columna lateral:
- *  - Tareas en línea → panel "Tu trabajo" para entregar (SubmissionPanel).
- *  - Tareas presenciales → aviso de que se evalúan en el aula y, si ya
- *    existe, la calificación registrada por el profesor.
+ * Se presenta como una hoja de iOS (igual al mockup): fondo atenuado y una
+ * hoja que sube con resorte, con su asa, el nombre de la materia y un botón
+ * para cerrarla (regresa a la clase). Dentro:
+ *  - Columna principal: título grande, pastillas (vencimiento, modalidad,
+ *    valor), instrucciones en texto amplio y el material como lista de archivos.
+ *  - Columna lateral "Tu entrega": panel para entregar (en línea) o la
+ *    calificación registrada (presencial).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock, Download, FileText, Percent, Users } from "lucide-react";
+import { Download, X } from "lucide-react";
 
-import { TASK_STATUS, TaskStatusBadge } from "@/components/shared/status-badges";
+import { dueLabel } from "@/components/student/task-list-item";
 import { SubmissionPanel } from "@/components/student/submission-panel";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { Chip, type ChipTone } from "@/components/portal/ui/primitives";
 import { requireRole } from "@/lib/auth/dal";
-import { formatDateTime, formatFileSize, formatRelative } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatFileSize } from "@/lib/format";
 import { getStudentTask } from "@/services/student";
+import type { StudentTaskStatus } from "@/types/lms";
 
 interface PageProps {
   params: Promise<{ classId: string; taskId: string }>;
@@ -32,7 +34,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: (await getStudentTask(classId, taskId))?.task.title ?? "Tarea" };
 }
 
-/** Renderiza instrucciones y el panel de entrega o calificación. */
+/** Pastilla del estado de la entrega. */
+const STATUS: Record<StudentTaskStatus, { tone: ChipTone; label: string }> = {
+  pendiente: { tone: "neutral", label: "Sin entregar" },
+  faltante: { tone: "red", label: "Vencida" },
+  entregada: { tone: "green", label: "Entregada" },
+  "entregada-tarde": { tone: "amber", label: "Entregada tarde" },
+  calificada: { tone: "green", label: "Calificada" },
+  presencial: { tone: "violet", label: "Presencial" },
+};
+
+/** Hoja con las instrucciones y el panel de entrega o calificación. */
 export default async function StudentTaskPage({ params }: PageProps) {
   const { classId, taskId } = await params;
   await requireRole("alumno");
@@ -41,114 +53,104 @@ export default async function StudentTaskPage({ params }: PageProps) {
 
   const { task, course, group, submission, status } = view;
   const now = new Date();
-  const statusColor = TASK_STATUS[status].className;
+  const overdue = new Date(task.dueAt) < now;
+  // "vence lun 5 oct · 23:59" (en minúscula dentro de la frase)
+  const due = dueLabel(task.dueAt, now, true);
 
   return (
-    <>
-      {/* max-w-full + truncate: un nombre de materia largo no debe desbordar la página en móvil */}
-      <Link href={`/alumno/clases/${group.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2 max-w-full")}>
-        <ArrowLeft /> <span className="truncate">{course.name}</span>
-      </Link>
+    // Fondo atenuado de la hoja (cubre el área de contenido)
+    <div className="st-fade -mx-4 -mt-6 -mb-32 min-h-[calc(100svh-3.5rem)] bg-[#0b1e3f]/[0.38] pt-6 sm:-mx-8 sm:px-8 lg:-mb-12">
+      <section
+        aria-labelledby="titulo-tarea"
+        className="st-sheet mx-auto flex min-h-[calc(100svh-5rem)] max-w-[860px] flex-col rounded-t-[22px] bg-background shadow-[0_-10px_50px_rgb(11_30_63/30%)]"
+      >
+        {/* Asa de la hoja */}
+        <div className="flex justify-center pt-2" aria-hidden>
+          <span className="h-[5px] w-10 rounded-full bg-foreground/20" />
+        </div>
+        <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-1 sm:px-7">
+          <p className="truncate text-[13px] text-muted-foreground">
+            {course.name} · {task.category}
+          </p>
+          {/* Cerrar: regresa a la clase */}
+          <Link
+            href={`/alumno/clases/${group.id}`}
+            aria-label="Cerrar y volver a la clase"
+            className="st-press flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/[0.08] text-foreground/70 hover:bg-foreground/[0.12]"
+          >
+            <X className="size-4" aria-hidden />
+          </Link>
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* --- Instrucciones --- */}
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <TaskStatusBadge status={status} />
-              <span className="text-sm text-muted-foreground">{task.category}</span>
+        <div className="grid items-start gap-5 px-5 pt-1 pb-10 sm:px-7 lg:grid-cols-[1fr_300px]">
+          {/* --- Instrucciones --- */}
+          <div className="st-stagger flex min-w-0 flex-col gap-[18px]">
+            <h1 id="titulo-tarea" className="text-[26px] leading-[1.12] font-bold tracking-[-0.022em] sm:text-[30px]">
+              {task.title}
+            </h1>
+            <div className="flex flex-wrap gap-2">
+              <Chip tone={overdue ? "red" : "amber"}>
+                {overdue ? "Venció" : "Vence"} {due.charAt(0).toLowerCase() + due.slice(1)}
+              </Chip>
+              <Chip>{task.mode === "online" ? "En línea" : "Presencial"}</Chip>
+              <Chip>Vale {task.weight} %</Chip>
             </div>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">{task.title}</h1>
-            <p className="text-sm text-muted-foreground">
-              {group.professorName} · publicada el {formatDateTime(task.createdAt)}
-            </p>
-          </div>
-
-          {/* Datos clave de la actividad: el encabezado de cada caja lleva el color del estado del entregable */}
-          <dl className="grid gap-3 sm:grid-cols-3">
-            <div className="overflow-hidden rounded-lg border">
-              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
-                <CalendarClock className="size-3.5" aria-hidden /> Fecha límite
-              </dt>
-              <dd className="px-3 pt-2 text-sm font-medium">{formatDateTime(task.dueAt)}</dd>
-              <dd className="px-3 pb-2 text-xs text-muted-foreground">{formatRelative(task.dueAt, now)}</dd>
-            </div>
-            <div className="overflow-hidden rounded-lg border">
-              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
-                <Percent className="size-3.5" aria-hidden /> Ponderación
-              </dt>
-              <dd className="p-3 pt-2 text-sm font-medium">{task.weight} % de la calificación final</dd>
-            </div>
-            <div className="overflow-hidden rounded-lg border">
-              <dt className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium", statusColor)}>
-                <Users className="size-3.5" aria-hidden /> Modalidad
-              </dt>
-              <dd className="p-3 pt-2 text-sm font-medium">{task.mode === "online" ? "Entrega en línea" : "Presencial"}</dd>
-            </div>
-          </dl>
-
-          <section>
-            <h2 className="mb-2 font-medium">Instrucciones</h2>
             {/* `whitespace-pre-line` respeta los saltos de línea del texto del profesor */}
-            <p className="text-sm leading-relaxed whitespace-pre-line">{task.description}</p>
-          </section>
+            <p className="text-base leading-[1.55] whitespace-pre-line">{task.description}</p>
 
-          {task.attachments.length > 0 && (
-            <section>
-              <h2 className="mb-2 font-medium">Material y plantillas</h2>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {task.attachments.map((file) => (
-                  <li key={file.id}>
-                    {/* Enlace a la ruta de descarga; `download` sugiere guardar el archivo */}
+            {task.attachments.length > 0 && (
+              <ul className="st-surface overflow-hidden py-1.5">
+                {task.attachments.map((file, i) => (
+                  <li key={file.id} className={i > 0 ? "border-t border-border" : undefined}>
                     <a
                       href={`/api/archivos/${file.id}`}
                       download
-                      className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/60"
+                      className="flex items-center gap-3.5 px-[18px] py-3 transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06]"
                     >
-                      <FileText className="size-5 shrink-0 text-primary" aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{file.name}</span>
-                        <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
+                      {/* Ícono de documento con su extensión, como en Archivos */}
+                      <span aria-hidden className="flex h-11 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[10px] font-bold text-primary uppercase">
+                        {file.name.split(".").pop()?.slice(0, 4)}
                       </span>
-                      <Download className="size-4 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{file.name}</span>
+                        <span className="text-[13px] text-muted-foreground">Material del profesor · {formatFileSize(file.size)}</span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[13px] font-medium text-primary">
+                        <Download className="size-4" aria-hidden /> <span className="hidden sm:inline">Descargar</span>
+                      </span>
                     </a>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* --- Panel lateral --- */}
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>{task.mode === "online" ? "Tu trabajo" : "Evaluación presencial"}</CardTitle>
-            <CardAction>
-              <TaskStatusBadge status={status} />
-            </CardAction>
-          </CardHeader>
-          <CardContent>
+          {/* --- Tu entrega --- */}
+          <aside className="st-surface st-rise flex flex-col gap-3.5 p-[18px] lg:sticky lg:top-20">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold">{task.mode === "online" ? "Tu entrega" : "Evaluación presencial"}</h2>
+              <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>
+            </div>
             {task.mode === "online" ? (
-              // `key={status}` remonta el panel al cambiar el estado (p. ej. tras
-              // entregar o anular), reiniciando su estado interno de archivos.
+              // `key={status}` remonta el panel al cambiar el estado (tras entregar o anular)
               <SubmissionPanel key={status} classId={group.id} taskId={task.id} status={status} submission={submission} />
             ) : submission?.grade !== undefined ? (
-              <div className="rounded-lg bg-primary/10 p-4 text-center">
-                <p className="text-sm text-muted-foreground">Calificación registrada</p>
-                <p className="font-heading text-4xl font-semibold text-primary tabular-nums">
-                  {submission.grade}
-                  <span className="text-lg text-muted-foreground">/100</span>
+              <div className="rounded-xl bg-primary/8 p-4 text-center">
+                <p className="text-[13px] text-muted-foreground">Calificación registrada</p>
+                <p className="text-[40px] leading-none font-bold tracking-[-0.03em] text-primary tabular-nums">
+                  <CountUp value={submission.grade} />
+                  <span className="text-lg font-medium text-muted-foreground">/100</span>
                 </p>
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Esta actividad se realiza en el aula. No requiere entregar archivos; el profesor registrará tu
-                calificación directamente.
+                Esta actividad se realiza en el aula. No requiere entregar archivos; el profesor registrará tu calificación directamente.
               </p>
             )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+            {task.mode === "online" && <p className="text-xs leading-relaxed text-muted-foreground">Puedes reemplazar tu entrega hasta la fecha límite.</p>}
+          </aside>
+        </div>
+      </section>
+    </div>
   );
 }

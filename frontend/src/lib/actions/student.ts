@@ -314,3 +314,57 @@ export async function sendTutorMessage(_prev: ActionState, formData: FormData): 
   revalidatePortals();
   return { ok: true, message: "Mensaje enviado a tu tutor." };
 }
+
+// ============================================================ Registro de materias
+
+/**
+ * Agenda los grupos elegidos en "Armar horario" (todo o nada). La API
+ * revisa el periodo, el turno, los lugares liberados, un grupo por materia y
+ * que no choquen con el horario.
+ *
+ * @backend student.register
+ */
+export async function registerGroups(groupIds: string[]): Promise<ActionState> {
+  await requireRole("alumno");
+  const ids = [...new Set(groupIds.filter((id) => /^\d{6}$/.test(id)))];
+  if (ids.length === 0) return { error: "Elige al menos un grupo." };
+  try {
+    await apiRequest("student.register", { body: { groupIds: ids } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: ids.length === 1 ? "Materia agendada." : `${ids.length} materias agendadas.` };
+}
+
+/**
+ * Suelta un grupo agendado mientras el periodo siga abierto (libera el lugar).
+ *
+ * @backend student.unregister
+ */
+export async function unregisterGroup(groupId: string): Promise<ActionState> {
+  await requireRole("alumno");
+  try {
+    await apiRequest("student.unregister", { params: { groupId } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Soltaste el grupo; su lugar quedó libre." };
+}
+
+/**
+ * Acepta la invitación a un aula recién abierta: la clase aparece en Mis clases.
+ *
+ * @backend student.acceptInvitation
+ */
+export async function acceptInvitation(groupId: string): Promise<ActionState> {
+  await requireRole("alumno");
+  try {
+    await apiRequest("student.acceptInvitation", { params: { groupId } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Te uniste a la clase." };
+}

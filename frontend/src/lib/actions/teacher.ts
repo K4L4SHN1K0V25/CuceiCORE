@@ -1,8 +1,8 @@
 "use server";
 
 /**
- * Server Actions del portal del profesor: clases, avisos, actividades y
- * calificaciones.
+ * Server Actions del portal del profesor: asignaciones (aceptar, proponer
+ * horario, crear el tablón), portada, avisos, actividades y calificaciones.
  *
  * Igual que las del alumno, cada acción:
  *  1. Verifica la sesión y el rol con `requireRole("profesor")`.
@@ -17,13 +17,13 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
-import { toMinutes } from "@/lib/academic";
 import type { ActionState } from "@/lib/actions/student";
 import { apiRequest, toActionState } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/dal";
 import { fromDateTimeLocal } from "@/lib/format";
+import { sessionsJsonSchema } from "@/lib/validation/sessions";
 import { getTaughtGroup } from "@/services/teacher";
-import type { ClassColor, ClassGroup } from "@/types/academic";
+import type { ClassColor } from "@/types/academic";
 import type { Task, TaskCategory } from "@/types/lms";
 
 /** Refresca los portales del profesor, del alumno y del administrativo (detección temprana). */
@@ -38,93 +38,27 @@ function zodErrorState(error: z.ZodError): ActionState {
   return { error: "Revisa los campos marcados.", fieldErrors: z.flattenError(error).fieldErrors };
 }
 
-// ============================================================ Clases
+// ============================================================ Clases y asignaciones
 
 const CLASS_COLOR_VALUES = ["blue", "emerald", "violet", "amber", "rose", "cyan"] as const satisfies readonly ClassColor[];
 
-/** Hora "HH:MM" de 24 h. */
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida.");
-
-/** Una sesión semanal del grupo, tal como la envía el editor de horario. */
-const sessionSchema = z
-  .object({
-    day: z.coerce.number().int().min(1).max(6),
-    start: timeSchema,
-    end: timeSchema,
-    room: z.string().trim().min(3, "Indica el aula.").max(60),
-  })
-  .refine((s) => toMinutes(s.start) < toMinutes(s.end), { message: "La hora de inicio debe ser anterior a la de término." })
-  .refine((s) => toMinutes(s.start) >= toMinutes("07:00") && toMinutes(s.end) <= toMinutes("21:00"), {
-    message: "Las clases deben estar entre 07:00 y 21:00.",
-  });
-
-/** Campos comunes al crear y al configurar una clase. */
-const classFields = {
+/** Portada del aula: color y descripción. */
+const coverFields = {
   description: z.string().trim().max(500, "Máximo 500 caracteres."),
   color: z.enum(CLASS_COLOR_VALUES, { error: "Elige un color." }),
-  // El editor de horario envía las sesiones serializadas en JSON.
-  sessions: z
-    .string()
-    .transform((text, ctx) => {
-      try {
-        return JSON.parse(text) as unknown;
-      } catch {
-        ctx.addIssue({ code: "custom", message: "Horario inválido." });
-        return z.NEVER;
-      }
-    })
-    .pipe(z.array(sessionSchema).min(1, "Agrega al menos una sesión.").max(4, "Máximo 4 sesiones por semana.")),
-  studentCodes: z.array(z.string()).transform((codes) => [...new Set(codes)]),
 };
 
-const CreateClassSchema = z.object({
-  courseKey: z.string().min(1, "Elige una materia."),
-  section: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^D\d{2}$/, "La sección tiene el formato D01, D02…"),
-  ...classFields,
-});
-
-const UpdateClassSchema = z.object({ classId: z.string().min(1), ...classFields });
-
-/** Lee los campos de un formulario de clase; `studentCodes` puede repetirse. */
-function classFormEntries(formData: FormData) {
-  return { ...Object.fromEntries(formData), studentCodes: formData.getAll("studentCodes").map(String) };
-}
+const UpdateClassSchema = z.object({ classId: z.string().min(1), ...coverFields });
 
 /**
- * Crea una clase (grupo) nueva a nombre del profesor y redirige a su aula.
- * La API revisa sección repetida, traslapes, choques con otros grupos del
- * profesor y alumnos inexistentes, y asigna el NRC.
- *
- * @backend teacher.createClass
- */
-export async function createClass(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireRole("profesor");
-  const parsed = CreateClassSchema.safeParse(classFormEntries(formData));
-  if (!parsed.success) return zodErrorState(parsed.error);
-
-  let group: ClassGroup;
-  try {
-    group = await apiRequest<ClassGroup>("teacher.createClass", { body: parsed.data });
-  } catch (error) {
-    return toActionState(error);
-  }
-  revalidatePortals();
-  redirect(`/profesor/clases/${group.id}`);
-}
-
-/**
- * Guarda la configuración de una clase existente: descripción, color de la
- * portada, horario y lista de alumnos. La materia y la sección no cambian.
+ * Guarda la portada de una clase (color y descripción). El horario y la
+ * lista de alumnos los maneja el administrativo y el registro de materias.
  *
  * @backend teacher.updateClass
  */
 export async function updateClass(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireRole("profesor");
-  const parsed = UpdateClassSchema.safeParse(classFormEntries(formData));
+  const parsed = UpdateClassSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return zodErrorState(parsed.error);
   const { classId, ...body } = parsed.data;
   try {
@@ -134,6 +68,74 @@ export async function updateClass(_prev: ActionState, formData: FormData): Promi
   }
   revalidatePortals();
   return { ok: true, message: "Cambios guardados." };
+}
+
+const BoardSchema = z.object({
+  classId: z.string().min(1, "Elige un grupo."),
+  ...coverFields,
+  welcome: z.string().trim().max(2000, "Máximo 2000 caracteres."),
+});
+
+/**
+ * Crea el tablón de un grupo aceptado (ya cerrado el registro) y redirige al
+ * aula. La API avisa a los alumnos inscritos para que acepten la invitación.
+ *
+ * @backend teacher.openBoard
+ */
+export async function openBoard(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("profesor");
+  const parsed = BoardSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  const { classId, ...body } = parsed.data;
+  try {
+    await apiRequest("teacher.openBoard", { params: { groupId: classId }, body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  redirect(`/profesor/clases/${classId}`);
+}
+
+/**
+ * Acepta un grupo asignado con su horario actual (retira una propuesta pendiente).
+ *
+ * @backend teacher.acceptAssignment
+ */
+export async function acceptAssignment(groupId: string): Promise<ActionState> {
+  await requireRole("profesor");
+  try {
+    await apiRequest("teacher.acceptAssignment", { params: { groupId } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Grupo aceptado." };
+}
+
+const ProposalSchema = z.object({
+  groupId: z.string().min(1),
+  sessions: sessionsJsonSchema,
+  note: z.string().trim().min(10, "Explica el motivo (mínimo 10 caracteres).").max(500, "Máximo 500 caracteres."),
+});
+
+/**
+ * Propone otro horario para un grupo asignado; lo resuelve el administrativo.
+ * La API revisa que no choque con sus otros grupos ni con el aula.
+ *
+ * @backend teacher.propose
+ */
+export async function proposeSchedule(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("profesor");
+  const parsed = ProposalSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  const { groupId, ...body } = parsed.data;
+  try {
+    await apiRequest("teacher.propose", { params: { groupId }, body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Propuesta enviada a Control Escolar." };
 }
 
 // ============================================================ Avisos del tablón

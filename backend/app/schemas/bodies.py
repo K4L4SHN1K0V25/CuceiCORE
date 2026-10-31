@@ -195,18 +195,37 @@ class SessionBody(CamelModel):
         return self
 
 
-class _ClassFields(CamelModel):
+class UpdateClassBody(CamelModel):
+    """`PUT /teaching/classes/{classId}`: portada del aula (el horario y la lista los maneja el administrativo)."""
+
     color: Literal["blue", "emerald", "violet", "amber", "rose", "cyan"]
     description: text(0, 500) = ""
+
+
+class BoardBody(UpdateClassBody):
+    """`POST /teaching/assignments/{nrc}/board`: crea el tablón con un aviso de bienvenida opcional."""
+
+    welcome: text(0, 2000) = ""
+
+
+class ProposalBody(CamelModel):
+    """`POST /teaching/assignments/{nrc}/proposal`: otro horario para el grupo."""
+
     sessions: list[SessionBody] = Field(min_length=1, max_length=4)
-    student_codes: list[str] = []
+    note: text(10, 500)
 
 
-class CreateClassBody(_ClassFields):
-    """`POST /teaching/classes`."""
+# ============================================================ Administrativo: oferta y registro
+
+
+class GroupBody(CamelModel):
+    """Un grupo de la oferta (`POST /admin/groups` lleva varios; `PUT /admin/groups/{nrc}` uno)."""
 
     course_key: text(1)
     section: str
+    capacity: int = Field(ge=1, le=200)
+    professor_code: str
+    sessions: list[SessionBody] = Field(min_length=1, max_length=4)
 
     @field_validator("section")
     @classmethod
@@ -218,8 +237,59 @@ class CreateClassBody(_ClassFields):
         return value
 
 
-class UpdateClassBody(_ClassFields):
-    """`PUT /teaching/classes/{classId}` (materia y sección no cambian)."""
+class GroupBatchBody(CamelModel):
+    """`POST /admin/groups`: uno o varios grupos a la vez (todo o nada)."""
+
+    groups: list[GroupBody] = Field(min_length=1, max_length=40)
+
+
+class ProposalDecisionBody(CamelModel):
+    """`POST /admin/groups/{nrc}/proposal`: acepta o rechaza el horario que propuso el profesor."""
+
+    decision: Literal["aceptada", "rechazada"]
+    response: text(0, 500) = ""
+
+    def check(self) -> None:
+        if self.decision == "rechazada" and len(self.response) < 10:
+            raise ApiError(422, "Revisa los campos marcados.",
+                           {"response": ["Explica al profesor el motivo (mínimo 10 caracteres)."]})
+
+
+class ReleaseBody(CamelModel):
+    """Lugares de un grupo que libera un periodo."""
+
+    group_id: str
+    seats: int = Field(ge=1, le=200)
+
+
+class WindowBody(CamelModel):
+    """`POST /admin/registration/windows` y `PUT …/{id}`."""
+
+    label: text(3, 80)
+    opens_at: AwareDatetime
+    closes_at: AwareDatetime
+    releases: list[ReleaseBody] = Field(min_length=1, max_length=300)
+
+    @model_validator(mode="after")
+    def _dates(self):
+        if self.opens_at >= self.closes_at:
+            raise ValueError("El cierre debe ser posterior a la apertura.")
+        return self
+
+
+class TurnsBody(CamelModel):
+    """`POST /admin/registration/turns`: genera los turnos por promedio (y rifa sin promedio)."""
+
+    starts_at: AwareDatetime
+    batch_size: int = Field(ge=1, le=500)
+    interval_minutes: int = Field(ge=0, le=1440)
+    reshuffle: bool = False
+
+
+class RegisterBody(CamelModel):
+    """`POST /me/registration`: grupos que agenda el alumno (todo o nada)."""
+
+    group_ids: list[str] = Field(min_length=1, max_length=12)
 
 
 class AnnouncementBody(CamelModel):

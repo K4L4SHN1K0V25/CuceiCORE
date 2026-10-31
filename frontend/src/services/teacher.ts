@@ -16,9 +16,9 @@ import { cache } from "react";
 
 import type { ClassGradeSummary } from "@/lib/academic";
 import { apiRequest, orNull } from "@/lib/api/client";
-import { getCurriculum } from "@/services/student";
 import type { ClassGroup, Course, ScheduleEntry, StudentSummary } from "@/types/academic";
 import type { Announcement, FileAttachment, StudentTaskStatus, Submission, Task } from "@/types/lms";
+import type { TeacherAssignmentsView } from "@/types/offer";
 
 // ============================================================ Grupos
 
@@ -277,16 +277,6 @@ export function getTeacherStudents(): Promise<TeacherStudentRow[]> {
 export const getStudentDirectory = cache(() => apiRequest<StudentSummary[]>("students.directory"));
 
 /**
- * Materias de la malla que se pueden elegir al crear una clase.
- *
- * @backend catalog.curriculum
- */
-export async function getCourseOptions(): Promise<Course[]> {
-  const { courses } = await getCurriculum();
-  return [...courses].sort((a, b) => a.semester - b.semester || a.name.localeCompare(b.name, "es"));
-}
-
-/**
  * Un grupo del profesor (sin cálculos), o `null` si no le pertenece.
  *
  * @backend teacher.class
@@ -303,3 +293,13 @@ export async function getTaughtGroup(classId: string): Promise<ClassGroup | null
 export async function getTaughtGroupOptions(): Promise<{ group: ClassGroup; course: Course }[]> {
   return (await getTeacherClasses()).map(({ group, course }) => ({ group, course }));
 }
+
+// ============================================================ Asignaciones
+
+/**
+ * Grupos que le asignó el administrativo (aceptados, pendientes o con
+ * propuesta) y si ya puede crear los tableros.
+ *
+ * @backend teacher.assignments
+ */
+export const getAssignments = cache(() => apiRequest<TeacherAssignmentsView>("teacher.assignments"));

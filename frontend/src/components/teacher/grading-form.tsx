@@ -106,7 +106,7 @@ export function GradingForm({ classId, taskId, mode, rows }: GradingFormProps) {
             id="fill"
             inputMode="numeric"
             placeholder="0-100"
-            className="w-24"
+            className="w-24 rounded-[10px] border-0 bg-foreground/[0.06] shadow-none"
             value={fillValue}
             onChange={(e) => setFillValue(e.target.value)}
           />
@@ -116,7 +116,8 @@ export function GradingForm({ classId, taskId, mode, rows }: GradingFormProps) {
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      {/* Sin borde propio: la superficie de la página ya la enmarca */}
+      <div className="-mx-1 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -169,7 +170,7 @@ export function GradingForm({ classId, taskId, mode, rows }: GradingFormProps) {
                       name={`grade-${student.code}`}
                       inputMode="numeric"
                       placeholder="—"
-                      className="w-20 tabular-nums"
+                      className="w-20 rounded-[10px] text-center font-semibold tabular-nums border-0 bg-foreground/[0.06] shadow-none aria-invalid:ring-2 aria-invalid:ring-destructive"
                       value={values[student.code].grade}
                       onChange={(e) => setField(student.code, "grade", e.target.value)}
                       aria-label={`Calificación de ${student.name}`}
@@ -182,6 +183,7 @@ export function GradingForm({ classId, taskId, mode, rows }: GradingFormProps) {
                       name={`feedback-${student.code}`}
                       maxLength={500}
                       placeholder="Comentario (opcional)"
+                      className="rounded-[10px] border-0 bg-foreground/[0.06] shadow-none"
                       value={values[student.code].feedback}
                       onChange={(e) => setField(student.code, "feedback", e.target.value)}
                       aria-label={`Retroalimentación para ${student.name}`}

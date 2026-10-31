@@ -20,6 +20,7 @@ import { apiRequest, orNull } from "@/lib/api/client";
 import type { ClassGroup, ClassSession, Course, KardexEntry, ScheduleEntry, StudentProfile } from "@/types/academic";
 import type { Announcement, StudentTaskStatus, Submission, Task } from "@/types/lms";
 import type { CaseStatus } from "@/types/cases";
+import type { ClassInvitation, RegistrationView } from "@/types/offer";
 import type { StudentRequest } from "@/types/requests";
 
 // ============================================================ Catálogos compartidos
@@ -310,3 +311,22 @@ export function getAltaOptions(): Promise<{ course: Course; groups: AltaGroupOpt
 export function getBajaOptions(): Promise<{ group: ClassGroup; course: Course }[]> {
   return apiRequest("student.bajaOptions");
 }
+
+// ============================================================ Registro de materias
+
+/**
+ * Registro de materias: periodo, turno, si ya puede agendar y la oferta con
+ * los lugares liberados que quedan y los choques con su horario.
+ *
+ * @backend student.registration
+ */
+export function getRegistration(): Promise<RegistrationView> {
+  return apiRequest("student.registration");
+}
+
+/**
+ * Aulas recién abiertas de sus grupos a las que aún no se une.
+ *
+ * @backend student.invitations
+ */
+export const getInvitations = cache(() => apiRequest<ClassInvitation[]>("student.invitations"));

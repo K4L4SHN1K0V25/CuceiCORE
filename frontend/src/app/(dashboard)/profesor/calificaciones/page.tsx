@@ -1,25 +1,20 @@
 /**
- * Página "Calificaciones" del profesor ("/profesor/calificaciones").
- *
- * Administración académica de todos los grupos del semestre:
- *  - Resumen por grupo: promedio, alumnos aprobando / en riesgo y
- *    ponderación evaluada. Cada fila selecciona el grupo (`?grupo=NRC`).
- *  - Libreta completa del grupo elegido (por defecto, el primero), con
- *    puntos acumulados (calificación final sobre 100) y promedio actual, y
- *    exportación a CSV.
+ * "Calificaciones" del profesor ("/profesor/calificaciones"), igual al mockup:
+ *  - Antetítulo con clave, sección y NRC; la materia en título grande.
+ *  - A la derecha, control segmentado para cambiar de grupo (`?grupo=NRC`,
+ *    por defecto el primero) y "Exportar CSV".
+ *  - Indicadores (cifras que cuentan): promedio del grupo, ponderación
+ *    asignada, % evaluado y alumnos en riesgo.
+ *  - La libreta completa del grupo (`GradebookTable`).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Download } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { courseInitials, EmptyNote, LargeTitle } from "@/components/portal/ui/primitives";
 import { GradebookTable } from "@/components/teacher/gradebook-table";
-import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CLASS_COLORS } from "@/config/class-colors";
 import { requireRole } from "@/lib/auth/dal";
-import { formatGrade } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getGradebook, getTaughtGroupOptions } from "@/services/teacher";
 
@@ -30,90 +25,109 @@ interface PageProps {
   searchParams: Promise<{ grupo?: string }>;
 }
 
-/** Resumen de todos los grupos + libreta del grupo seleccionado. */
+/**
+ * Nombre corto para el control segmentado (como en el mockup):
+ * "Ingeniería de Software II" → "Software II", "Estructuras de Datos II" →
+ * "Datos II" (última palabra + número romano) e "Inteligencia Artificial" → "IA".
+ */
+function shortName(name: string): string {
+  const words = name.split(/\s+/);
+  if (/^[IVX]+$/.test(words.at(-1) ?? "") && words.length >= 2) return words.slice(-2).join(" ");
+  return name.length > 14 ? courseInitials(name) : name;
+}
+
 export default async function TeacherGradesPage({ searchParams }: PageProps) {
   const { grupo } = await searchParams;
   await requireRole("profesor");
-  // Una libreta por grupo, pedidas en paralelo.
-  const gradebooks = (await Promise.all((await getTaughtGroupOptions()).map(({ group }) => getGradebook(group.id)))).map((g) => g!);
-
+  // Una libreta por grupo, pedidas en paralelo
+  const gradebooks = (await Promise.all((await getTaughtGroupOptions()).map(({ group }) => getGradebook(group.id)))).filter((g) => g !== null);
   if (gradebooks.length === 0) {
     return (
-      <>
-        <PageHeader title="Calificaciones" />
-        <EmptyState icon={BookOpen} title="No tienes grupos asignados" />
-      </>
-    );
-  }
-
-  const selected = gradebooks.find((g) => g.group.id === grupo) ?? gradebooks[0];
-
-  return (
-    <>
-      <PageHeader title="Calificaciones" description="Promedios de tus grupos y libreta de calificaciones por grupo." />
-
-      {/* --- Resumen por grupo --- */}
-      <div className="mb-8 overflow-x-auto rounded-xl border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Grupo</TableHead>
-              <TableHead className="text-right">Alumnos</TableHead>
-              <TableHead className="text-right">Evaluado</TableHead>
-              <TableHead className="text-right">Promedio</TableHead>
-              <TableHead className="text-right">Aprobando</TableHead>
-              <TableHead className="text-right">En riesgo</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {gradebooks.map((gb) => {
-              // Ponderación evaluada del grupo: actividades con al menos una calificación.
-              const evaluated = gb.tasks.filter((_, i) => gb.taskAverages[i] !== null).reduce((s, t) => s + t.weight, 0);
-              const isSelected = gb.group.id === selected.group.id;
-              return (
-                <TableRow key={gb.group.id} className={cn(isSelected && "bg-primary/5")}>
-                  <TableCell>
-                    <Link
-                      href={`/profesor/calificaciones?grupo=${gb.group.id}`}
-                      aria-current={isSelected ? "page" : undefined}
-                      className="flex items-center gap-3 hover:underline"
-                    >
-                      <span className={cn("h-8 w-1 shrink-0 rounded-full", CLASS_COLORS[gb.group.lms.color].cover)} aria-hidden />
-                      <span>
-                        <span className="block font-medium">{gb.course.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {gb.group.section} · NRC {gb.group.id}
-                        </span>
-                      </span>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{gb.rows.length}</TableCell>
-                  <TableCell className="text-right tabular-nums">{evaluated} %</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{formatGrade(gb.groupAverage)}</TableCell>
-                  <TableCell className="text-right text-emerald-800 tabular-nums dark:text-emerald-300">{gb.passingCount}</TableCell>
-                  <TableCell className={cn("text-right tabular-nums", gb.failingCount > 0 && "text-destructive")}>{gb.failingCount}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* --- Libreta del grupo seleccionado --- */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-lg font-medium">
-          {selected.course.name} · {selected.group.section}
-        </h2>
-        <div className="flex gap-2">
-          <Link href={`/profesor/clases/${selected.group.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            Ir al aula
-          </Link>
-          <a href={`/api/profesor/calificaciones/${selected.group.id}`} download className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Download /> Exportar CSV
-          </a>
+      <div className="mx-auto max-w-[72rem]">
+        <LargeTitle title="Calificaciones" />
+        <div className="st-surface">
+          <EmptyNote icon={BookOpen} title="No tienes grupos asignados" />
         </div>
       </div>
+    );
+  }
+  const selected = gradebooks.find((g) => g.group.id === grupo) ?? gradebooks[0]!;
+  const assigned = selected.tasks.reduce((s, t) => s + t.weight, 0);
+  // Ponderación evaluada: actividades con al menos una calificación
+  const evaluated = selected.tasks.filter((_, i) => selected.taskAverages[i] !== null).reduce((s, t) => s + t.weight, 0);
+  const big = "text-[28px] leading-tight font-bold tracking-[-0.02em] tabular-nums";
+
+  return (
+    <div className="mx-auto flex max-w-[72rem] flex-col gap-[18px]">
+      <LargeTitle
+        className="mb-0"
+        eyebrow={`${selected.course.key} · ${selected.group.section} · NRC ${selected.group.id}`}
+        title={selected.course.name}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Control segmentado de grupos (enlaces) */}
+            {gradebooks.length > 1 && (
+              <nav aria-label="Grupo" className="inline-flex max-w-full overflow-x-auto rounded-[9px] bg-foreground/[0.07] p-0.5 [scrollbar-width:none]">
+                {gradebooks.map((gb) => {
+                  const active = gb.group.id === selected.group.id;
+                  return (
+                    <Link
+                      key={gb.group.id}
+                      href={`/profesor/calificaciones?grupo=${gb.group.id}`}
+                      aria-current={active ? "page" : undefined}
+                      title={`${gb.course.name} · ${gb.group.section}`}
+                      className={cn(
+                        "flex h-7 items-center rounded-[7px] px-3.5 text-[13px] font-medium whitespace-nowrap",
+                        active ? "bg-card shadow-[0_1px_3px_rgb(15_27_51/14%),0_0_0_0.5px_rgb(15_27_51/6%)] dark:bg-[#2a3346]" : "text-foreground/70 hover:text-foreground",
+                      )}
+                    >
+                      {shortName(gb.course.name)}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+            <a
+              href={`/api/profesor/calificaciones/${selected.group.id}`}
+              download
+              className="st-press inline-flex h-[34px] items-center gap-1.5 rounded-[9px] bg-primary/10 px-3.5 text-[13px] font-semibold text-primary hover:bg-primary/15"
+            >
+              <Download className="size-4" aria-hidden /> Exportar CSV
+            </a>
+          </div>
+        }
+      />
+
+      {/* --- Indicadores --- */}
+      <div className="st-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="st-surface px-[18px] py-3.5">
+          <p className="text-[13px] text-muted-foreground">Promedio del grupo</p>
+          <p className={big}>{selected.groupAverage === null ? "—" : <CountUp value={selected.groupAverage} decimals={1} />}</p>
+        </div>
+        <div className="st-surface px-[18px] py-3.5">
+          <p className="text-[13px] text-muted-foreground">Ponderación asignada</p>
+          <p className={cn(big, assigned !== 100 && "text-[#8a4a00] dark:text-amber-300")}>
+            <CountUp value={assigned} /> %
+          </p>
+        </div>
+        <div className="st-surface px-[18px] py-3.5">
+          <p className="text-[13px] text-muted-foreground">Evaluado</p>
+          <p className={big}>
+            <CountUp value={evaluated} /> %
+          </p>
+        </div>
+        <div className="st-surface px-[18px] py-3.5">
+          <p className="text-[13px] text-muted-foreground">En riesgo</p>
+          <p className={cn(big, selected.failingCount > 0 && "text-destructive")}>
+            <CountUp value={selected.failingCount} />
+          </p>
+        </div>
+      </div>
+
       <GradebookTable gradebook={selected} />
-    </>
+      <Link href={`/profesor/clases/${selected.group.id}`} className="w-fit text-[13px] font-medium text-primary hover:underline">
+        Ir al aula del grupo →
+      </Link>
+    </div>
   );
 }

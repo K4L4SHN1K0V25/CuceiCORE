@@ -9,8 +9,8 @@ from app.core import storage
 from app.core.deps import DB, Alumno
 from app.core.errors import ApiError
 from app.models import File
-from app.schemas.bodies import DocumentBatchBody, TutorMessageBody, parse_request_details
-from app.services import documents, student
+from app.schemas.bodies import DocumentBatchBody, RegisterBody, TutorMessageBody, parse_request_details
+from app.services import documents, offer, student
 from app.services.data import Data
 
 router = APIRouter(prefix="/me", tags=["alumno"])
@@ -185,3 +185,37 @@ def baja_options(user: Alumno, db: DB):
     """Grupos inscritos."""
     return student.baja_options(Data(db), user.code)
 
+
+
+# ============================================================ Registro de materias (Fase 10)
+
+
+@router.get("/registration")
+def registration(user: Alumno, db: DB):
+    """`RegistrationView`: periodo, turno, si puede agendar y la oferta con lugares y choques."""
+    return offer.registration(db, Data(db), user.code)
+
+
+@router.post("/registration")
+def register(body: RegisterBody, user: Alumno, db: DB):
+    """Agenda los grupos elegidos (todo o nada)."""
+    return offer.register(db, user, body.group_ids)
+
+
+@router.delete("/registration/{nrc}")
+def unregister(nrc: str, user: Alumno, db: DB):
+    """Suelta un grupo agendado mientras el periodo siga abierto."""
+    return offer.unregister(db, user, nrc)
+
+
+@router.get("/invitations")
+def invitations(user: Alumno, db: DB):
+    """`ClassInvitation[]`: aulas abiertas a las que aún no se une."""
+    return offer.invitations(db, Data(db), user.code)
+
+
+@router.post("/invitations/{nrc}/accept", status_code=204)
+def accept_invitation(nrc: str, user: Alumno, db: DB) -> Response:
+    """Acepta la invitación: la clase aparece en Mis clases."""
+    offer.accept_invitation(db, user, nrc)
+    return Response(status_code=204)

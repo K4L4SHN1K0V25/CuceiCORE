@@ -1,22 +1,20 @@
 /**
  * Configuración de una clase ("/profesor/clases/[classId]/configuracion").
  *
- * Reutiliza el formulario de creación en modo edición para cambiar la
- * portada (color y descripción), el horario y la lista de alumnos.
+ * Cambia la portada del aula (color y descripción). El horario lo define el
+ * administrativo y los alumnos llegan por el registro de materias.
  * Responde 404 si el grupo no es del profesor.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
+import { LargeTitle } from "@/components/portal/ui/primitives";
 import { ClassForm } from "@/components/teacher/class-form";
-import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
-import { cn } from "@/lib/utils";
 import { getCourse } from "@/services/student";
-import { getStudentDirectory, getTaughtGroup } from "@/services/teacher";
+import { getTaughtGroup } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Configurar clase" };
@@ -34,16 +32,15 @@ export default async function ClassSettingsPage({ params }: PageProps) {
   const course = await getCourse(group.courseKey);
 
   return (
-    <>
-      <Link href={`/profesor/clases/${group.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Volver a la clase
+    <div className="mx-auto max-w-[72rem]">
+      <Link href={`/profesor/clases/${group.id}`} className="mb-3 inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
+        <ChevronLeft className="size-4" aria-hidden /> Volver a la clase
       </Link>
-      <PageHeader
-        title="Configurar clase"
-        description={`${course.name} · ${course.key} · Sección ${group.section} · NRC ${group.id}`}
-      />
+      <LargeTitle title="Configurar clase" eyebrow={`${course.name} · ${course.key} · Sección ${group.section} · NRC ${group.id}`} />
       {/* Tras guardar, el formulario conserva lo capturado (que ya coincide con lo guardado) */}
-      <ClassForm group={group} students={await getStudentDirectory()} />
-    </>
+      <section className="st-surface st-rise p-5 sm:p-6">
+        <ClassForm group={group} />
+      </section>
+    </div>
   );
 }

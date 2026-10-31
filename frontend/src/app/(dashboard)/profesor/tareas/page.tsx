@@ -1,23 +1,17 @@
 /**
- * Página "Tareas" del profesor ("/profesor/tareas").
- *
- * Reúne las actividades de todos sus grupos. Se puede filtrar por grupo con
- * `?grupo=NRC` (chips en la parte superior) y se organizan en pestañas:
- *  - Por calificar: con entregas sin revisar o presenciales ya realizadas
- *    sin todas las calificaciones.
- *  - Próximas: aún no vencen.
- *  - Cerradas: vencidas y totalmente calificadas.
- *  - Todas.
+ * "Tareas" del profesor ("/profesor/tareas"): actividades en línea y
+ * presenciales de todos sus grupos.
+ *  - Píldoras para filtrar por grupo (`?grupo=NRC`) y "Nueva actividad".
+ *  - Control segmentado con contadores: Por calificar · Próximas · Cerradas
+ *    · Todas; cada opción es una lista agrupada de actividades.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardList, Plus } from "lucide-react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
+import { EmptyNote, LargeTitle, RowList } from "@/components/portal/ui/primitives";
+import { SegmentPanel, Segmented } from "@/components/portal/ui/segmented";
 import { TeacherTaskRow } from "@/components/teacher/teacher-task-row";
-import { buttonVariants } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireRole } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
 import { getAllTeacherTasks, getTaughtGroupOptions, type TeacherTaskView } from "@/services/teacher";
@@ -29,89 +23,83 @@ interface PageProps {
   searchParams: Promise<{ grupo?: string }>;
 }
 
-/** ¿La actividad tiene algo pendiente por calificar? */
+/** Hay algo por calificar: entregas sin revisar o una presencial ya realizada sin todas las notas. */
 function needsGrading(v: TeacherTaskView, now: Date): boolean {
   if (v.toReviewCount > 0) return true;
-  // Presencial ya realizada con alumnos sin calificación.
   return v.task.mode === "presencial" && new Date(v.task.dueAt) < now && v.gradedCount < v.studentCount;
 }
 
-/** Listado de actividades con filtros por grupo y estado. */
 export default async function TeacherTasksPage({ searchParams }: PageProps) {
   const { grupo } = await searchParams;
   await requireRole("profesor");
   const now = new Date();
   const groups = await getTaughtGroupOptions();
   const selected = groups.find((g) => g.group.id === grupo)?.group.id;
-
   const all = (await getAllTeacherTasks()).filter((v) => !selected || v.group.id === selected);
-  const views = {
-    calificar: all.filter((v) => needsGrading(v, now)),
-    proximas: all.filter((v) => new Date(v.task.dueAt) >= now),
-    // Más recientes primero en las vencidas.
-    cerradas: all.filter((v) => new Date(v.task.dueAt) < now && !needsGrading(v, now)).reverse(),
-    todas: all,
-  };
-  const labels: Record<keyof typeof views, string> = {
-    calificar: "Por calificar",
-    proximas: "Próximas",
-    cerradas: "Cerradas",
-    todas: "Todas",
-  };
+  const views: { value: string; label: string; list: TeacherTaskView[] }[] = [
+    { value: "calificar", label: "Por calificar", list: all.filter((v) => needsGrading(v, now)) },
+    { value: "proximas", label: "Próximas", list: all.filter((v) => new Date(v.task.dueAt) >= now) },
+    // Las cerradas, de la más reciente a la más antigua
+    { value: "cerradas", label: "Cerradas", list: all.filter((v) => new Date(v.task.dueAt) < now && !needsGrading(v, now)).reverse() },
+    { value: "todas", label: "Todas", list: all },
+  ];
+  const chips = [{ id: undefined, label: "Todos los grupos" }, ...groups.map((g) => ({ id: g.group.id, label: `${g.course.name} · ${g.group.section}` }))];
 
   return (
-    <>
-      <PageHeader
+    <div className="mx-auto max-w-[72rem]">
+      <LargeTitle
+        eyebrow="Actividades en línea y presenciales de todos tus grupos"
         title="Tareas"
-        description="Actividades en línea y presenciales de todos tus grupos."
         actions={
-          <Link href={`/profesor/tareas/nueva${selected ? `?grupo=${selected}` : ""}`} className={buttonVariants()}>
-            <Plus /> Nueva actividad
+          <Link
+            href={`/profesor/tareas/nueva${selected ? `?grupo=${selected}` : ""}`}
+            className="st-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-sm font-semibold text-primary-foreground"
+          >
+            <Plus className="size-4" aria-hidden /> Nueva actividad
           </Link>
         }
       />
-
-      {/* Filtro por grupo: enlaces que cambian `?grupo=` */}
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Filtrar por grupo">
-        {[{ id: undefined, label: "Todos los grupos" }, ...groups.map((g) => ({ id: g.group.id, label: `${g.course.name} · ${g.group.section}` }))].map(
-          (chip) => (
-            <Link
-              key={chip.id ?? "all"}
-              href={chip.id ? `/profesor/tareas?grupo=${chip.id}` : "/profesor/tareas"}
-              aria-current={selected === chip.id ? "page" : undefined}
-              className={cn(
-                "rounded-sm border px-3 py-1 text-xs transition-colors",
-                selected === chip.id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
-              )}
-            >
-              {chip.label}
-            </Link>
-          ),
-        )}
+      {/* Píldoras de grupo (`?grupo=`) */}
+      <nav aria-label="Filtrar por grupo" className="-mx-4 mb-4 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0.5">
+        <ul className="flex w-max gap-2">
+          {chips.map((chip) => (
+            <li key={chip.id ?? "all"}>
+              <Link
+                href={chip.id ? `/profesor/tareas?grupo=${chip.id}` : "/profesor/tareas"}
+                aria-current={selected === chip.id ? "page" : undefined}
+                className={cn(
+                  "st-press flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap",
+                  selected === chip.id ? "bg-[var(--st-ink)] text-background" : "bg-card shadow-[0_0_0_0.5px_var(--border)] hover:bg-foreground/[0.04]",
+                )}
+              >
+                {chip.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
 
-      <Tabs defaultValue={views.calificar.length > 0 ? "calificar" : "proximas"}>
-        <TabsList className="mb-4 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
-          {(Object.keys(views) as (keyof typeof views)[]).map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {labels[key]} ({views[key].length})
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {(Object.keys(views) as (keyof typeof views)[]).map((key) => (
-          <TabsContent key={key} value={key}>
-            {views[key].length === 0 ? (
-              <EmptyState icon={ClipboardList} title="Nada por aquí" description="No hay actividades en esta vista." />
-            ) : (
-              <div className="flex flex-col">
-                {views[key].map((v) => (
-                  <TeacherTaskRow key={v.task.id} view={v} now={now} showGroup={!selected} />
-                ))}
-              </div>
-            )}
-          </TabsContent>
+      <Segmented
+        label="Estado de las actividades"
+        defaultValue={views[0]!.list.length > 0 ? "calificar" : "proximas"}
+        items={views.map((v) => ({ value: v.value, label: v.label, count: v.list.length }))}
+      >
+        {views.map((v) => (
+          <SegmentPanel key={v.value} value={v.value}>
+            <section className="st-surface overflow-hidden py-1.5">
+              {v.list.length === 0 ? (
+                <EmptyNote icon={ClipboardList} title="Nada por aquí" description="No hay actividades en esta vista." />
+              ) : (
+                <RowList>
+                  {v.list.map((t) => (
+                    <TeacherTaskRow key={`${t.group.id}-${t.task.id}`} view={t} now={now} showGroup={!selected} />
+                  ))}
+                </RowList>
+              )}
+            </section>
+          </SegmentPanel>
         ))}
-      </Tabs>
-    </>
+      </Segmented>
+    </div>
   );
 }

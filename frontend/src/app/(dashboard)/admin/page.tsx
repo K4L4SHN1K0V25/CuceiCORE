@@ -1,241 +1,219 @@
 /**
- * Página principal del portal administrativo ("/admin").
- *
- * Server Component que reúne en un solo vistazo:
- *  - Indicadores: solicitudes por atender, en revisión, fuera de plazo y
- *    casos activos (con cuántos son urgentes).
- *  - Bandeja prioritaria: solicitudes activas, las más antiguas primero.
- *  - Casos que requieren atención, ordenados por prioridad.
- *  - Resumen por tipo de trámite (activas, aprobadas, rechazadas y tiempo
- *    promedio de respuesta).
- *  - Detección temprana de alumnos en riesgo.
- *  - Actividad reciente en solicitudes y casos.
- * Los datos se leen de `services/admin.ts`.
+ * Inicio del portal administrativo ("/admin"), diseño estilo Apple:
+ *  - Saludo en título grande con el área y el calendario.
+ *  - Indicadores (cifras que cuentan): por atender, en revisión, fuera de
+ *    plazo y casos activos; cada uno lleva a su lista.
+ *  - "Bandeja prioritaria": solicitudes activas, las más antiguas primero,
+ *    con su pastilla de plazo.
+ *  - "Actividad reciente" como línea de tiempo.
+ *  - "Casos que requieren atención" (prioridad y responsable) y
+ *    "Detección temprana" (alumnos en riesgo con acceso a abrir un caso).
+ *  - "Resumen por trámite": barras apiladas activas / aprobadas / rechazadas
+ *    que crecen al aparecer, con el tiempo promedio de respuesta.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, History, ShieldCheck } from "lucide-react";
+import { CheckCircle2, History, ShieldCheck, Sparkles } from "lucide-react";
 
-import { WelcomeHero } from "@/components/brand/welcome-hero";
-import { NoticeBoard } from "@/components/shared/notice-board";
-import { CaseRow } from "@/components/admin/case-row";
-import { RequestDeadline } from "@/components/admin/request-deadline";
-import { RiskAlertList } from "@/components/admin/risk-alert-list";
-import { EmptyState } from "@/components/shared/empty-state";
-import { StatCard } from "@/components/shared/stat-card";
-import { RequestStatusBadge } from "@/components/shared/status-badges";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getNotices } from "@/config/notices";
+import { CaseStatusChip, DeadlineChip, PRIORITY_TONE, RiskAlerts } from "@/components/admin/admin-parts";
+import { CountUp } from "@/components/portal/ui/count-up";
+import { Chip, EmptyNote, Row, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { CASE_PRIORITY } from "@/config/cases";
 import { requireRole } from "@/lib/auth/dal";
-import { getCurrentCalendar } from "@/services/student";
-import { formatDateTime, formatLongDate, formatRelative } from "@/lib/format";
+import { formatLongDate, formatRelative, minutesInTimeZone } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { getCases, getRecentActivity, getRequestQueue, getRequestTypeStats, getRiskAlerts } from "@/services/admin";
+import { getCurrentCalendar } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Inicio · Administrativo" };
 
-/** Número de elementos que se listan en cada tarjeta del inicio. */
+/** Elementos por tarjeta. */
 const QUEUE_LIMIT = 6;
 const CASES_LIMIT = 5;
 const ALERTS_LIMIT = 3;
-const ACTIVITY_LIMIT = 8;
+const ACTIVITY_LIMIT = 7;
 
-/** Construye el panel con los datos de todas las solicitudes y casos. */
+/** Saludo según la hora en Guadalajara. */
+function greeting(minutes: number): string {
+  if (minutes < 12 * 60) return "Buenos días";
+  if (minutes < 19 * 60) return "Buenas tardes";
+  return "Buenas noches";
+}
+
 export default async function AdminDashboardPage() {
   const user = await requireRole("admin");
   const now = new Date();
-
-  const queue = await getRequestQueue();
-  const activeCases = (await getCases()).filter((v) => v.case.status !== "resuelto");
-  const typeStats = await getRequestTypeStats();
-  const alerts = await getRiskAlerts();
-  const activity = await getRecentActivity(ACTIVITY_LIMIT);
-
+  const [queue, cases, typeStats, alerts, activity, calendar] = await Promise.all([
+    getRequestQueue(),
+    getCases(),
+    getRequestTypeStats(),
+    getRiskAlerts(),
+    getRecentActivity(ACTIVITY_LIMIT),
+    getCurrentCalendar(),
+  ]);
+  const activeCases = cases.filter((v) => v.case.status !== "resuelto");
   const pendingCount = queue.filter((v) => v.request.status === "enviada").length;
   const reviewCount = queue.length - pendingCount;
   const overdueCount = queue.filter((v) => v.overdue).length;
   const urgentCount = activeCases.filter((v) => v.case.priority === "urgente").length;
-  const unassignedCount = activeCases.filter((v) => !v.case.assigneeCode).length;
-  // Tratamiento + nombre de pila para el saludo ("Lic. Laura", "Mtro. Jorge").
+  // Tratamiento + nombre de pila ("Lic. Laura")
   const shortName = user.name.split(" ").slice(0, 2).join(" ");
+  // Escala de la gráfica: el trámite con más solicitudes llena la barra
+  const maxTotal = Math.max(1, ...typeStats.map((s) => s.active + s.approved + s.rejected));
+
+  const stats = [
+    { label: "Por atender", value: pendingCount, note: "Nadie las ha tomado", href: "/admin/solicitudes?filtro=pendientes", tone: "text-primary" },
+    { label: "En revisión", value: reviewCount, note: "Esperan resolución", href: "/admin/solicitudes?filtro=pendientes", tone: "text-foreground" },
+    { label: "Fuera de plazo", value: overdueCount, note: "Rebasaron su plazo", href: "/admin/solicitudes?filtro=vencer", tone: overdueCount ? "text-destructive" : "text-foreground" },
+    { label: "Casos activos", value: activeCases.length, note: `${urgentCount} ${urgentCount === 1 ? "urgente" : "urgentes"}`, href: "/admin/problematicas", tone: "text-foreground" },
+  ];
 
   return (
-    <>
-      {/* Bienvenida de marca (banda azul marino con el león) */}
-      <WelcomeHero
-        title={`Hola, ${shortName}`}
-        description={`${formatLongDate(now)} · ${user.department} · Calendario ${(await getCurrentCalendar())}`}
-      />
-
-      {/* Avisos de la UdeG para este portal (calendario, trámites, materias) */}
-      <NoticeBoard notices={getNotices("admin", now, 4)} now={now} className="mb-6" />
+    <div className="mx-auto flex max-w-[72rem] flex-col gap-6">
+      {/* --- Saludo --- */}
+      <header>
+        <p className="text-[13px] text-muted-foreground first-letter:uppercase">
+          {formatLongDate(now)} · {user.department} · {calendar}
+        </p>
+        <h1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[34px]">
+          {greeting(minutesInTimeZone(now))}, {shortName}
+        </h1>
+      </header>
 
       {/* --- Indicadores --- */}
-      <div className="stagger mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Por atender" value={String(pendingCount)} hint="Solicitudes que nadie ha tomado" />
-        <StatCard label="En revisión" value={String(reviewCount)} hint="Esperan aprobación o rechazo" />
-        <StatCard
-          label="Fuera de plazo"
-          value={String(overdueCount)}
-          hint="Rebasaron los días hábiles del trámite"
-        />
-        <StatCard
-          label="Casos activos"
-          value={String(activeCases.length)}
-          hint={`${urgentCount} ${urgentCount === 1 ? "urgente" : "urgentes"} · ${unassignedCount} sin asignar`}
-        />
+      <div className="st-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="st-surface st-lift st-press-lg flex flex-col gap-1.5 p-[18px]">
+            <span className="text-[13px] text-muted-foreground">{s.label}</span>
+            <CountUp value={s.value} className={cn("text-[34px] leading-none font-bold tracking-[-0.025em] tabular-nums", s.tone)} />
+            <span className="text-[13px] text-muted-foreground">{s.note}</span>
+          </Link>
+        ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
         {/* --- Bandeja prioritaria --- */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Bandeja prioritaria</CardTitle>
-            <CardAction>
-              <Link href="/admin/solicitudes" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Todas las solicitudes <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="px-1">
-            {queue.length === 0 ? (
-              <EmptyState icon={CheckCircle2} title="Bandeja al día" description="No hay solicitudes esperando resolución." />
-            ) : (
-              <ul>
-                {queue.slice(0, QUEUE_LIMIT).map((v) => (
-                  <li key={v.request.id}>
-                    <Link
-                      href={`/admin/solicitudes/${v.request.id}`}
-                      className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {v.typeTitle} <span className="font-mono text-xs font-normal text-muted-foreground">{v.request.id}</span>
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {v.studentName} · {v.summary}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <RequestStatusBadge status={v.request.status} />
-                        <RequestDeadline {...v} />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {queue.length > QUEUE_LIMIT && (
-              <p className="px-3 pt-2 text-xs text-muted-foreground">
-                y {queue.length - QUEUE_LIMIT} {queue.length - QUEUE_LIMIT === 1 ? "solicitud más" : "solicitudes más"} en la bandeja.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <SectionCard title="Bandeja prioritaria" action={{ href: "/admin/solicitudes?filtro=pendientes", label: "Ver todas" }} bodyClassName="pb-1.5">
+          {queue.length === 0 ? (
+            <EmptyNote icon={CheckCircle2} title="Bandeja al día" description="No hay solicitudes esperando resolución." />
+          ) : (
+            <RowList className="border-t border-border">
+              {queue.slice(0, QUEUE_LIMIT).map((v) => (
+                <Row
+                  key={v.request.id}
+                  href={`/admin/solicitudes/${v.request.id}`}
+                  leading={<span aria-hidden className={cn("size-2 shrink-0 rounded-full", v.request.status === "enviada" ? "bg-primary" : "bg-transparent")} />}
+                  title={<span className="block truncate">{v.typeTitle}</span>}
+                  subtitle={
+                    <span className="block truncate">
+                      {v.studentName} · <span className="tabular-nums">{v.request.id}</span>
+                    </span>
+                  }
+                  trailing={<DeadlineChip {...v} />}
+                />
+              ))}
+            </RowList>
+          )}
+        </SectionCard>
 
         {/* --- Actividad reciente --- */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Actividad reciente</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {activity.length === 0 ? (
-              <EmptyState icon={History} title="Sin movimientos" />
-            ) : (
-              <ol className="flex flex-col gap-3">
-                {activity.map((a, i) => (
-                  <li key={i}>
-                    <Link href={a.href} className="tap-target block rounded-md text-sm hover:underline">
-                      {a.text}
-                    </Link>
-                    <p className="text-xs text-muted-foreground" title={formatDateTime(a.at)}>
-                      {a.by} · {formatRelative(a.at, now)}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
+        <SectionCard title="Actividad reciente" bodyClassName="px-5 pb-5">
+          {activity.length === 0 ? (
+            <EmptyNote icon={History} title="Sin movimientos" />
+          ) : (
+            <ol className="st-stagger relative flex flex-col gap-4 border-l border-border pl-5">
+              {activity.map((a, i) => (
+                <li key={i} className="relative">
+                  <span aria-hidden className={cn("absolute top-1.5 -left-[25px] size-2 rounded-full ring-4 ring-card", i === 0 ? "bg-primary" : "bg-foreground/25")} />
+                  <Link href={a.href} className="text-sm leading-snug hover:text-primary">
+                    {a.text}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    {a.by} · {formatRelative(a.at, now)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </SectionCard>
 
         {/* --- Casos que requieren atención --- */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Casos que requieren atención</CardTitle>
-            <CardAction>
-              <Link href="/admin/problematicas" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Problemáticas <ArrowRight />
-              </Link>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {activeCases.length === 0 ? (
-              <EmptyState icon={ShieldCheck} title="Sin casos activos" description="Todos los casos están resueltos." />
-            ) : (
-              <div>
-                {activeCases.slice(0, CASES_LIMIT).map((v) => (
-                  <CaseRow key={v.case.id} view={v} now={now} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <SectionCard title="Casos que requieren atención" action={{ href: "/admin/problematicas", label: "Problemáticas" }} bodyClassName="pb-1.5">
+          {activeCases.length === 0 ? (
+            <EmptyNote icon={ShieldCheck} title="Sin casos activos" description="Todos los casos están resueltos." />
+          ) : (
+            <RowList className="border-t border-border">
+              {activeCases.slice(0, CASES_LIMIT).map((v) => (
+                <Row
+                  key={v.case.id}
+                  href={`/admin/problematicas/${v.case.id}`}
+                  title={<span className="line-clamp-2">{v.case.title}</span>}
+                  subtitle={
+                    <span className="block truncate">
+                      <span className="tabular-nums">{v.case.id}</span> · {v.assigneeName ?? "Sin asignar"}
+                      {v.overdue && <span className="font-semibold text-destructive"> · compromiso vencido</span>}
+                    </span>
+                  }
+                  trailing={
+                    <span className="flex flex-col items-end gap-1">
+                      <Chip tone={PRIORITY_TONE[v.case.priority]}>{CASE_PRIORITY[v.case.priority].label}</Chip>
+                      <CaseStatusChip status={v.case.status} />
+                    </span>
+                  }
+                />
+              ))}
+            </RowList>
+          )}
+        </SectionCard>
 
         {/* --- Detección temprana --- */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Detección temprana</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {alerts.length === 0 ? (
-              <EmptyState icon={AlertTriangle} title="Sin alumnos en riesgo" />
-            ) : (
-              <RiskAlertList alerts={alerts} limit={ALERTS_LIMIT} />
-            )}
-          </CardContent>
-        </Card>
-
-        {/* --- Resumen por trámite --- */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Resumen por trámite</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Trámite</TableHead>
-                    <TableHead className="text-right">Activas</TableHead>
-                    <TableHead className="text-right">Aprobadas</TableHead>
-                    <TableHead className="text-right">Rechazadas</TableHead>
-                    <TableHead className="text-right">Respuesta promedio</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {typeStats.map((s) => (
-                    <TableRow key={s.type}>
-                      <TableCell>
-                        <Link href={`/admin/solicitudes?tipo=${s.type}`} className="tap-target font-medium hover:underline">
-                          {s.title}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{s.active}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.approved}</TableCell>
-                      <TableCell className="text-right tabular-nums">{s.rejected}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {s.averageDays === null ? "—" : `${s.averageDays.toFixed(1)} días hábiles`}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard title="Detección temprana" bodyClassName="border-t border-border pb-1">
+          {alerts.length === 0 ? <EmptyNote icon={Sparkles} title="Sin alumnos en riesgo" /> : <RiskAlerts alerts={alerts} limit={ALERTS_LIMIT} />}
+        </SectionCard>
       </div>
-    </>
+
+      {/* --- Resumen por trámite --- */}
+      <SectionCard title="Resumen por trámite" bodyClassName="px-5 pb-5">
+        <ul className="mb-4 flex flex-wrap gap-4 text-xs text-muted-foreground" aria-hidden>
+          <li className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm bg-primary" /> Activas
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm bg-[#1e7b4f] dark:bg-emerald-400" /> Aprobadas
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm bg-[#b3261e]/70" /> Rechazadas
+          </li>
+        </ul>
+        <ul className="flex flex-col gap-3">
+          {typeStats.map((s, i) => {
+            const total = s.active + s.approved + s.rejected;
+            return (
+              <li key={s.type} className="grid grid-cols-1 gap-1 sm:grid-cols-[14rem_1fr_7rem] sm:items-center sm:gap-4">
+                <Link href={`/admin/solicitudes?tipo=${s.type}`} className="truncate text-[13px] font-medium hover:text-primary">
+                  {s.title}
+                </Link>
+                {/* Barra apilada: crece desde la izquierda, escalonada por fila */}
+                <span
+                  role="img"
+                  aria-label={`${s.title}: ${s.active} activas, ${s.approved} aprobadas, ${s.rejected} rechazadas`}
+                  className="flex h-3 overflow-hidden rounded-full bg-foreground/[0.06]"
+                >
+                  <span className="st-grow-x flex h-full" style={{ width: `${(total / maxTotal) * 100}%`, animationDelay: `${120 + i * 50}ms` }}>
+                    <span className="h-full bg-primary" style={{ flexGrow: s.active }} />
+                    <span className="h-full bg-[#1e7b4f] dark:bg-emerald-400" style={{ flexGrow: s.approved }} />
+                    <span className="h-full bg-[#b3261e]/70" style={{ flexGrow: s.rejected }} />
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums sm:text-right">
+                  {total} · {s.averageDays === null ? "—" : `${s.averageDays.toFixed(1)} d. háb.`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </SectionCard>
+    </div>
   );
 }

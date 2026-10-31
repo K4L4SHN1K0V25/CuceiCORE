@@ -6,13 +6,14 @@
  * Next.js lo muestra cuando una página, layout o acción de un portal lanza una
  * excepción no controlada. Vive en `(dashboard)` (por encima de los layouts de
  * cada rol) para cubrir también los errores del propio layout; por eso ocupa
- * la pantalla completa. Antes, el usuario veía el error genérico de Next.js.
+ * la pantalla completa, con el mismo escenario que el 404. El detalle técnico
+ * va a la consola y el identificador se muestra para reportarlo.
  */
 import { useEffect } from "react";
-import { TriangleAlert } from "lucide-react";
+import { RotateCw } from "lucide-react";
+import Link from "next/link";
 
-import { EmptyState } from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
+import { PRIMARY_PILL, SECONDARY_PILL, StatusScreen } from "@/components/public/status-screen";
 
 interface DashboardErrorProps {
   error: Error & { digest?: string };
@@ -20,25 +21,27 @@ interface DashboardErrorProps {
   reset: () => void;
 }
 
-/** Mensaje amable con opción de reintentar; el detalle técnico va a la consola. */
 export default function DashboardError({ error, reset }: DashboardErrorProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
-      <EmptyState
-        icon={TriangleAlert}
-        title="Algo salió mal al cargar esta sección"
-        description={
-          error.digest
-            ? `Intenta de nuevo. Si el problema persiste, reporta el código ${error.digest}.`
-            : "Intenta de nuevo. Si el problema persiste, contacta a soporte."
-        }
-        action={<Button onClick={reset}>Reintentar</Button>}
-        className="w-full max-w-md"
-      />
-    </div>
+    <StatusScreen
+      code="ALGO SALIÓ MAL"
+      title="No pudimos cargar esta sección"
+      description="Puede ser un problema momentáneo de conexión. Intenta de nuevo; si sigue pasando, avisa a soporte."
+      detail={error.digest ? `Código para soporte: ${error.digest}` : undefined}
+      actions={
+        <>
+          <button type="button" onClick={reset} className={PRIMARY_PILL}>
+            <RotateCw className="size-4" aria-hidden /> Reintentar
+          </button>
+          <Link href="/" className={SECONDARY_PILL}>
+            Ir a mi portal
+          </Link>
+        </>
+      }
+    />
   );
 }

@@ -1,31 +1,25 @@
 /**
- * Detalle de una solicitud en el portal administrativo
- * ("/admin/solicitudes/[id]", donde id es el folio).
- *
- * Columna principal:
- *  - Datos capturados por el alumno.
- *  - En altas y bajas: validación del movimiento contra la situación actual
- *    del alumno (cupo, traslapes, inscripción) y el horario del grupo.
- *  - Seguimiento (historial de estados).
- * Columna lateral:
- *  - Resolución: "Tomar" (si está enviada), "Aprobar" y "Rechazar"; o el
- *    resultado si ya se cerró.
- *  - Expediente del alumno con sus otras solicitudes y casos.
+ * Detalle de una solicitud ("/admin/solicitudes/[id]", donde id es el folio),
+ * dentro de la vista dividida de la bandeja (igual al mockup "Solicitudes"):
+ *  - Barra con "Tomar", "Rechazar" y "Aprobar" (`RequestDecision`).
+ *  - Folio con pastillas de estado y plazo, el trámite en título grande y la
+ *    línea del alumno (nombre · código · semestre · situación).
+ *  - Tarjetas "Datos del trámite" e "Historial"; en altas y bajas, la
+ *    validación del movimiento contra la situación actual del alumno.
+ *  - Expediente del alumno y acceso para abrirle un caso.
+ *  - "Respuesta para el alumno" al pie (solo si sigue activa); si ya se
+ *    resolvió, la resolución con su nota.
  * Si el folio no existe, responde con 404.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, CircleX, Plus } from "lucide-react";
+import { CheckCircle2, ChevronLeft, CircleX, Plus } from "lucide-react";
 
-import { RequestDeadline } from "@/components/admin/request-deadline";
-import { RequestResolution } from "@/components/admin/request-resolution";
-import { StudentSnapshotCard } from "@/components/admin/student-snapshot-card";
-import { TakeRequestButton } from "@/components/admin/take-request-button";
+import { DeadlineChip, RequestStatusChip, StudentFile } from "@/components/admin/admin-parts";
+import { RequestDecision } from "@/components/admin/request-decision";
+import { RequestsSplit, type InboxFilters } from "@/components/admin/requests-split";
 import { RequestDetailsList, RequestTimeline } from "@/components/shared/request-info";
-import { RequestStatusBadge } from "@/components/shared/status-badges";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { hasPrintableDocument } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatDateTime, WEEKDAY_NAMES } from "@/lib/format";
@@ -42,6 +36,7 @@ import type { StudentRequest } from "@/types/requests";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<InboxFilters>;
 }
 
 /** Título dinámico con el folio. */
@@ -50,7 +45,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `Solicitud ${id} · Administrativo` };
 }
 
-/** Comentario sugerido al aprobar, según el trámite y el formato de entrega ('' = lo escribe el administrativo). */
+/** Respuesta sugerida al aprobar, según el trámite y el formato de entrega ('' = la escribe el administrativo). */
 function approveHint(request: StudentRequest, check: EnrollmentCheck | null): string {
   const d = request.details;
   if (d.type === "alta-materia") {
@@ -68,7 +63,7 @@ function approveHint(request: StudentRequest, check: EnrollmentCheck | null): st
     : "Recoge tu documento impreso en la ventanilla de Control Escolar a partir del siguiente día hábil, de 9:00 a 17:00, con tu comprobante de trámite.";
 }
 
-/** Texto del diálogo de aprobación que explica el cambio que se aplicará al grupo. */
+/** Efecto de aprobar un alta o una baja, para la confirmación. */
 function approveEffect(studentName: string, check: EnrollmentCheck | null): string | undefined {
   if (!check) return undefined;
   return check.kind === "alta"
@@ -76,170 +71,138 @@ function approveEffect(studentName: string, check: EnrollmentCheck | null): stri
     : `Se dará de baja a ${studentName} de ${check.course.name} (NRC ${check.groupId}). Dejará de aparecer en la lista del grupo; sus entregas se conservan.`;
 }
 
-/** Detalle, validación y resolución de una solicitud. */
-export default async function AdminRequestDetailPage({ params }: PageProps) {
+export default async function AdminRequestDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   await requireRole("admin");
+  const filters = await searchParams;
   const view = await getAdminRequest(id);
   if (!view) notFound();
 
   const { request } = view;
-  const check = await getEnrollmentCheck(request.id);
-  const snapshot = await getStudentSnapshot(request.studentCode);
+  const [check, snapshot, otherRequests, cases] = await Promise.all([
+    getEnrollmentCheck(request.id),
+    getStudentSnapshot(request.studentCode),
+    getRequestsOfStudent(request.studentCode),
+    getCasesOfStudent(request.studentCode),
+  ]);
   const lastEvent = request.history.at(-1)!;
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => typeof v === "string") as [string, string][]).toString();
 
   return (
-    <>
-      <Link href="/admin/solicitudes" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2")}>
-        <ArrowLeft /> Solicitudes
-      </Link>
-
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-sm text-muted-foreground">{request.id}</p>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{view.typeTitle}</h1>
-          <p className="text-sm text-muted-foreground">
-            {view.studentName} · {view.area}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <RequestStatusBadge status={request.status} />
-            <RequestDeadline {...view} />
+    <RequestsSplit filters={filters} selectedId={request.id}>
+      <RequestDecision
+        requestId={request.id}
+        active={view.isActive}
+        canTake={request.status === "enviada"}
+        approveHint={approveHint(request, check)}
+        effect={approveEffect(view.studentName, check)}
+        canApprove={!check || check.canApply}
+        answerRequired={view.category === "aclaracion" || view.category === "credencial"}
+        back={
+          <Link href={`/admin/solicitudes${query ? `?${query}` : ""}`} className="inline-flex items-center gap-0.5 text-[13px] text-primary lg:hidden">
+            <ChevronLeft className="size-4" aria-hidden /> Bandeja
+          </Link>
+        }
+      >
+        {/* --- Encabezado --- */}
+        <header className="st-rise flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-muted-foreground tabular-nums">{request.id}</span>
+            <RequestStatusChip status={request.status} />
+            <DeadlineChip {...view} />
           </div>
-        </div>
-      </div>
+          <h2 className="text-[28px] leading-tight font-bold tracking-[-0.022em]">{view.typeTitle}</h2>
+          <p className="text-[13px] text-muted-foreground">
+            {view.studentName} · {request.studentCode}
+            {snapshot?.profile && ` · ${snapshot.profile.currentSemester}.º semestre · ${snapshot.profile.status}`} · {view.area}
+          </p>
+        </header>
 
-      {/* grid-cols-1 (minmax(0,1fr)) evita que los textos con truncate ensanchen la columna en móvil */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          {/* --- Datos de la solicitud --- */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Datos de la solicitud</CardTitle>
-            </CardHeader>
-            <CardContent>
+        <div className="st-stagger grid items-start gap-4 xl:grid-cols-2">
+          {/* --- Datos del trámite --- */}
+          <section className="st-surface overflow-hidden rounded-[14px]">
+            <h3 className="px-4 pt-3 pb-2 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">Datos del trámite</h3>
+            <div className="border-t border-border px-4 py-3">
               <RequestDetailsList request={request} />
-            </CardContent>
-          </Card>
+            </div>
+          </section>
+
+          {/* --- Historial --- */}
+          <section className="st-surface overflow-hidden rounded-[14px]">
+            <h3 className="px-4 pt-3 pb-2 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">Historial</h3>
+            <div className="px-4 pt-1 pb-4">
+              <RequestTimeline request={request} />
+            </div>
+          </section>
 
           {/* --- Validación de alta o baja --- */}
           {check && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Validación del movimiento</CardTitle>
-                <CardDescription>
-                  {view.isActive
-                    ? "Se revisa con la situación actual del alumno; al aprobar, el cambio se aplica al grupo automáticamente."
-                    : "Situación actual del grupo y del alumno."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4 text-sm">
-                <div className="rounded-lg border p-3">
-                  <p className="font-medium">
+            <section className="st-surface overflow-hidden rounded-[14px] xl:col-span-2">
+              <h3 className="px-4 pt-3 pb-2 text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">Validación del movimiento</h3>
+              <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm">
+                <div>
+                  <p className="font-semibold">
                     {check.course.key} · {check.course.name}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {check.section} · NRC {check.groupId} · {check.professorName}
                     {check.seatsLeft !== null && ` · ${check.seatsLeft} ${check.seatsLeft === 1 ? "lugar disponible" : "lugares disponibles"}`}
                   </p>
                   {check.sessions.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-0.5 text-xs tabular-nums">
-                      {check.sessions.map((s) => (
-                        <li key={`${s.day}-${s.start}`}>
-                          {WEEKDAY_NAMES[s.day]} {s.start}–{s.end} · {s.room}
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                      {check.sessions.map((s) => `${WEEKDAY_NAMES[s.day]!.slice(0, 3)} ${s.start}–${s.end} · ${s.room}`).join("   ")}
+                    </p>
                   )}
                 </div>
                 {/* Las reglas solo tienen sentido mientras la solicitud sigue activa */}
                 {view.isActive && (
-                  <ul className="flex flex-col gap-2">
+                  <ul className="grid gap-1.5 sm:grid-cols-2">
                     {check.checks.map((c) => (
-                      <li key={c.label} className="flex items-start gap-2">
+                      <li key={c.label} className="flex items-start gap-2 text-[13px]">
                         {c.ok ? (
-                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Cumple" />
+                          <CheckCircle2 className="mt-px size-4 shrink-0 text-[#1e7b4f] dark:text-emerald-400" aria-label="Cumple" />
                         ) : (
-                          <CircleX className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="No cumple" />
+                          <CircleX className="mt-px size-4 shrink-0 text-destructive" aria-label="No cumple" />
                         )}
                         <span className={cn(!c.ok && "text-destructive")}>{c.label}</span>
                       </li>
                     ))}
                   </ul>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           )}
 
-          {/* --- Historial --- */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Seguimiento</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RequestTimeline request={request} />
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="flex flex-col gap-6">
-          {/* --- Resolución --- */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Resolución</CardTitle>
-              {view.isActive && (
-                <CardDescription>
-                  {request.status === "enviada"
-                    ? "Toma la solicitud para indicar al alumno que ya está en revisión, o resuélvela directamente."
-                    : "Aprueba o rechaza la solicitud. El alumno verá tu comentario."}
-                </CardDescription>
+          {/* --- Resolución (solicitud cerrada) --- */}
+          {!view.isActive && (
+            <section className="st-surface flex flex-col gap-2 rounded-[14px] p-4 xl:col-span-2">
+              <div className="flex items-center gap-2">
+                <RequestStatusChip status={request.status} />
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(lastEvent.at)} · {lastEvent.by}
+                </span>
+              </div>
+              {lastEvent.note && <p className="rounded-[18px] rounded-bl-[6px] bg-foreground/[0.06] px-3.5 py-2 text-sm">{lastEvent.note}</p>}
+              {request.status === "aprobada" && hasPrintableDocument(request.details.type) && (
+                <p className="text-xs text-muted-foreground">El alumno ya puede consultar e imprimir el documento en su portal.</p>
               )}
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {view.isActive ? (
-                <>
-                  {request.status === "enviada" && <TakeRequestButton requestId={request.id} variant="outline" />}
-                  <RequestResolution
-                    requestId={request.id}
-                    approveHint={approveHint(request, check)}
-                    effect={approveEffect(view.studentName, check)}
-                    canApprove={!check || check.canApply}
-                    answerRequired={view.category === "aclaracion" || view.category === "credencial"}
-                  />
-                  {check && !check.canApply && (
-                    <p className="text-xs text-destructive">El movimiento ya no se puede aplicar; solo es posible rechazarlo.</p>
-                  )}
-                </>
-              ) : (
-                <div className="text-sm">
-                  <RequestStatusBadge status={request.status} />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {formatDateTime(lastEvent.at)} · {lastEvent.by}
-                  </p>
-                  {lastEvent.note && <p className="mt-2 rounded-md bg-muted/60 p-2">{lastEvent.note}</p>}
-                  {request.status === "aprobada" && hasPrintableDocument(request.details.type) && (
-                      <p className="mt-2 text-xs text-muted-foreground">El alumno ya puede consultar e imprimir el documento en su portal.</p>
-                    )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </section>
+          )}
 
           {/* --- Expediente --- */}
           {snapshot && (
-            <StudentSnapshotCard
-              snapshot={snapshot}
-              requests={(await getRequestsOfStudent(request.studentCode)).filter((v) => v.request.id !== request.id)}
-              cases={await getCasesOfStudent(request.studentCode)}
-            />
+            <div className="flex flex-col gap-3 xl:col-span-2">
+              <StudentFile snapshot={snapshot} requests={otherRequests.filter((v) => v.request.id !== request.id)} cases={cases} />
+              <Link
+                href={`/admin/problematicas/nuevo?alumno=${request.studentCode}`}
+                className="st-press inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-4 py-2 text-[13px] font-semibold text-primary hover:bg-primary/15"
+              >
+                <Plus className="size-4" aria-hidden /> Abrir caso para este alumno
+              </Link>
+            </div>
           )}
-          <Link
-            href={`/admin/problematicas/nuevo?alumno=${request.studentCode}`}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Plus /> Abrir caso para este alumno
-          </Link>
         </div>
-      </div>
-    </>
+      </RequestDecision>
+    </RequestsSplit>
   );
 }

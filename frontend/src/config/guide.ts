@@ -54,11 +54,22 @@ const COMMON_STEPS: TourStep[] = [
   },
 ];
 
+/**
+ * Pasos comunes para los portales con diseño propio (alumno y administrativo):
+ * no tienen recuadro de ayuda ni tablero de avisos (la ayuda vive en Guía) y
+ * su menú es de una línea por sección, así que el texto del menú cambia.
+ */
+function portalSteps(menuBody: string): TourStep[] {
+  return COMMON_STEPS.filter((s) => !s.targets?.some((t) => t === "ayuda" || t === "avisos")).map((s) =>
+    s.targets?.includes("menu") ? { ...s, body: menuBody } : s,
+  );
+}
+
 /** Recorrido completo de cada portal. */
 export const TOUR: Record<Role, TourStep[]> = {
   alumno: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones. Junto a Pendientes ves cuántas actividades te faltan por entregar."),
     {
       targets: ["nav:/alumno/clases", "menu-movil"],
       title: "Tus clases",
@@ -71,7 +82,7 @@ export const TOUR: Record<Role, TourStep[]> = {
   ],
   profesor: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones. Junto a Tareas ves cuántas entregas esperan calificación."),
     {
       targets: ["nav:/profesor/tareas", "menu-movil"],
       title: "Tareas",
@@ -84,7 +95,7 @@ export const TOUR: Record<Role, TourStep[]> = {
   ],
   admin: [
     { title: "Bienvenido a CuceiCORE", body: "Te mostramos dónde está cada cosa. Son unos pasos cortos y puedes salir cuando quieras." },
-    ...COMMON_STEPS,
+    ...portalSteps("Aquí están todas las secciones y, abajo, los filtros de la bandeja. Junto a Solicitudes ves cuántas esperan que alguien las tome."),
     {
       targets: ["nav:/admin/solicitudes", "menu-movil"],
       title: "Solicitudes",
@@ -142,14 +153,42 @@ export const HOW_TO: Record<Role, HowTo[]> = {
       title: "Armar tu horario",
       href: "/alumno/registro",
       steps: [
-        "Abre Armar horario.",
+        "Abre Armar horario y revisa cuándo empieza tu turno (por promedio; en primer semestre, por rifa).",
         "Busca la materia y pulsa Agregar en el grupo que prefieras.",
-        "Revisa la vista previa de tu semana; los grupos que chocan se bloquean solos.",
-        "Pulsa Registrar materias.",
+        "Revisa la vista previa de tu semana; los grupos que chocan o ya no tienen lugares se bloquean solos.",
+        "Cuando empiece tu turno, pulsa Agendar materias.",
+      ],
+    },
+    {
+      title: "Unirte a tu clase",
+      href: "/alumno/clases",
+      steps: [
+        "Cuando el profesor crea el tablón, te llega un aviso a la campana.",
+        "Abre Mis clases o el Inicio y pulsa Unirme en la invitación.",
+        "La clase aparece en Mis clases con sus avisos y tareas.",
       ],
     },
   ],
   profesor: [
+    {
+      title: "Responder a un grupo asignado",
+      href: "/profesor/asignaciones",
+      steps: [
+        "Cuando Control Escolar te asigna un grupo, te llega un aviso a la campana.",
+        "Abre Asignaciones y revisa el horario del grupo.",
+        "Pulsa Aceptar, o Proponer horario con el motivo; Control Escolar te responderá.",
+      ],
+    },
+    {
+      title: "Crear el tablón de tu clase",
+      href: "/profesor/asignaciones",
+      steps: [
+        "Espera a que cierre el registro de materias.",
+        "En Asignaciones, pulsa Crear tablón en un grupo aceptado.",
+        "Elige el color, escribe la descripción y, si quieres, un aviso de bienvenida.",
+        "Pulsa Crear tablón: tus alumnos reciben la invitación para unirse.",
+      ],
+    },
     {
       title: "Crear una actividad",
       href: "/profesor/tareas",
@@ -182,6 +221,26 @@ export const HOW_TO: Record<Role, HowTo[]> = {
     },
   ],
   admin: [
+    {
+      title: "Armar la oferta del calendario",
+      href: "/admin/oferta",
+      steps: [
+        "Abre Oferta académica y pulsa Crear grupos.",
+        "En cada grupo elige la materia de la malla, la sección, el cupo, el profesor y el horario.",
+        "Pulsa Agregar otro grupo o Duplicar para capturar varios a la vez.",
+        "Pulsa Crear: cada profesor recibe un aviso para aceptar o proponer otro horario.",
+      ],
+    },
+    {
+      title: "Abrir el registro de materias",
+      href: "/admin/registro",
+      steps: [
+        "Abre Registro y turnos.",
+        "En Programar periodo indica cuándo abre y cierra y cuántos lugares libera de cada grupo.",
+        "En Turnos, pulsa Generar turnos: el sistema ordena por promedio y rifa a los de primer semestre.",
+        "Al terminar el registro, pulsa Cerrar ahora para que los profesores creen sus tableros.",
+      ],
+    },
     {
       title: "Atender una solicitud",
       href: "/admin/solicitudes",

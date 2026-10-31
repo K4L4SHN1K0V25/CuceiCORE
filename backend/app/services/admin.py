@@ -18,7 +18,7 @@ from app.core.errors import ApiError
 from app.core.deps import AuthUser
 from app.models import Case, CaseEvent, CaseTopic, ClassGroup, Enrollment, Request, RequestEvent, RequestType
 from app.models.adm import CERTIFIED_COPY_TYPES, INQUIRY_OPTIONS, REQUEST_TYPES
-from app.services import documents, student
+from app.services import documents, offer, student
 from app.services.academic import average
 from app.services.data import Data, matches, next_folio
 
@@ -210,6 +210,12 @@ def _apply_enrollment(db: Session, request: Request) -> None:
             db.add(Enrollment(nrc=nrc, student_code=code, status="inscrito", source="alta", enrolled_at=current, request_id=request.id))
         else:
             row.status, row.dropped_at, row.source, row.enrolled_at, row.request_id = "inscrito", None, "alta", current, request.id
+            row.lms_joined_at = None
+        group = db.get(ClassGroup, nrc)
+        if group.lms_opened_at is not None:
+            # El aula ya existe: el alumno recibe la invitación para unirse.
+            data = Data(db)
+            offer.notify_invitation(db, data, [code], group.course_key, data.name(group.professor_code))
     elif row is not None:
         row.status, row.dropped_at, row.request_id = "baja", current, request.id
 

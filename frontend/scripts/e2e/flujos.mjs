@@ -3,18 +3,20 @@
  *
  * Recorre, contra la app en ejecución, los flujos que conectan a alumno,
  * profesor y administrativo, tal como los haría una persona en el navegador:
- *  1. Salud del servicio y autenticación de las 5 cuentas.
+ *  1. Salud del servicio y autenticación de las 6 cuentas.
  *  2. Trámites: el alumno pide varios documentos a la vez → el administrativo
  *     toma y aprueba → el alumno ve su documento y descarga el comprobante.
  *     También rechazo, cancelación, aclaración con respuesta obligatoria,
  *     credencial con archivos, datos de contacto y mensaje al tutor.
  *  3. Alta y baja: el administrativo aprueba y cambian el horario del alumno
  *     y la lista del profesor.
- *  4. Aula virtual: el profesor crea una clase y una actividad con material →
- *     el alumno descarga y entrega → el profesor descarga y califica → el
- *     alumno ve su calificación → la detección temprana del administrativo
- *     lo marca en riesgo → se abre y resuelve un caso.
- *  5. Aislamiento entre usuarios (portales y archivos ajenos).
+ *  4. Oferta y registro: el administrativo crea un grupo → el profesor lo
+ *     acepta → periodo y turnos (promedio y rifa) → el alumno agenda → se
+ *     cierra el registro → el profesor crea el tablón → el alumno acepta la invitación.
+ *  5. Aula virtual: actividad con material → el alumno descarga y entrega →
+ *     el profesor descarga y califica → el alumno ve su calificación → la
+ *     detección temprana lo marca en riesgo → se abre y resuelve un caso.
+ *  6. Aislamiento entre usuarios y cierre de sesión.
  *
  * Cómo se comunica con la app:
  *  - Inicia sesión con la Server Action `login` real (sin firmar tokens) y
@@ -46,6 +48,7 @@ const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:3000").replace(/\/$/
 const ACCOUNTS = {
   ana: { code: "219345678", password: "Alumno2024", home: "/alumno" },
   diego: { code: "220456789", password: "Alumno2024", home: "/alumno" },
+  valeria: { code: "226000123", password: "Alumno2024", home: "/alumno" },
   vazquez: { code: "208765432", password: "Profesor2024", home: "/profesor" },
   navarro: { code: "205123456", password: "Mixto2024", home: "/profesor" },
   laura: { code: "201987654", password: "Admin2024", home: "/admin" },
@@ -272,19 +275,71 @@ check("Laura aprueba la baja", ok(r), r.text);
 check("Diego pierde acceso al aula del grupo (404)", is404(await get("diego", "/alumno/clases/203435")));
 check("La Dra. Vázquez ya no ve a Diego entre sus alumnos", !(await get("vazquez", "/profesor/alumnos")).text.includes("Diego Hernández"));
 
-// ============================================================ 4. Aula virtual → evaluación → detección temprana
+// ============================================================ 4. Oferta y registro → 5. Aula virtual → evaluación → detección temprana
 
-section("4. Aula virtual: clase, actividad, entrega, calificación y seguimiento");
+section("4. Oferta y registro: grupo, aceptación, turnos, agenda e invitación");
+// El administrativo crea el grupo desde la malla y se lo asigna a la Dra. Vázquez.
+await get("laura", "/admin/oferta/nueva");
+const saturday = [{ day: 6, start: "13:00", end: "14:55", room: "Módulo X · Aula 20" }];
+r = await action("laura", "createGroups", [{}, form({
+  groups: JSON.stringify([{ courseKey: "CC700", section: "D09", capacity: 30, professorCode: "208765432", sessions: saturday }]),
+})], "/admin/oferta/nueva");
+check("Laura crea un grupo de la oferta", r.redirect?.includes("/admin/oferta?creados=1"), `${r.redirect} ${r.text}`);
+// El NRC nuevo es el mayor de la oferta (los de la secuencia empiezan en 209001).
+const offerPage = await get("laura", "/admin/oferta");
+const classId = String(Math.max(...[...offerPage.html.matchAll(/\/admin\/oferta\/(\d{6})/g)].map((m) => Number(m[1]))));
+check("El grupo aparece en la oferta como Por aceptar", Number(classId) >= 209001 && offerPage.text.includes("Por aceptar"), classId);
+
+const assignmentsPage = await get("vazquez", "/profesor/asignaciones");
+check("La Dra. Vázquez ve el grupo en Asignaciones", assignmentsPage.text.includes(`NRC ${classId}`));
+r = await action("vazquez", "acceptAssignment", [classId], "/profesor/asignaciones");
+check("La Dra. Vázquez acepta el grupo", ok(r), r.text);
+
+/** Valor de un `<input type="datetime-local">` en hora de Guadalajara, a `minutes` de ahora. */
+function localInput(minutes) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(Date.now() + minutes * 60_000));
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// Periodo abierto desde hace 2 minutos con todos los lugares del grupo, y turnos para todos.
+await get("laura", "/admin/registro");
+r = await action("laura", "saveWindow", [{}, form({
+  label: "Registro E2E", opensAt: localInput(-2), closesAt: localInput(60), releases: JSON.stringify([{ groupId: classId, seats: 30 }]),
+})], "/admin/registro");
+check("Laura programa un periodo de registro", ok(r), r.text);
+r = await action("laura", "generateTurns", [{}, form({ startsAt: localInput(-2), batchSize: "500", intervalMinutes: "0" })], "/admin/registro");
+check("Laura genera los turnos", ok(r), r.text);
+check("Valeria (primer semestre) recibe turno por rifa", (await get("valeria", "/alumno/registro")).text.includes("asignado por rifa"));
+
+const registroPage = await get("ana", "/alumno/registro");
+check("Ana ya puede agendar y ve el grupo en la oferta", registroPage.text.includes("Ya puedes agendar") && registroPage.text.includes(`NRC ${classId}`));
+r = await action("ana", "registerGroups", [[classId]], "/alumno/registro");
+check("Ana agenda la materia", ok(r), r.text);
+check("La materia aparece en el horario de Ana", (await get("ana", "/alumno/horario")).text.includes("Computación en la Nube"));
+
+check("El tablón no se puede crear con el registro abierto", (await get("vazquez", "/profesor/clases/nueva")).text.includes("Todavía no puedes crear tableros"));
+const windowId = (await get("laura", "/admin/registro")).html.match(/\\"id\\":\\"(\d+)\\",\\"label\\":\\"Registro E2E/)?.[1];
+r = await action("laura", "closeWindow", [windowId], "/admin/registro");
+check("Laura cierra el periodo", ok(r), `${windowId} ${r.text}`);
+
 await get("vazquez", "/profesor/clases/nueva");
-r = await action("vazquez", "createClass", [{}, form({
-  courseKey: "CC605", section: "D09", color: "rose", description: "Grupo de la prueba de flujos.",
-  sessions: JSON.stringify([{ day: 6, start: "13:00", end: "14:55", room: "Módulo X · Aula 20" }]),
-  studentCodes: ["219345678"],
-})], "/profesor/clases/nueva");
-const classId = r.redirect?.match(/clases\/(\d+)/)?.[1];
-check("La Dra. Vázquez crea una clase con Ana", !!classId, r.text);
-check("Ana ve la clase nueva", (await get("ana", "/alumno/clases")).text.includes(`NRC ${classId}`));
+r = await action("vazquez", "openBoard", [{}, form({ classId, color: "rose", description: "Grupo de la prueba de flujos.", welcome: "Bienvenidos al grupo." })], "/profesor/clases/nueva");
+check("La Dra. Vázquez crea el tablón", r.redirect?.includes(`/profesor/clases/${classId}`), `${r.redirect} ${r.text}`);
+
+const invited = await get("ana", "/alumno/clases");
+check("Ana recibe la invitación a la clase", invited.text.includes("invitación") && invited.text.includes("Unirme"));
+check("Antes de unirse, el aula no existe para Ana (404)", is404(await get("ana", `/alumno/clases/${classId}`)));
+r = await action("ana", "acceptInvitation", [classId], "/alumno/clases");
+check("Ana acepta la invitación", ok(r), r.text);
+check("Ana ve el aviso de bienvenida en el aula", (await get("ana", `/alumno/clases/${classId}`)).text.includes("Bienvenidos al grupo."));
 check("Diego no la ve (404 en el aula)", is404(await get("diego", `/alumno/clases/${classId}`)));
+const groupPage = await get("laura", `/admin/oferta/${classId}`);
+check("El detalle del grupo muestra el tablón creado y 1 inscrito", groupPage.text.includes("Tablón creado") && groupPage.text.includes("1 de 30"));
+check("La configuración del aula solo cambia la portada", (await get("vazquez", `/profesor/clases/${classId}/configuracion`)).text.includes("Personalización del aula"));
+
+section("5. Aula virtual: actividad, entrega, calificación y seguimiento");
 
 await get("vazquez", `/profesor/tareas/nueva?grupo=${classId}`);
 r = await action("vazquez", "saveTask", [{}, form(
@@ -318,7 +373,7 @@ r = await action("ana", "unsubmitTask", [classId, taskId], `/alumno/clases/${cla
 check("Ana ya no puede anular una entrega calificada", !ok(r), r.text);
 
 const alerts = await get("laura", "/admin/problematicas");
-check("La detección temprana marca a Ana en riesgo", /Ana Sofía Ramírez Torres[^•]*• Promedio de 35\.0/.test(alerts.text), alerts.text.slice(alerts.text.indexOf("Detección temprana"), alerts.text.indexOf("Detección temprana") + 600));
+check("La detección temprana marca a Ana en riesgo", /Ana Sofía Ramírez Torres \d{9} Promedio de 35\.0/.test(alerts.text), alerts.text.slice(alerts.text.indexOf("Detección temprana"), alerts.text.indexOf("Detección temprana") + 600));
 
 await get("laura", "/admin/problematicas/nuevo?alumno=219345678&area=tutorias&canal=deteccion");
 r = await action("laura", "createCase", [{}, form({
@@ -340,9 +395,9 @@ check("El caso muestra la solución y la bitácora completa", casePage.text.incl
 // Con el caso resuelto, la alerta de Ana vuelve a ofrecer "Abrir caso" en lugar de enlazar al caso.
 check("Con el caso resuelto, la alerta vuelve a ofrecer 'Abrir caso'", (await get("laura", "/admin/problematicas")).html.includes("/admin/problematicas/nuevo?alumno=219345678"));
 
-// ============================================================ 5. Cierre de sesión
+// ============================================================ 6. Cierre de sesión
 
-section("5. Cierre de sesión");
+section("6. Cierre de sesión");
 await get("ana", "/alumno");
 r = await action("ana", "logout", [], "/alumno");
 check("Logout redirige al login y borra la cookie", r.redirect?.includes("/login") && /cuceicore_session=;|Max-Age=0|Expires=Thu, 01 Jan 1970/.test(r.res.headers.get("set-cookie") ?? ""), `${r.redirect} ${r.res.headers.get("set-cookie")}`);
