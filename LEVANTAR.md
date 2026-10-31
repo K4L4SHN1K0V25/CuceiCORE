@@ -61,6 +61,7 @@ El inicio de sesión es con un código de 9 dígitos y una contraseña.
 |---|---|---|
 | Alumna | 219345678 | Alumno2024 |
 | Alumno | 220456789 | Alumno2024 |
+| Alumna (primer semestre) | 226000123 | Alumno2024 |
 | Profesora | 208765432 | Profesor2024 |
 | Profesor + administrativo | 205123456 | Mixto2024 |
 | Administrativa | 201987654 | Admin2024 |

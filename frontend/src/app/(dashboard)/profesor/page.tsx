@@ -1,7 +1,7 @@
 /**
  * Inicio del portal del profesor ("/profesor"), igual al mockup:
  *  - Fecha y calendario como antetítulo, saludo con tratamiento y apellido
- *    ("Buenos días, Dra. Vázquez") y los botones "Nueva clase" y "Nueva tarea".
+ *    ("Buenos días, Dra. Vázquez") y los botones "Asignaciones" y "Nueva tarea".
  *  - Banda dorada con lo más urgente por calificar (la entrega que lleva más
  *    tiempo esperando o las calificaciones presenciales por asentar).
  *  - "Mis grupos": tarjetas con alumnos, pendientes y la siguiente actividad;
@@ -76,8 +76,8 @@ export default async function ProfesorDashboardPage() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Link href="/profesor/clases/nueva" className={`${HEAD_BUTTON} bg-primary/10 text-primary hover:bg-primary/15`}>
-            Nueva clase
+          <Link href="/profesor/asignaciones" className={`${HEAD_BUTTON} bg-primary/10 text-primary hover:bg-primary/15`}>
+            Asignaciones
           </Link>
           <Link href="/profesor/tareas/nueva" className={`${HEAD_BUTTON} bg-primary text-primary-foreground`}>
             Nueva tarea

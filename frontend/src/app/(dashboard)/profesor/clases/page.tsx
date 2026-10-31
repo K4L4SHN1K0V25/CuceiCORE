@@ -1,10 +1,11 @@
 /**
  * "Mis clases" del profesor ("/profesor/clases"): los grupos del calendario
- * en curso como tarjetas (las mismas del inicio) con el botón "Nueva clase".
+ * en curso que ya tienen tablón, como tarjetas (las mismas del inicio), con
+ * el botón "Crear tablón" para los grupos aceptados que aún no tienen aula.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen, Sparkles } from "lucide-react";
 
 import { EmptyNote, LargeTitle } from "@/components/portal/ui/primitives";
 import { TeacherClassCard } from "@/components/teacher/teacher-class-card";
@@ -31,13 +32,13 @@ export default async function TeacherClassesPage() {
         title="Mis clases"
         actions={
           <Link href="/profesor/clases/nueva" className="st-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-sm font-semibold text-primary-foreground">
-            <Plus className="size-4" aria-hidden /> Nueva clase
+            <Sparkles className="size-4" aria-hidden /> Crear tablón
           </Link>
         }
       />
       {classes.length === 0 ? (
         <div className="st-surface">
-          <EmptyNote icon={BookOpen} title="Aún no tienes clases" description="Crea tu primera clase para publicar actividades y avisos." />
+          <EmptyNote icon={BookOpen} title="Aún no tienes clases" description="Cuando cierre el registro, crea el tablón de tus grupos aceptados desde Asignaciones." />
         </div>
       ) : (
         <div className="st-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

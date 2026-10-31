@@ -2,11 +2,21 @@
 Portal administrativo (`/admin/*`, docs/PropuestaBACKEND.md §6.6). Ve todas
 las solicitudes y todos los casos, sin filtro por área.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from app.core.deps import DB, Admin
-from app.schemas.bodies import CreateCaseBody, NoteBody, ResolveBody, UpdateCaseBody
-from app.services import admin
+from app.schemas.bodies import (
+    CreateCaseBody,
+    GroupBatchBody,
+    GroupBody,
+    NoteBody,
+    ProposalDecisionBody,
+    ResolveBody,
+    TurnsBody,
+    UpdateCaseBody,
+    WindowBody,
+)
+from app.services import admin, offer
 from app.services.data import Data
 
 router = APIRouter(prefix="/admin", tags=["administrativo"])
@@ -93,3 +103,81 @@ def add_note(case_id: str, body: NoteBody, user: Admin, db: DB):
 def activity(_: Admin, db: DB, limit: int = 8):
     """`ActivityItem[]`."""
     return admin.activity(Data(db), max(1, min(limit, 100)))
+
+
+# ============================================================ Oferta académica (Fase 10)
+
+
+@router.get("/groups")
+def groups(_: Admin, db: DB):
+    """`AdminGroupView[]`: oferta del calendario con profesor, cupo, lugares y propuestas."""
+    return offer.admin_groups(db, Data(db))
+
+
+@router.get("/professors")
+def professors(_: Admin, db: DB):
+    """`ProfessorOption[]` para asignar grupos."""
+    return offer.professors(db)
+
+
+@router.post("/groups", status_code=201)
+def create_groups(body: GroupBatchBody, user: Admin, db: DB):
+    """Crea uno o varios grupos (todo o nada) y avisa a cada profesor."""
+    return offer.create_groups(db, user, body.model_dump()["groups"])
+
+
+@router.put("/groups/{nrc}")
+def update_group(nrc: str, body: GroupBody, user: Admin, db: DB):
+    """Edita sección, cupo, profesor u horario de un grupo."""
+    return offer.update_group(db, user, nrc, body.model_dump())
+
+
+@router.delete("/groups/{nrc}", status_code=204)
+def delete_group(nrc: str, _: Admin, db: DB) -> Response:
+    """Borra un grupo sin alumnos ni actividades."""
+    offer.delete_group(db, nrc)
+    return Response(status_code=204)
+
+
+@router.post("/groups/{nrc}/proposal")
+def resolve_proposal(nrc: str, body: ProposalDecisionBody, user: Admin, db: DB):
+    """Acepta o rechaza el horario que propuso el profesor."""
+    body.check()
+    return offer.resolve_proposal(db, user, nrc, body.decision, body.response)
+
+
+@router.get("/registration")
+def registration(_: Admin, db: DB):
+    """`AdminRegistrationView`: periodos de registro y turnos."""
+    return offer.registration_admin(db, Data(db))
+
+
+@router.post("/registration/windows", status_code=201)
+def create_window(body: WindowBody, user: Admin, db: DB):
+    """Programa un periodo de registro con los lugares que libera."""
+    return offer.save_window(db, user, body.model_dump())
+
+
+@router.put("/registration/windows/{window_id}")
+def update_window(window_id: str, body: WindowBody, user: Admin, db: DB):
+    """Edita un periodo que aún no cierra."""
+    return offer.save_window(db, user, body.model_dump(), window_id)
+
+
+@router.delete("/registration/windows/{window_id}", status_code=204)
+def delete_window(window_id: str, _: Admin, db: DB) -> Response:
+    """Borra un periodo que aún no abre."""
+    offer.delete_window(db, window_id)
+    return Response(status_code=204)
+
+
+@router.post("/registration/windows/{window_id}/close")
+def close_window(window_id: str, _: Admin, db: DB):
+    """Cierra ahora un periodo abierto."""
+    return offer.close_window(db, window_id)
+
+
+@router.post("/registration/turns")
+def generate_turns(body: TurnsBody, user: Admin, db: DB):
+    """Genera los turnos: por promedio y, sin promedio, por rifa."""
+    return offer.generate_turns(db, user, body.starts_at, body.batch_size, body.interval_minutes, body.reshuffle)

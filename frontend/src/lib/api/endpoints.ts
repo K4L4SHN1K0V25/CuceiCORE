@@ -78,6 +78,17 @@ export const API_ENDPOINTS = {
     response: "204 sin contenido",
   },
 
+  "auth.notifications": {
+    method: "GET", path: "/auth/notifications", roles: ALL_ROLES,
+    summary: "Avisos recientes de la persona (grupo asignado, propuesta, turno, invitación) y cuántos faltan por leer.",
+    response: "NotificationsView",
+  },
+  "auth.readNotifications": {
+    method: "POST", path: "/auth/notifications/read", roles: ALL_ROLES,
+    summary: "Marca como leídos todos los avisos.",
+    response: "204 sin contenido",
+  },
+
   // ------------------------------------------------------------ Catálogos
   "catalog.calendar": {
     method: "GET", path: "/catalog/calendar/current", roles: ALL_ROLES,
@@ -236,6 +247,33 @@ export const API_ENDPOINTS = {
     response: "{ id: string } (201)",
   },
 
+  "student.registration": {
+    method: "GET", path: "/me/registration", roles: ["alumno"],
+    summary: "Registro de materias: periodo, turno (promedio o rifa), si puede agendar y la oferta con lugares y choques.",
+    response: "RegistrationView",
+  },
+  "student.register": {
+    method: "POST", path: "/me/registration", roles: ["alumno"],
+    summary: "Agenda grupos en su turno (todo o nada): lugares liberados, un grupo por materia y sin choques.",
+    request: "{ groupIds: string[] }",
+    response: "RegistrationView",
+  },
+  "student.unregister": {
+    method: "DELETE", path: "/me/registration/{groupId}", roles: ["alumno"],
+    summary: "Suelta un grupo agendado mientras el periodo siga abierto.",
+    response: "RegistrationView",
+  },
+  "student.invitations": {
+    method: "GET", path: "/me/invitations", roles: ["alumno"],
+    summary: "Aulas recién abiertas de sus grupos a las que aún no se une.",
+    response: "ClassInvitation[]",
+  },
+  "student.acceptInvitation": {
+    method: "POST", path: "/me/invitations/{groupId}/accept", roles: ["alumno"],
+    summary: "Acepta la invitación: la clase aparece en Mis clases.",
+    response: "204 sin contenido",
+  },
+
   // ------------------------------------------------------------ Profesor (usuario del token)
   "teacher.classes": {
     method: "GET", path: "/teaching/classes", roles: ["profesor"],
@@ -247,17 +285,33 @@ export const API_ENDPOINTS = {
     summary: "Aula del grupo: indicadores, actividades, avisos y lista de alumnos.",
     response: "TeacherClassView & { tasks: TeacherTaskView[], announcements: Announcement[], roster: RosterRow[] }",
   },
-  "teacher.createClass": {
-    method: "POST", path: "/teaching/classes", roles: ["profesor"],
-    summary: "Crea un grupo (materia, sección, horario, portada y alumnos).",
-    request: "{ courseKey, section, color, description, sessions: ClassSession[], studentCodes: string[] }",
-    response: "ClassGroup (201)",
-  },
   "teacher.updateClass": {
     method: "PUT", path: "/teaching/classes/{classId}", roles: ["profesor"],
-    summary: "Configura un grupo propio (portada, horario y alumnos).",
-    request: "{ color, description, sessions: ClassSession[], studentCodes: string[] }",
+    summary: "Cambia la portada del aula (color y descripción).",
+    request: "{ color, description }",
     response: "ClassGroup",
+  },
+  "teacher.assignments": {
+    method: "GET", path: "/teaching/assignments", roles: ["profesor"],
+    summary: "Grupos que le asignó el administrativo con su estado y si ya puede crear el tablón.",
+    response: "TeacherAssignmentsView",
+  },
+  "teacher.acceptAssignment": {
+    method: "POST", path: "/teaching/assignments/{groupId}/accept", roles: ["profesor"],
+    summary: "Acepta el grupo con su horario actual.",
+    response: "204 sin contenido",
+  },
+  "teacher.propose": {
+    method: "POST", path: "/teaching/assignments/{groupId}/proposal", roles: ["profesor"],
+    summary: "Propone otro horario para el grupo; lo resuelve el administrativo.",
+    request: "{ sessions: ClassSession[], note: string }",
+    response: "GroupProposal (201)",
+  },
+  "teacher.openBoard": {
+    method: "POST", path: "/teaching/assignments/{groupId}/board", roles: ["profesor"],
+    summary: "Crea el tablón de un grupo aceptado (cerrado el registro) e invita a sus alumnos.",
+    request: "{ color, description, welcome }",
+    response: "ClassGroup (201)",
   },
   "teacher.postAnnouncement": {
     method: "POST", path: "/teaching/classes/{classId}/announcements", roles: ["profesor"],
@@ -414,6 +468,74 @@ export const API_ENDPOINTS = {
     summary: "Últimos movimientos de solicitudes y casos.",
     request: "?limit=8",
     response: "ActivityItem[]",
+  },
+
+  // ------------------------------------------------------------ Administrativo: oferta y registro
+  "admin.groups": {
+    method: "GET", path: "/admin/groups", roles: ["admin"],
+    summary: "Oferta del calendario: grupos con profesor, cupo, lugares liberados, estado y propuestas.",
+    response: "AdminGroupView[]",
+  },
+  "admin.professors": {
+    method: "GET", path: "/admin/professors", roles: ["admin"],
+    summary: "Profesores que se pueden asignar.",
+    response: "ProfessorOption[]",
+  },
+  "admin.createGroups": {
+    method: "POST", path: "/admin/groups", roles: ["admin"],
+    summary: "Crea uno o varios grupos (todo o nada) sin choques de profesor ni de aula; avisa a cada profesor.",
+    request: "{ groups: { courseKey, section, capacity, professorCode, sessions: ClassSession[] }[] }",
+    response: "ClassGroup[] (201)",
+  },
+  "admin.updateGroup": {
+    method: "PUT", path: "/admin/groups/{groupId}", roles: ["admin"],
+    summary: "Edita sección, cupo, profesor u horario; si cambian profesor u horario, vuelve a pedir su aceptación.",
+    request: "{ courseKey, section, capacity, professorCode, sessions: ClassSession[] }",
+    response: "ClassGroup",
+  },
+  "admin.deleteGroup": {
+    method: "DELETE", path: "/admin/groups/{groupId}", roles: ["admin"],
+    summary: "Borra un grupo sin alumnos ni actividades.",
+    response: "204 sin contenido",
+  },
+  "admin.resolveProposal": {
+    method: "POST", path: "/admin/groups/{groupId}/proposal", roles: ["admin"],
+    summary: "Acepta (el grupo toma el horario) o rechaza (con motivo) la propuesta del profesor.",
+    request: "{ decision: \"aceptada\" | \"rechazada\", response: string }",
+    response: "GroupProposal",
+  },
+  "admin.registration": {
+    method: "GET", path: "/admin/registration", roles: ["admin"],
+    summary: "Periodos de registro con sus lugares y la lista de turnos.",
+    response: "AdminRegistrationView",
+  },
+  "admin.createWindow": {
+    method: "POST", path: "/admin/registration/windows", roles: ["admin"],
+    summary: "Programa un periodo de registro con los lugares que libera de cada grupo.",
+    request: "{ label, opensAt, closesAt, releases: { groupId, seats }[] }",
+    response: "RegistrationWindowView (201)",
+  },
+  "admin.updateWindow": {
+    method: "PUT", path: "/admin/registration/windows/{windowId}", roles: ["admin"],
+    summary: "Edita un periodo que aún no cierra.",
+    request: "{ label, opensAt, closesAt, releases: { groupId, seats }[] }",
+    response: "RegistrationWindowView",
+  },
+  "admin.deleteWindow": {
+    method: "DELETE", path: "/admin/registration/windows/{windowId}", roles: ["admin"],
+    summary: "Borra un periodo que aún no abre.",
+    response: "204 sin contenido",
+  },
+  "admin.closeWindow": {
+    method: "POST", path: "/admin/registration/windows/{windowId}/close", roles: ["admin"],
+    summary: "Cierra ahora un periodo abierto.",
+    response: "RegistrationWindowView",
+  },
+  "admin.generateTurns": {
+    method: "POST", path: "/admin/registration/turns", roles: ["admin"],
+    summary: "Genera los turnos: por promedio general y, sin promedio (primer semestre), por rifa.",
+    request: "{ startsAt, batchSize, intervalMinutes, reshuffle }",
+    response: "AdminRegistrationView",
   },
 } as const satisfies Record<string, EndpointDef>;
 

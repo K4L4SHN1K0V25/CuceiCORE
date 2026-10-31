@@ -14,8 +14,12 @@ from app.models.acad import (
     CoursePrerequisite,
     CurriculumItem,
     Enrollment,
+    GroupProposal,
     KardexEntry,
+    RegistrationTurn,
+    RegistrationWindow,
     StudentProfile,
+    WindowRelease,
 )
 from app.models.adm import (
     Case,
@@ -29,7 +33,7 @@ from app.models.adm import (
     RequestEvent,
     RequestType,
 )
-from app.models.core import Area, AuthSession, FolioCounter, GradeAudit, LoginAttempt, User, UserRole
+from app.models.core import Area, AuthSession, FolioCounter, GradeAudit, LoginAttempt, Notification, User, UserRole
 from app.models.lms import Announcement, File, Submission, SubmissionFile, Task, TaskAttachment
 
 __all__ = [
@@ -50,8 +54,12 @@ __all__ = [
     "File",
     "FolioCounter",
     "GradeAudit",
+    "GroupProposal",
     "KardexEntry",
     "LoginAttempt",
+    "Notification",
+    "RegistrationTurn",
+    "RegistrationWindow",
     "Request",
     "RequestCredentialDetails",
     "RequestDocumentDetails",
@@ -66,4 +74,5 @@ __all__ = [
     "TaskAttachment",
     "User",
     "UserRole",
+    "WindowRelease",
 ]

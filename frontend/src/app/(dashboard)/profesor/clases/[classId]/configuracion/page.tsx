@@ -1,8 +1,8 @@
 /**
  * Configuración de una clase ("/profesor/clases/[classId]/configuracion").
  *
- * Reutiliza el formulario de creación en modo edición para cambiar la
- * portada (color y descripción), el horario y la lista de alumnos.
+ * Cambia la portada del aula (color y descripción). El horario lo define el
+ * administrativo y los alumnos llegan por el registro de materias.
  * Responde 404 si el grupo no es del profesor.
  */
 import type { Metadata } from "next";
@@ -14,7 +14,7 @@ import { LargeTitle } from "@/components/portal/ui/primitives";
 import { ClassForm } from "@/components/teacher/class-form";
 import { requireRole } from "@/lib/auth/dal";
 import { getCourse } from "@/services/student";
-import { getStudentDirectory, getTaughtGroup } from "@/services/teacher";
+import { getTaughtGroup } from "@/services/teacher";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Configurar clase" };
@@ -39,7 +39,7 @@ export default async function ClassSettingsPage({ params }: PageProps) {
       <LargeTitle title="Configurar clase" eyebrow={`${course.name} · ${course.key} · Sección ${group.section} · NRC ${group.id}`} />
       {/* Tras guardar, el formulario conserva lo capturado (que ya coincide con lo guardado) */}
       <section className="st-surface st-rise p-5 sm:p-6">
-        <ClassForm group={group} students={await getStudentDirectory()} />
+        <ClassForm group={group} />
       </section>
     </div>
   );

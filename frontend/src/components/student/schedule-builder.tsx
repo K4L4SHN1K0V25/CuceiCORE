@@ -10,35 +10,40 @@
  *
  * Reglas al agregar un grupo:
  *  - Solo un grupo por materia: elegir otro NRC de la misma materia lo reemplaza.
- *  - No se puede agregar un grupo sin cupo ni uno que choque con el horario
+ *  - No se puede agregar un grupo sin lugares ni uno que choque con el horario
  *    actual o con otro grupo ya elegido.
  *
- * Simulado: "Registrar materias" no llama a la API; guarda la selección en
- * localStorage como "registrada" para que la pantalla se vea igual al volver.
- * @backend pendiente: aquí se conectaría un `POST` de inscripción.
+ * La selección se puede armar en cualquier momento (se guarda en este
+ * navegador); "Agendar materias" solo se habilita en el turno del alumno y
+ * llama a `registerGroups` (la API revalida lugares y choques, todo o nada).
+ * Lo que ya agendó en el periodo se puede soltar mientras siga abierto.
  */
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { CalendarPlus, Check, Plus, Search, Trash2, X } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { CalendarPlus, Check, Loader2, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyNote } from "@/components/portal/ui/primitives";
 import { WeekView } from "@/components/portal/week-view";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { sessionsOverlap } from "@/lib/academic";
+import { registerGroups, unregisterGroup } from "@/lib/actions/student";
 import { WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AltaGroupOption } from "@/services/student";
 import type { ClassColor, Course, ScheduleEntry } from "@/types/academic";
+import type { RegistrationGroupOption } from "@/types/offer";
 
 interface ScheduleBuilderProps {
-  /** Materias disponibles con sus grupos ofertados (misma fuente que el trámite de alta). */
-  offer: { course: Course; groups: AltaGroupOption[] }[];
-  /** Sesiones de las materias que el alumno ya cursa. */
+  /** Materias que puede agendar con sus grupos, lugares liberados que quedan y choques. */
+  offer: { course: Course; groups: RegistrationGroupOption[] }[];
+  /** Sesiones de las materias que el alumno ya cursa (incluye lo que agendó). */
   current: ScheduleEntry[];
   calendar: string;
+  /** Está en su turno y el periodo está abierto. */
+  canRegister: boolean;
+  /** NRC que agendó en el registro (se pueden soltar mientras siga abierto). */
+  registeredIds: string[];
 }
 
 /** Colores que se van asignando a los grupos elegidos, en orden. */
@@ -46,10 +51,10 @@ const DRAFT_COLORS: ClassColor[] = ["violet", "amber", "cyan", "rose", "emerald"
 /** Clave de localStorage; incluye el calendario para no mezclar selecciones de otros ciclos. */
 const storageKey = (calendar: string) => `armador-horario:${calendar}`;
 
-/** Estado guardado: NRC elegidos y si ya se "registraron". */
+/** Estado guardado: NRC elegidos (`registered` quedó de la versión simulada y se ignora). */
 interface SavedState {
   selected: string[];
-  registered: boolean;
+  registered?: boolean;
 }
 
 // Pequeño almacén sobre localStorage para useSyncExternalStore. La copia en
@@ -92,8 +97,9 @@ function writeSaved(key: string, state: SavedState) {
   listeners.forEach((l) => l());
 }
 
-export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderProps) {
+export function ScheduleBuilder({ offer, current, calendar, canRegister, registeredIds }: ScheduleBuilderProps) {
   const [query, setQuery] = useState("");
+  const [isPending, startTransition] = useTransition();
   const key = storageKey(calendar);
   // En el servidor no hay selección guardada (null); en el navegador se lee de localStorage.
   const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => null);
@@ -107,9 +113,12 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
   const saved = parseSaved(raw);
   // Se ignoran NRC guardados que ya no estén en la oferta.
   const selected = saved.selected.filter((id) => byId.has(id));
-  const registered = saved.registered;
-  /** Cualquier cambio de la selección anula un registro previo. */
-  const setSelected = (next: string[]) => writeSaved(key, { selected: next, registered: false });
+  const setSelected = (next: string[]) => writeSaved(key, { selected: next });
+  // Grupos agendados en este registro (para "Soltar"), con su materia.
+  const registered = registeredIds.flatMap((id) => {
+    const entry = current.find((e) => e.group.id === id);
+    return entry ? [{ id, course: entry.course, section: entry.group.section }] : [];
+  });
 
   const picks = selected.flatMap((id) => {
     const item = byId.get(id);
@@ -133,8 +142,8 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
   const colorOf = (id: string) => draftEntries.find((e) => e.group.id === id)?.group.lms.color ?? "blue";
 
   /** Motivo por el que no se puede agregar un grupo, o `null` si se puede. */
-  function blockReason(group: AltaGroupOption): string | null {
-    if (group.seats <= 0) return "Sin cupo";
+  function blockReason(group: RegistrationGroupOption): string | null {
+    if (group.seats <= 0) return "Sin lugares";
     const clash = [
       ...current,
       // Los grupos de la misma materia no cuentan: se reemplazarían.
@@ -143,7 +152,7 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
     return clash ? `Choca con ${clash.course.name}` : null;
   }
 
-  function add(group: AltaGroupOption) {
+  function add(group: RegistrationGroupOption) {
     // Un solo grupo por materia: se quita cualquier otro NRC de la misma clave.
     setSelected([...selected.filter((id) => byId.get(id)?.course.key !== group.courseKey), group.id]);
   }
@@ -152,10 +161,23 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
     setSelected(selected.filter((x) => x !== id));
   }
 
+  /** Agenda la selección; si todo entra, se vacía y los grupos pasan a tu horario. */
   function register() {
-    writeSaved(key, { selected, registered: true });
-    toast.success("Materias registradas", {
-      description: `${picks.length} materia(s), ${credits} créditos. Control Escolar validará tu registro.`,
+    startTransition(async () => {
+      const result = await registerGroups(selected);
+      if (result.ok) {
+        toast.success(result.message ?? "Materias agendadas", { description: `${credits} créditos. Ya aparecen en tu horario.` });
+        setSelected([]);
+      } else if (result.error) toast.error(result.error);
+    });
+  }
+
+  /** Suelta un grupo agendado (libera su lugar). */
+  function release(id: string) {
+    startTransition(async () => {
+      const result = await unregisterGroup(id);
+      if (result.ok) toast.success(result.message ?? "Grupo soltado.");
+      else if (result.error) toast.error(result.error);
     });
   }
 
@@ -256,14 +278,10 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Mi selección</h2>
               <p className="text-[0.8125rem] text-muted-foreground">{picks.length} materia(s)</p>
             </div>
-            {registered ? (
-              <Badge className="border-transparent bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">Registrada</Badge>
-            ) : (
-              <p className="text-right">
-                <span className="text-[30px] leading-none font-bold tracking-[-0.025em] tabular-nums">{credits}</span>
-                <span className="block text-[0.6875rem] text-muted-foreground">créditos</span>
-              </p>
-            )}
+            <p className="text-right">
+              <span className="text-[30px] leading-none font-bold tracking-[-0.025em] tabular-nums">{credits}</span>
+              <span className="block text-[0.6875rem] text-muted-foreground">créditos</span>
+            </p>
           </div>
           {picks.length === 0 ? (
             <p className="text-sm text-muted-foreground">Agrega grupos de la oferta para armar tu horario.</p>
@@ -287,8 +305,8 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
             </ul>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={register} disabled={picks.length === 0 || registered} size="lg" className="h-11 flex-1 rounded-xl">
-              <Check /> {registered ? "Registro enviado" : "Registrar materias"}
+            <Button onClick={register} disabled={picks.length === 0 || !canRegister || isPending} size="lg" className="h-11 flex-1 rounded-xl">
+              {isPending ? <Loader2 className="animate-spin" /> : <Check />} Agendar materias
             </Button>
             {picks.length > 0 && (
               <Button variant="ghost" size="lg" className="h-11 rounded-xl text-muted-foreground" onClick={() => setSelected([])}>
@@ -296,10 +314,30 @@ export function ScheduleBuilder({ offer, current, calendar }: ScheduleBuilderPro
               </Button>
             )}
           </div>
-          {registered && (
-            <p className="text-xs text-muted-foreground">
-              Registro simulado: Control Escolar lo validará antes de que aparezca en tu horario oficial.
-            </p>
+          {!canRegister && picks.length > 0 && (
+            <p className="text-xs text-muted-foreground">Puedes armar tu selección ahora; el botón se activa cuando empiece tu turno.</p>
+          )}
+
+          {/* Lo que ya agendó en este registro */}
+          {registered.length > 0 && (
+            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+              <h3 className="text-[13px] font-semibold">Agendadas en este registro</h3>
+              <ul className="flex flex-col gap-1">
+                {registered.map((r) => (
+                  <li key={r.id} className="flex items-center gap-2 text-sm">
+                    <Check className="size-4 shrink-0 text-[#1e7b4f]" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">
+                      {r.course.name} <span className="text-xs text-muted-foreground tabular-nums">· {r.section} · NRC {r.id}</span>
+                    </span>
+                    {canRegister && (
+                      <Button size="sm" variant="ghost" disabled={isPending} onClick={() => release(r.id)} aria-label={`Soltar ${r.course.name}`}>
+                        <Undo2 /> Soltar
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </section>

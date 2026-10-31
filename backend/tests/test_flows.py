@@ -5,6 +5,7 @@ transacción de altas y bajas, ponderaciones, calificación todo o nada,
 folios y control de acceso a archivos.
 """
 from tests.conftest import needs_db
+from tests.test_offer import class_with_ana
 
 pytestmark = needs_db
 
@@ -36,18 +37,21 @@ def test_todas_las_lecturas_responden(api):
     ana, vaz, laura = api.as_("ana"), api.as_("vazquez"), api.as_("laura")
     for path in ("/catalog/calendar/current", "/catalog/curriculum", "/catalog/offering?courseKey=FI200", "/catalog/templates",
                  "/me/profile", "/me/kardex", "/me/curriculum", "/me/classes", "/me/tasks", "/me/schedule",
-                 "/me/requests", "/me/enrollment-options/alta", "/me/enrollment-options/baja", "/me/tutor", "/auth/contact"):
+                 "/me/requests", "/me/enrollment-options/alta", "/me/enrollment-options/baja", "/me/tutor", "/auth/contact",
+                 "/me/registration", "/me/invitations"):
         assert ana.get(path).status_code == 200, path
     first = ana.get("/me/classes").json()[0]["group"]["id"]
     assert ana.get(f"/me/classes/{first}").status_code == 200
     for path in ("/teaching/classes", "/teaching/tasks", "/teaching/review-queue", "/teaching/upcoming?days=7",
-                 "/teaching/schedule", "/teaching/students", "/teaching/committed-weights", "/students"):
+                 "/teaching/schedule", "/teaching/students", "/teaching/committed-weights", "/students",
+                 "/teaching/assignments", "/auth/notifications"):
         assert vaz.get(path).status_code == 200, path
     nrc = vaz.get("/teaching/classes").json()[0]["group"]["id"]
     for path in (f"/teaching/classes/{nrc}", f"/teaching/classes/{nrc}/gradebook", f"/teaching/classes/{nrc}/gradebook.csv"):
         assert vaz.get(path).status_code == 200, path
     for path in ("/admin/requests", "/admin/requests/stats", "/admin/risk-alerts", "/admin/cases", "/admin/activity",
-                 "/catalog/staff", "/admin/students/219345678/snapshot"):
+                 "/catalog/staff", "/admin/students/219345678/snapshot", "/admin/groups", "/admin/professors",
+                 "/admin/registration"):
         assert laura.get(path).status_code == 200, path
 
 
@@ -215,13 +219,7 @@ def test_alta_y_baja_se_aplican_al_aprobar(api):
 
 def test_clase_actividad_entrega_calificacion_y_caso(api):
     ana, diego, vaz, laura, navarro = (api.as_(w) for w in ("ana", "diego", "vazquez", "laura", "navarro"))
-    r = vaz.post("/teaching/classes", json={
-        "courseKey": "CC605", "section": "d09", "color": "rose", "description": "Grupo de prueba.",
-        "sessions": [{"day": 6, "start": "13:00", "end": "14:55", "room": "Módulo X · Aula 20"}], "studentCodes": ["219345678"],
-    })
-    assert r.status_code == 201, r.text
-    nrc = r.json()["id"]
-    assert r.json()["section"] == "D09" and int(nrc) >= 209001
+    nrc = class_with_ana(api)
     assert any(c["group"]["id"] == nrc for c in ana.get("/me/classes").json())
     assert diego.get(f"/me/classes/{nrc}").status_code == 404
 

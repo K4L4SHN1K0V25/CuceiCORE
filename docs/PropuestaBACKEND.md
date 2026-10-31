@@ -1,7 +1,7 @@
 # PropuestaBACKEND.md — Contrato y contexto para el backend de CuceiCORE
 
 > **Para quién es:** el equipo que construirá el backend en **FastAPI + PostgreSQL**.
-> **Qué contiene:** cómo está hecho el frontend por dentro, el contrato completo de la API (59 endpoints con sus payloads y reglas de negocio), la referencia al modelo de datos (PostgreSQL, en `PropuestaBASEDATOS.md`) y los pasos para sustituir los datos simulados por peticiones reales sin tocar la interfaz.
+> **Qué contiene:** cómo está hecho el frontend por dentro, el contrato completo de la API (89 endpoints con sus payloads y reglas de negocio), la referencia al modelo de datos (PostgreSQL, en `PropuestaBASEDATOS.md`) y los pasos para sustituir los datos simulados por peticiones reales sin tocar la interfaz.
 >
 > Documentos relacionados: `README.md` (alcance y módulos) y `frontend/src/lib/api/endpoints.ts` (catálogo de endpoints en código, **fuente de verdad** de métodos y rutas).
 
@@ -11,15 +11,15 @@ La API está construida en `backend/app` y el frontend ya la usa (`frontend/src/
 
 | Tema | Cómo quedó |
 |---|---|
-| Código | `backend/app/api/` (rutas), `services/` (reglas y vistas), `core/` (JWT, dependencias, errores, fechas, archivos), `schemas/` (entradas). Comprobado: método y ruta de los 59 endpoints coinciden con `endpoints.ts`. |
+| Código | `backend/app/api/` (rutas), `services/` (reglas y vistas), `core/` (JWT, dependencias, errores, fechas, archivos), `schemas/` (entradas). Comprobado: método y ruta de los 89 endpoints coinciden con `endpoints.ts`. |
 | Token (§4.2) | HS256 con el `SESSION_SECRET` compartido. Claims `sub`, `roles` (principal primero), `iat`, `exp` (8 h) y `jti`, registrado en `core.auth_sessions`; el logout lo revoca. |
 | Login | Argon2id, bitácora `core.login_attempts` y `429` tras 5 intentos fallidos del mismo código en 15 min. |
 | Documento oficial | Al aprobar una constancia o un kardex se genera el PDF y se guarda en `lms.files` (kind `documento`). `StudentRequest` incluye además `documentFileId` (opcional) para descargarlo por `/api/archivos/[id]`. |
 | `admin.request` | Incluye `enrollmentCheck`; el frontend ya no lo calcula por su cuenta. |
 | `catalog.offering` | Implementado, pero el frontend lo usa solo a través de `student.altaOptions` (que ya trae la oferta). |
-| Armar horario | `/alumno/registro` reutiliza `student.altaOptions` y `student.schedule`. "Registrar materias" **no tiene endpoint todavía**: guarda la selección en `localStorage` (`components/student/schedule-builder.tsx`). Propuesta: `POST /me/enrollment` con `{ groupIds: string[] }` que valide cupo, traslapes y un grupo por materia, y deje el registro visible para Control Escolar. |
+| Oferta y registro (Fase 10) | El administrativo crea los grupos (`/admin/groups`), el profesor acepta o propone horario (`/teaching/assignments`), el administrativo programa periodos y turnos (`/admin/registration`) y el alumno agenda en su turno (`/me/registration`). Cerrado el registro, el profesor crea el tablón y el alumno acepta la invitación (`/me/invitations`). Detalle en §6.7. |
 | Archivos | Disco local (volumen `backend-files`) detrás de `core/storage.py`; en serverless se sustituye por un almacenamiento de objetos. |
-| Pruebas | `frontend/scripts/e2e/flujos.mjs` 52/52 contra la API y `backend/tests` (pytest). |
+| Pruebas | `frontend/scripts/e2e/flujos.mjs` 85/85 contra la API y `backend/tests` (pytest 17/17). |
 
 ## Puntos a tomar en cuenta
 
@@ -27,7 +27,7 @@ Resumen de lo que dejó preparado la Fase 6 del frontend para conectar el backen
 
 **1. Dónde se conecta el backend en el código**
 - Cada función que lee o escribe datos simulados lleva una etiqueta `@backend <endpoint>`. Son 70 etiquetas en servicios, Server Actions, Route Handlers y catálogos. Para encontrarlas: `grep -rn "@backend" frontend/src`.
-- `frontend/src/lib/api/endpoints.ts` es el catálogo con los **59 endpoints**: método, ruta, roles, request y response. Es la referencia única del contrato.
+- `frontend/src/lib/api/endpoints.ts` es el catálogo con los **89 endpoints**: método, ruta, roles, request y response. Es la referencia única del contrato.
 - `frontend/src/lib/api/client.ts` es el cliente HTTP listo para usarse: token Bearer tomado de la cookie, JSON o archivos, y errores convertidos al formato de los formularios. Hoy ninguna página lo llama.
 - `npm run backend:map` falla si alguna función de datos queda sin etiqueta o usa un endpoint que no existe. `npm run backend:map:md` genera la tabla de correspondencias (§7).
 
@@ -351,25 +351,7 @@ Todas las rutas filtran por `class_groups.professor_code = sub`. Un grupo ajeno 
 | `GET /teaching/students` | `TeacherStudentRow[]` (una fila por alumno y grupo) |
 | `GET /teaching/committed-weights?excludeTaskId=` | `{ "204511": 100, "209001": 40 }` |
 
-**Crear clase** — `POST /teaching/classes`
-
-```json
-{
-  "courseKey": "CC605",
-  "section": "D09",
-  "color": "rose",
-  "description": "Grupo sabatino.",
-  "sessions": [{ "day": 6, "start": "13:00", "end": "14:55", "room": "Módulo X · Aula 20" }],
-  "studentCodes": ["219345678"]
-}
-```
-
-- `courseKey` existe en la malla; `section` = `D` + 2 dígitos (se normaliza a mayúsculas); `color` de la paleta; `description` ≤ 500.
-- `sessions`: 1 a 4; `day` 1-6; `HH:MM`; inicio < fin; entre 07:00 y 21:00; `room` 3-60.
-- Reglas, en este orden: no repetir materia + sección en el calendario; sesiones del grupo sin traslapes entre sí; sin choque con otros grupos del profesor; todos los alumnos existen.
-- Asigna NRC consecutivo, `calendar` actual, `professorCode/Name` del token. Response `201 ClassGroup`.
-
-**Configurar clase** — `PUT /teaching/classes/{classId}`: mismas reglas excluyendo al propio grupo; materia y sección no cambian. Quitar un alumno **no** borra sus entregas.
+**Portada del aula** — `PUT /teaching/classes/{classId}` con `{ color, description }`: solo en grupos con tablón. El horario y la lista ya no los cambia el profesor (los grupos los crea el administrativo y los alumnos se registran solos, §6.7).
 
 **Avisos** — `POST …/announcements { body }` (3-2000, autor = token) · `DELETE …/announcements/{id}`.
 
@@ -485,6 +467,26 @@ Ve **todo**, sin filtro por área. Tipos en `frontend/src/services/admin.ts`.
 
 **Nota** — `POST /admin/cases/{id}/notes { body }` (3-1000). No se permite en casos resueltos (`400 "El caso está resuelto. Reábrelo para agregar notas."`). Si el caso estaba `abierto`, pasa a `en-seguimiento` con su evento.
 
+### 6.7 Oferta académica y registro de materias (Fase 10)
+
+Todo trabaja sobre el calendario en curso. Servicio: `backend/app/services/offer.py`.
+
+**Flujo**
+1. El administrativo crea los grupos desde la malla: `POST /admin/groups` con `{ groups: { courseKey, section, capacity, professorCode, sessions }[] }` (1 a 40, **todo o nada**). Reglas: materia de la malla, profesor con rol, materia + sección sin repetir, sesiones sin traslapes, sin choque con otro grupo del mismo profesor ni con otro grupo en la misma aula a la misma hora (también dentro del lote). Los errores van por fila: `fieldErrors["groups.<i>"]`. Cada grupo queda `assignmentStatus = pendiente` (o `aceptada` si el profesor no tiene cuenta) y el profesor recibe un aviso.
+2. El profesor responde en `/teaching/assignments`: `POST …/{nrc}/accept` o `POST …/{nrc}/proposal { sessions, note }` (una sola propuesta pendiente por grupo; el grupo pasa a `propuesta` y se avisa a los administrativos). El administrativo resuelve con `POST /admin/groups/{nrc}/proposal { decision, response }`: `aceptada` reemplaza las sesiones (si aún no chocan) y deja el grupo `aceptada`; `rechazada` (motivo ≥ 10) lo regresa a `pendiente`.
+3. El administrativo programa periodos: `POST /admin/registration/windows { label, opensAt, closesAt, releases: { groupId, seats }[] }`. Los lugares de un grupo en un instante = suma de los periodos ya abiertos, con tope en el cupo; la suma de todos los periodos no puede pasar del cupo. `PUT` edita uno que no ha cerrado, `DELETE` borra uno que no ha abierto y `POST …/{id}/close` cierra ahora uno abierto.
+4. Turnos: `POST /admin/registration/turns { startsAt, batchSize, intervalMinutes, reshuffle }`. Alumnos activos ordenados por promedio general (mayor primero; empate: más créditos, luego código) y al final, por **rifa**, los que no tienen promedio (primer semestre). El número de rifa usa `secrets` y se conserva al regenerar salvo `reshuffle`. Lote `k` abre en `startsAt + k × intervalMinutes`. Cada alumno recibe un aviso.
+5. El alumno agenda: `GET /me/registration` → `RegistrationView { window, turn, canRegister, reason, offer, registeredIds }`; `POST /me/registration { groupIds }` (todo o nada, grupos bloqueados con `FOR UPDATE` en orden de NRC). Reglas: periodo abierto, turno iniciado, lugares liberados, un grupo por materia, materia no aprobada ni cursándose y sin choques con su horario. `DELETE /me/registration/{nrc}` suelta un grupo agendado mientras el periodo siga abierto.
+6. Cuando ya no queda periodo abierto ni programado, el profesor crea el tablón: `POST /teaching/assignments/{nrc}/board { color, description, welcome }` (grupo `aceptada`, una sola vez). Se avisa a los inscritos; `GET /me/invitations` las lista y `POST /me/invitations/{nrc}/accept` hace que el grupo aparezca en `/me/classes`. Un alta aprobada en un grupo con tablón también genera invitación.
+
+**Qué ve cada vista**
+- `/me/schedule` y los choques usan todos los grupos inscritos; `/me/classes`, `/me/tasks` y el aula solo los grupos con tablón e invitación aceptada.
+- `/teaching/schedule` usa los grupos aceptados; `/teaching/classes` y el resto del aula, solo los que tienen tablón.
+
+**Avisos** — `GET /auth/notifications` → `{ unread, items: { id, kind, title, body, href, createdAt, read }[] }` (30 más recientes; `kind`: `asignacion | propuesta | turno | invitacion`) · `POST /auth/notifications/read` marca todos como leídos.
+
+**Lecturas del administrativo** — `GET /admin/groups` (`AdminGroupView[]`: grupo, materia, profesor, cupo, inscritos, lugares liberados, estado, tablón y última propuesta) · `GET /admin/professors` · `GET /admin/registration` (periodos con sus lugares y turnos). Tipos en `frontend/src/types/offer.ts`.
+
 ---
 
 ## 7. Correspondencia endpoint → funciones del frontend
@@ -493,15 +495,20 @@ Generada con `npm run backend:map:md` (regenerarla si cambia el código).
 
 | Endpoint | Método y ruta | Funciones del frontend |
 |---|---|---|
-| `auth.login` | `POST /api/v1/auth/login` | `login` (lib/auth/actions.ts)<br>`findUserByCredentials` (mocks/users.ts) |
-| `auth.me` | `GET /api/v1/auth/me` | `getCurrentUser` (lib/auth/dal.ts)<br>`findUserByCode` (mocks/users.ts) |
+| `auth.login` | `POST /api/v1/auth/login` | `login` (lib/auth/actions.ts) |
+| `auth.me` | `GET /api/v1/auth/me` | `getCurrentUser` (lib/auth/dal.ts) |
 | `auth.logout` | `POST /api/v1/auth/logout` | `logout` (lib/auth/actions.ts) |
-| `catalog.calendar` | `GET /api/v1/catalog/calendar/current` | `CURRENT_CALENDAR` (mocks/data/students.ts) |
-| `catalog.curriculum` | `GET /api/v1/catalog/curriculum` | `getCourse` (services/student.ts)<br>`getCourseOptions` (services/teacher.ts) |
-| `catalog.offering` | `GET /api/v1/catalog/offering` | `offeredSeatsLeft` (services/student.ts) |
+| `auth.contact` | `GET /api/v1/auth/contact` | `getContactInfo` (services/student.ts) |
+| `auth.updateContact` | `PUT /api/v1/auth/contact` | `updateContact` (lib/actions/student.ts) |
+| `auth.changePassword` | `POST /api/v1/auth/password` | `changePassword` (lib/actions/student.ts) |
+| `auth.notifications` | `GET /api/v1/auth/notifications` | `getNotifications` (services/notifications.ts) |
+| `auth.readNotifications` | `POST /api/v1/auth/notifications/read` | `markNotificationsRead` (lib/actions/notifications.ts) |
+| `catalog.calendar` | `GET /api/v1/catalog/calendar/current` | `getCurrentCalendar` (services/student.ts)<br>`getCalendarInfo` (services/student.ts) |
+| `catalog.curriculum` | `GET /api/v1/catalog/curriculum` | `getCourseOptions` (services/admin.ts)<br>`getCurriculum` (services/student.ts)<br>`getCourse` (services/student.ts) |
+| `catalog.offering` | `GET /api/v1/catalog/offering` | — |
 | `catalog.templates` | `GET /api/v1/catalog/templates` | `getTemplateOptions` (services/teacher.ts) |
 | `catalog.staff` | `GET /api/v1/catalog/staff` | `getStaffOptions` (services/admin.ts)<br>`getStaffName` (services/admin.ts) |
-| `students.directory` | `GET /api/v1/students` | `getStudentName` (services/teacher.ts)<br>`getStudentDirectory` (services/teacher.ts) |
+| `students.directory` | `GET /api/v1/students` | `getStudentDirectory` (services/teacher.ts) |
 | `files.download` | `GET /api/v1/files/{fileId}` | `GET` (app/api/archivos/[id]/route.ts) |
 | `student.profile` | `GET /api/v1/me/profile` | `getStudentProfile` (services/student.ts) |
 | `student.kardex` | `GET /api/v1/me/kardex` | `getKardexView` (services/student.ts) |
@@ -516,14 +523,27 @@ Generada con `npm run backend:map:md` (regenerarla si cambia el código).
 | `student.requests` | `GET /api/v1/me/requests` | `getStudentRequests` (services/student.ts) |
 | `student.request` | `GET /api/v1/me/requests/{requestId}` | `getStudentRequest` (services/student.ts) |
 | `student.createRequest` | `POST /api/v1/me/requests` | `createRequest` (lib/actions/student.ts) |
+| `student.createDocuments` | `POST /api/v1/me/requests/documents` | `createDocuments` (lib/actions/student.ts) |
+| `student.createCredential` | `POST /api/v1/me/requests/credential` | `createCredential` (lib/actions/student.ts) |
+| `student.receipt` | `GET /api/v1/me/requests/{requestId}/receipt` | `GET` (app/api/tramites/[id]/comprobante/route.ts) |
 | `student.cancelRequest` | `POST /api/v1/me/requests/{requestId}/cancel` | `cancelRequest` (lib/actions/student.ts) |
 | `student.document` | `GET /api/v1/me/requests/{requestId}/document` | `RequestDocumentPage` (app/(dashboard)/alumno/tramites/[id]/documento/page.tsx) |
 | `student.altaOptions` | `GET /api/v1/me/enrollment-options/alta` | `getAltaOptions` (services/student.ts) |
 | `student.bajaOptions` | `GET /api/v1/me/enrollment-options/baja` | `getBajaOptions` (services/student.ts) |
+| `student.tutor` | `GET /api/v1/me/tutor` | `getTutorView` (services/student.ts) |
+| `student.sendTutorMessage` | `POST /api/v1/me/tutor/messages` | `sendTutorMessage` (lib/actions/student.ts) |
+| `student.registration` | `GET /api/v1/me/registration` | `getRegistration` (services/student.ts) |
+| `student.register` | `POST /api/v1/me/registration` | `registerGroups` (lib/actions/student.ts) |
+| `student.unregister` | `DELETE /api/v1/me/registration/{groupId}` | `unregisterGroup` (lib/actions/student.ts) |
+| `student.invitations` | `GET /api/v1/me/invitations` | `getInvitations` (services/student.ts) |
+| `student.acceptInvitation` | `POST /api/v1/me/invitations/{groupId}/accept` | `acceptInvitation` (lib/actions/student.ts) |
 | `teacher.classes` | `GET /api/v1/teaching/classes` | `getTeacherClasses` (services/teacher.ts)<br>`getTaughtGroupOptions` (services/teacher.ts) |
 | `teacher.class` | `GET /api/v1/teaching/classes/{classId}` | `getTeacherClass` (services/teacher.ts)<br>`getTaughtGroup` (services/teacher.ts) |
-| `teacher.createClass` | `POST /api/v1/teaching/classes` | `createClass` (lib/actions/teacher.ts) |
 | `teacher.updateClass` | `PUT /api/v1/teaching/classes/{classId}` | `updateClass` (lib/actions/teacher.ts) |
+| `teacher.assignments` | `GET /api/v1/teaching/assignments` | `getAssignments` (services/teacher.ts) |
+| `teacher.acceptAssignment` | `POST /api/v1/teaching/assignments/{groupId}/accept` | `acceptAssignment` (lib/actions/teacher.ts) |
+| `teacher.propose` | `POST /api/v1/teaching/assignments/{groupId}/proposal` | `proposeSchedule` (lib/actions/teacher.ts) |
+| `teacher.openBoard` | `POST /api/v1/teaching/assignments/{groupId}/board` | `openBoard` (lib/actions/teacher.ts) |
 | `teacher.postAnnouncement` | `POST /api/v1/teaching/classes/{classId}/announcements` | `postAnnouncement` (lib/actions/teacher.ts) |
 | `teacher.deleteAnnouncement` | `DELETE /api/v1/teaching/classes/{classId}/announcements/{announcementId}` | `deleteAnnouncement` (lib/actions/teacher.ts) |
 | `teacher.tasks` | `GET /api/v1/teaching/tasks` | `getAllTeacherTasks` (services/teacher.ts) |
@@ -552,8 +572,20 @@ Generada con `npm run backend:map:md` (regenerarla si cambia el código).
 | `admin.updateCase` | `PATCH /api/v1/admin/cases/{caseId}` | `updateCase` (lib/actions/admin.ts) |
 | `admin.addCaseNote` | `POST /api/v1/admin/cases/{caseId}/notes` | `addCaseNote` (lib/actions/admin.ts) |
 | `admin.activity` | `GET /api/v1/admin/activity` | `getRecentActivity` (services/admin.ts) |
+| `admin.groups` | `GET /api/v1/admin/groups` | `getAdminGroups` (services/admin.ts)<br>`getAdminGroup` (services/admin.ts) |
+| `admin.professors` | `GET /api/v1/admin/professors` | `getProfessorOptions` (services/admin.ts) |
+| `admin.createGroups` | `POST /api/v1/admin/groups` | `createGroups` (lib/actions/admin.ts) |
+| `admin.updateGroup` | `PUT /api/v1/admin/groups/{groupId}` | `updateGroup` (lib/actions/admin.ts) |
+| `admin.deleteGroup` | `DELETE /api/v1/admin/groups/{groupId}` | `deleteGroup` (lib/actions/admin.ts) |
+| `admin.resolveProposal` | `POST /api/v1/admin/groups/{groupId}/proposal` | `resolveProposal` (lib/actions/admin.ts) |
+| `admin.registration` | `GET /api/v1/admin/registration` | `getAdminRegistration` (services/admin.ts) |
+| `admin.createWindow` | `POST /api/v1/admin/registration/windows` | `saveWindow` (lib/actions/admin.ts) |
+| `admin.updateWindow` | `PUT /api/v1/admin/registration/windows/{windowId}` | `saveWindow` (lib/actions/admin.ts) |
+| `admin.deleteWindow` | `DELETE /api/v1/admin/registration/windows/{windowId}` | `deleteWindow` (lib/actions/admin.ts) |
+| `admin.closeWindow` | `POST /api/v1/admin/registration/windows/{windowId}/close` | `closeWindow` (lib/actions/admin.ts) |
+| `admin.generateTurns` | `POST /api/v1/admin/registration/turns` | `generateTurns` (lib/actions/admin.ts) |
 
-Funciones `@backend local` (cálculo sin endpoint): `semesterAverage` y `countDistinctStudents`. Además `/api/health` es un endpoint propio del frontend. (La tabla de arriba es la del momento del diseño; `npm run backend:map:md` genera la vigente.)
+Funciones `@backend local` (cálculo sin endpoint): `semesterAverage` y `countDistinctStudents`. Además `/api/health` es un endpoint propio del frontend.
 
 ---
 

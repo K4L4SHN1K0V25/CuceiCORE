@@ -14,6 +14,8 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   CalendarDays,
+  CalendarCheck,
+  CalendarClock,
   CalendarPlus,
   ClipboardCheck,
   FileText,
@@ -21,6 +23,7 @@ import {
   LifeBuoy,
   Inbox,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   Network,
   ShieldAlert,
@@ -82,6 +85,7 @@ export const MOBILE_TABS: Record<Role, { href: string; label: string }[]> = {
     { href: "/admin", label: "Inicio" },
     { href: "/admin/solicitudes", label: "Solicitudes" },
     { href: "/admin/problematicas", label: "Problemáticas" },
+    { href: "/admin/oferta", label: "Oferta" },
   ],
 };
 
@@ -132,8 +136,8 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
     {
       label: "Inscripción",
       items: [{ title: "Armar horario", href: "/alumno/registro", icon: CalendarPlus,
-          description: "Elige grupos y registra materias",
-          help: ["Buscar materias y grupos con lugares disponibles", "Agregar un grupo por materia y ver cómo queda tu semana", "Registrar tu selección"],
+          description: "Tu turno y el registro de materias",
+          help: ["Ver cuándo empieza tu turno (por promedio o por rifa en primer semestre)", "Agregar un grupo por materia sin que choque tu horario", "Agendar tu selección en tu turno o soltar un grupo"],
         }],
     },
     {
@@ -178,9 +182,13 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
     {
       label: "Aula virtual",
       items: [
+        { title: "Asignaciones", href: "/profesor/asignaciones", icon: CalendarCheck,
+          description: "Grupos que te asignaron",
+          help: ["Aceptar un grupo o proponer otro horario", "Ver la respuesta de Control Escolar a tu propuesta", "Crear el tablón cuando cierre el registro"],
+        },
         { title: "Mis clases", href: "/profesor/clases", icon: BookOpen,
           description: "Tus grupos y su aula virtual",
-          help: ["Crear una clase nueva o configurar una existente", "Publicar avisos para tus alumnos", "Ver la lista de alumnos de cada grupo"],
+          help: ["Entrar al aula de cada grupo y cambiar su portada", "Publicar avisos para tus alumnos", "Ver la lista de alumnos de cada grupo"],
         },
         { title: "Tareas", href: "/profesor/tareas", icon: ListChecks,
           description: "Crear y calificar actividades",
@@ -237,6 +245,19 @@ export const NAVIGATION: Record<Role, NavSection[]> = {
         { title: "Problemáticas", href: "/admin/problematicas", icon: ShieldAlert,
           description: "Casos de alumnos y seguimiento",
           help: ["Abrir un caso de tutoría, coordinación o control escolar", "Registrar notas y darle seguimiento", "Ver alumnos en riesgo y resolver casos"],
+        },
+      ],
+    },
+    {
+      label: "Oferta y registro",
+      items: [
+        { title: "Oferta académica", href: "/admin/oferta", icon: LayoutGrid,
+          description: "Grupos del calendario desde la malla",
+          help: ["Crear uno o varios grupos con cupo, profesor y horario", "Ver qué profesores aceptaron su grupo", "Aceptar o rechazar propuestas de horario"],
+        },
+        { title: "Registro y turnos", href: "/admin/registro", icon: CalendarClock,
+          description: "Periodos de registro y turnos",
+          help: ["Programar cuándo abre el registro y cuántos lugares se liberan", "Generar los turnos por promedio y rifa", "Cerrar un periodo para que los profesores creen sus tableros"],
         },
       ],
     },

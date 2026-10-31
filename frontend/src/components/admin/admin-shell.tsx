@@ -1,15 +1,16 @@
 /**
  * Shell del portal administrativo: el `PortalShell` sin barra superior de
  * escritorio (igual a los mockups), con el número de solicitudes por atender
- * junto a "Solicitudes", la sección "Filtros" de la bandeja (pendientes, por
+ * junto a "Solicitudes", el de propuestas de horario junto a "Oferta", la sección "Filtros" de la bandeja (pendientes, por
  * vencer y resueltas) y el área del usuario en su tarjeta.
  */
 import { PortalShell } from "@/components/portal/portal-shell";
-import { getRequestQueue } from "@/services/admin";
+import { getAdminGroups, getRequestQueue } from "@/services/admin";
 import type { User } from "@/types/user";
 
 export async function AdminShell({ user, children }: { user: User; children: React.ReactNode }) {
-  const queue = await getRequestQueue();
+  const [queue, groups] = await Promise.all([getRequestQueue(), getAdminGroups()]);
+  const proposals = groups.filter((g) => g.proposal?.status === "pendiente").length;
   const pending = queue.filter((v) => v.request.status === "enviada").length;
   const dueSoon = queue.filter((v) => v.overdue || v.processingDays - v.businessDays <= 1).length;
 
@@ -19,6 +20,7 @@ export async function AdminShell({ user, children }: { user: User; children: Rea
       user={user}
       badges={{
         "/admin/solicitudes": pending,
+        "/admin/oferta": proposals,
         "/admin/solicitudes?filtro=pendientes": queue.length,
         "/admin/solicitudes?filtro=vencer": dueSoon,
       }}

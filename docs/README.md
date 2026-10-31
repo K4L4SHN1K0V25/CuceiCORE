@@ -139,6 +139,7 @@ Las crea el seed de la base (`backend/db/seed/mock-data.json`); sus contraseñas
 |---|---|---|---|
 | Alumno | `219345678` | `Alumno2024` | Ana Sofía Ramírez Torres |
 | Alumno | `220456789` | `Alumno2024` | Diego Hernández Castillo |
+| Alumno | `226000123` | `Alumno2024` | Valeria Ortiz Guzmán (primer semestre) |
 | Profesor | `208765432` | `Profesor2024` | Dra. María Elena Vázquez Ruiz |
 | Profesor y administrativo | `205123456` | `Mixto2024` | Mtro. Jorge Luis Navarro Pérez |
 | Administrativo | `201987654` | `Admin2024` | Lic. Laura Patricia Gómez Silva |

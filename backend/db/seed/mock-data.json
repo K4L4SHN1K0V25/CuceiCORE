@@ -31,6 +31,19 @@
       "mobilePhone": "3329871456"
     },
     {
+      "code": "226000123",
+      "password": "Alumno2024",
+      "name": "Valeria Ortiz Guzmán",
+      "email": "cuceicore.valeria.ortiz@gmail.com",
+      "roles": [
+        "alumno"
+      ],
+      "department": "Ingeniería en Computación",
+      "altEmail": null,
+      "homePhone": null,
+      "mobilePhone": null
+    },
+    {
       "code": "208765432",
       "password": "Profesor2024",
       "name": "Dra. María Elena Vázquez Ruiz",
@@ -80,6 +93,15 @@
       "currentSemester": 3,
       "status": "Activo",
       "tutor": "Dra. María Elena Vázquez Ruiz"
+    },
+    {
+      "code": "226000123",
+      "career": "Ingeniería en Computación",
+      "careerKey": "INCO",
+      "admissionCalendar": "2026B",
+      "currentSemester": 1,
+      "status": "Activo",
+      "tutor": "Mtro. Jorge Luis Navarro Pérez"
     }
   ],
   "kardex": {

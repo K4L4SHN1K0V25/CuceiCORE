@@ -91,15 +91,15 @@ def _class_view(data: Data, group: dict, subs: dict[str, dict]) -> tuple[dict, l
 
 
 def classes(data: Data, code: str) -> list[dict]:
-    """`student.classes`: clases inscritas con su resumen."""
-    groups = data.student_groups(code)
+    """`student.classes`: clases del aula (invitación aceptada) con su resumen."""
+    groups = data.student_classes(code)
     subs = _subs_by_task(data, code, groups)
     return [_class_view(data, g, subs)[0] for g in groups]
 
 
 def _own_group(data: Data, code: str, class_id: str) -> dict:
     """Grupo del alumno o 404."""
-    group = next((g for g in data.student_groups(code) if g["id"] == class_id), None)
+    group = next((g for g in data.student_classes(code) if g["id"] == class_id), None)
     if group is None:
         raise ApiError(404, "La clase no existe o no estás inscrito en ella.")
     return group
@@ -124,7 +124,7 @@ def task_detail(data: Data, code: str, class_id: str, task_id: str) -> dict:
 
 def tasks(data: Data, code: str) -> list[dict]:
     """`student.tasks`: tareas de todas sus clases por fecha límite."""
-    groups = data.student_groups(code)
+    groups = data.student_classes(code)
     subs = _subs_by_task(data, code, groups)
     views = [v for g in groups for v in _task_views(data, g, subs)]
     return sorted(views, key=lambda v: v["task"]["dueAt"])

@@ -27,6 +27,7 @@ from app.main import app
 ACCOUNTS = {
     "ana": ("219345678", "Alumno2024"),
     "diego": ("220456789", "Alumno2024"),
+    "valeria": ("226000123", "Alumno2024"),  # primer semestre, sin promedio (rifa)
     "vazquez": ("208765432", "Profesor2024"),
     "navarro": ("205123456", "Mixto2024"),
     "laura": ("201987654", "Admin2024"),

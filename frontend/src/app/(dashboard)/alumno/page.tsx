@@ -5,6 +5,7 @@
  *  - "Hoy" (clases del día) junto a cuatro indicadores 2×2 cuyas cifras
  *    cuentan hasta su valor: promedio general, créditos (con barra que crece),
  *    semestre y trámites en curso.
+ *  - Invitaciones a aulas recién abiertas (si hay), para unirse ahí mismo.
  *  - "Por entregar": actividades accionables, las vencidas primero.
  *  - Móvil: tarjeta marino "Ahora" en lugar de la lista de hoy y solo los dos
  *    indicadores principales.
@@ -13,6 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpenCheck } from "lucide-react";
 
+import { InvitationList } from "@/components/student/invitation-list";
 import { NowCard, TodayCard } from "@/components/student/now-next-card";
 import { TaskListItem } from "@/components/student/task-list-item";
 import { CountUp } from "@/components/portal/ui/count-up";
@@ -22,7 +24,7 @@ import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
 import { formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getKardexView, getSchedule, getStudentProfile, getStudentRequests, getStudentTasks } from "@/services/student";
+import { getInvitations, getKardexView, getSchedule, getStudentProfile, getStudentRequests, getStudentTasks } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Inicio · Alumno" };
@@ -59,12 +61,13 @@ export default async function AlumnoDashboardPage() {
   const now = new Date();
   const nowMinutes = minutesInTimeZone(now);
 
-  const [profile, kardex, tasks, requests, schedule] = await Promise.all([
+  const [profile, kardex, tasks, requests, schedule, invitations] = await Promise.all([
     getStudentProfile(),
     getKardexView(),
     getStudentTasks(),
     getStudentRequests(),
     getSchedule(),
+    getInvitations(),
   ]);
 
   // Las vencidas primero; luego las pendientes por fecha.
@@ -87,6 +90,8 @@ export default async function AlumnoDashboardPage() {
         </p>
         <h1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.024em] sm:text-[34px]">{givenName(user.name)}</h1>
       </header>
+
+      <InvitationList invitations={invitations} />
 
       {/* Móvil: la clase en curso o la siguiente */}
       <NowCard todaySessions={todaySessions} nowMinutes={nowMinutes} className="sm:hidden" />

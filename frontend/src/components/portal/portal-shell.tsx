@@ -10,12 +10,13 @@
  *   Móvil: botón de menú, marca, búsqueda y cuenta arriba; pestañas iOS abajo.
  *
  * Sin barra superior de escritorio (`topBar` ausente), la búsqueda va como
- * campo en el sidebar y el tema junto a la tarjeta del usuario.
+ * campo en el sidebar y el tema y la campana de avisos junto a la tarjeta del usuario.
  * `data-portal` activa los tokens del sistema visual en globals.css.
  */
 import { LionMark } from "@/components/brand/lion-mark";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { GuidedTour } from "@/components/layout/guided-tour";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { PortalMobileMenu } from "@/components/portal/portal-mobile-menu";
@@ -23,6 +24,7 @@ import { PortalNav, type NavShortcut } from "@/components/portal/portal-nav";
 import { PortalPageTransition } from "@/components/portal/portal-page-transition";
 import { PortalTabBar } from "@/components/portal/portal-tab-bar";
 import { cn, getInitials } from "@/lib/utils";
+import { getNotifications } from "@/services/notifications";
 import type { Role } from "@/types/roles";
 import type { User } from "@/types/user";
 
@@ -60,8 +62,9 @@ function Brand() {
 const SEARCH_FIELD =
   "h-8 rounded-[9px] border-0 bg-foreground/[0.06] px-2.5 text-[13px] font-normal shadow-none hover:bg-foreground/[0.09] dark:bg-white/[0.07]";
 
-export function PortalShell({ role, user, badges, extra, userDetail, avatarClassName = "bg-primary text-primary-foreground", topBar, width = "page", children }: PortalShellProps) {
+export async function PortalShell({ role, user, badges, extra, userDetail, avatarClassName = "bg-primary text-primary-foreground", topBar, width = "page", children }: PortalShellProps) {
   const nav = { role, badges, extra };
+  const notifications = await getNotifications();
 
   return (
     <div data-portal={role} className="flex min-h-svh bg-background text-foreground">
@@ -110,9 +113,12 @@ export function PortalShell({ role, user, badges, extra, userDetail, avatarClass
             </span>
           </UserMenu>
           {!topBar && (
-            <span className="shrink-0 [&_button]:size-9 [&_button]:px-0 [&_button>span]:sr-only">
-              <ThemeToggle />
-            </span>
+            <>
+              <NotificationBell notifications={notifications} />
+              <span className="shrink-0 [&_button]:size-9 [&_button]:px-0 [&_button>span]:sr-only">
+                <ThemeToggle />
+              </span>
+            </>
           )}
         </div>
       </aside>
@@ -134,7 +140,11 @@ export function PortalShell({ role, user, badges, extra, userDetail, avatarClass
             <CommandPalette roles={user.roles} triggerClassName={cn(SEARCH_FIELD, "w-72")} />
           </div>
           {topBar && <p className="ml-auto hidden text-[13px] text-muted-foreground first-letter:uppercase md:block">{topBar}</p>}
+          {/* Sin barra superior, en escritorio la campana va junto a la tarjeta del usuario (esta barra se oculta) */}
           <span className={cn(!topBar && "ml-auto md:ml-0")}>
+            <NotificationBell notifications={notifications} />
+          </span>
+          <span>
             <ThemeToggle />
           </span>
           {/* En móvil no hay sidebar: el avatar da acceso a la cuenta */}

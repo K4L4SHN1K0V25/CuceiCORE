@@ -9,8 +9,8 @@ from fastapi import APIRouter, Request, Response
 from app.api.me import read_uploads
 from app.core.deps import DB, Profesor
 from app.core.errors import ApiError
-from app.schemas.bodies import AnnouncementBody, CreateClassBody, GradesBody, TaskBody, UpdateClassBody, validate
-from app.services import student, teacher
+from app.schemas.bodies import AnnouncementBody, BoardBody, GradesBody, ProposalBody, TaskBody, UpdateClassBody, validate
+from app.services import offer, student, teacher
 from app.services.data import Data
 
 router = APIRouter(prefix="/teaching", tags=["profesor"])
@@ -22,12 +22,6 @@ def classes(user: Profesor, db: DB):
     return teacher.classes(Data(db), user.code)
 
 
-@router.post("/classes", status_code=201)
-def create_class(body: CreateClassBody, user: Profesor, db: DB):
-    """Crea un grupo (materia, sección, horario, portada y alumnos)."""
-    return teacher.create_class(db, user, body.model_dump())
-
-
 @router.get("/classes/{class_id}")
 def class_detail(class_id: str, user: Profesor, db: DB):
     """Aula del grupo: indicadores, actividades, avisos y lista de alumnos."""
@@ -36,7 +30,7 @@ def class_detail(class_id: str, user: Profesor, db: DB):
 
 @router.put("/classes/{class_id}")
 def update_class(class_id: str, body: UpdateClassBody, user: Profesor, db: DB):
-    """Configura un grupo propio."""
+    """Cambia la portada del aula (color y descripción)."""
     return teacher.update_class(db, user, class_id, body.model_dump())
 
 
@@ -128,7 +122,7 @@ def upcoming(user: Profesor, db: DB, days: int = 7):
 def schedule(user: Profesor, db: DB):
     """`ScheduleEntry[]`."""
     data = Data(db)
-    return student.schedule(data, data.taught_groups(user.code))
+    return student.schedule(data, data.assigned_groups(user.code))
 
 
 @router.get("/classes/{class_id}/gradebook")
@@ -157,3 +151,32 @@ def students(user: Profesor, db: DB):
 def committed_weights(user: Profesor, db: DB, excludeTaskId: str | None = None):
     """`{ NRC: ponderación usada }`."""
     return teacher.committed_weights(Data(db), user.code, excludeTaskId)
+
+
+# ============================================================ Asignaciones (Fase 10)
+
+
+@router.get("/assignments")
+def assignments(user: Profesor, db: DB):
+    """`TeacherAssignmentsView`: grupos que le asignaron y si ya puede crear el tablón."""
+    return offer.assignments(db, Data(db), user.code)
+
+
+@router.post("/assignments/{nrc}/accept", status_code=204)
+def accept_assignment(nrc: str, user: Profesor, db: DB) -> Response:
+    """Acepta el grupo con su horario actual."""
+    offer.accept_assignment(db, user, nrc)
+    return Response(status_code=204)
+
+
+@router.post("/assignments/{nrc}/proposal", status_code=201)
+def propose(nrc: str, body: ProposalBody, user: Profesor, db: DB):
+    """Propone otro horario; lo resuelve el administrativo."""
+    data = body.model_dump()
+    return offer.propose(db, user, nrc, data["sessions"], data["note"])
+
+
+@router.post("/assignments/{nrc}/board", status_code=201)
+def open_board(nrc: str, body: BoardBody, user: Profesor, db: DB):
+    """Crea el tablón del grupo (cerrado el registro) e invita a sus alumnos."""
+    return offer.open_board(db, user, nrc, body.color, body.description, body.welcome)
