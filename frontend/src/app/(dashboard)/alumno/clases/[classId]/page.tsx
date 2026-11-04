@@ -16,6 +16,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ClipboardList, Megaphone } from "lucide-react";
 
+import { RoomMapLink } from "@/components/campus/room-map-link";
 import { TaskListItem } from "@/components/student/task-list-item";
 import { CountUp } from "@/components/portal/ui/count-up";
 import { Chip, EmptyNote, GroupLabel, ProgressBar, RowList } from "@/components/portal/ui/primitives";
@@ -96,11 +97,17 @@ export default async function StudentClassPage({ params }: PageProps) {
                 {summary.line1}
                 <br />
                 {summary.line2}
+                <RoomMapLink room={summary.line2} className="ml-2 underline underline-offset-2">
+                  Cómo llegar
+                </RoomMapLink>
               </>
             ) : (
               group.sessions.map((s) => (
                 <span key={s.day} className="block tabular-nums">
                   {WEEKDAY_NAMES[s.day]} {s.start}–{s.end} · {s.room}
+                  <RoomMapLink room={s.room} className="ml-2 underline underline-offset-2">
+                    Cómo llegar
+                  </RoomMapLink>
                 </span>
               ))
             )}

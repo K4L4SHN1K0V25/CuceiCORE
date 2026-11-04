@@ -168,6 +168,16 @@ export const HOW_TO: Record<Role, HowTo[]> = {
         "La clase aparece en Mis clases con sus avisos y tareas.",
       ],
     },
+    {
+      title: "Encontrar tu salón",
+      href: "/alumno/mapa",
+      steps: [
+        "Abre Mapa del campus y pulsa Ubicarme; acepta el permiso del navegador.",
+        "Busca tu módulo o abre el mapa desde Cómo llegar, en tu Horario.",
+        "Revisa la distancia o pulsa Ruta a pie para seguir el camino.",
+        "Si tu ubicación no coincide, elige dónde estás en la lista y pulsa Estoy aquí.",
+      ],
+    },
   ],
   profesor: [
     {

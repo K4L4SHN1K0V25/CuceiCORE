@@ -1,0 +1,49 @@
+/* Estilos del mapa del campus: se cargan solo en la página que usa el componente. */
+
+/* Leaflet trae Helvetica; aquí se usa la fuente del portal. */
+.campus-map.leaflet-container {
+  font-family: inherit;
+  background: var(--muted);
+}
+
+/* OpenStreetMap solo publica mapas claros: se invierte únicamente el fondo, no los marcadores. */
+html.dark .campus-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+}
+
+/* Marcador de un lugar; el tamaño lo da `iconSize` en el componente. */
+.campus-place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+}
+
+/* Los servicios no tienen letra: un cuadro oscuro, para no confundirse con el punto azul de "tú estás aquí". */
+.campus-place--servicio {
+  border: 2px solid var(--card);
+  border-radius: 3px;
+  background: var(--foreground);
+}
+
+/* Destino elegido: se distingue por el color y también por el tamaño. */
+.campus-place.is-selected {
+  z-index: 1000 !important;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  outline: 3px solid var(--foreground);
+  transform-origin: center;
+  scale: 1.35;
+}
+
+.campus-place:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}

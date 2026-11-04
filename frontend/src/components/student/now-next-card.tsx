@@ -11,9 +11,11 @@
  * página, así que los tiempos se actualizan al recargar o navegar.
  */
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 
+import { RoomMapLink } from "@/components/campus/room-map-link";
 import { Chip, EmptyNote, ProgressBar, SectionCard } from "@/components/portal/ui/primitives";
+import { placeFromRoom } from "@/config/campus";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { toMinutes } from "@/lib/academic";
 import { cn } from "@/lib/utils";
@@ -55,12 +57,14 @@ export function TodayCard({ todaySessions, nowMinutes, className }: TodayProps &
             const now = isCurrent(e);
             const ended = toMinutes(e.session.end) <= nowMinutes;
             return (
-              <li key={`${e.group.id}-${e.session.start}`} className="border-t border-border">
+              <li key={`${e.group.id}-${e.session.start}`} className="relative border-t border-border">
                 <Link
                   href={`/alumno/clases/${e.group.id}`}
                   className={cn(
                     "flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06]",
                     now && "bg-highlight/12 hover:bg-highlight/18",
+                    // Deja libre el botón del mapa, que no puede ir dentro de este enlace
+                    placeFromRoom(e.session.room) && "pr-14",
                   )}
                 >
                   {/* Hora de inicio en negritas y de fin debajo, en columna fija */}
@@ -83,6 +87,12 @@ export function TodayCard({ todaySessions, nowMinutes, className }: TodayProps &
                     <span className="text-[13px] text-muted-foreground tabular-nums">{untilLabel(toMinutes(e.session.start) - nowMinutes)}</span>
                   )}
                 </Link>
+                <RoomMapLink
+                  room={e.session.room}
+                  className="absolute top-1/2 right-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
+                >
+                  <MapPin className="size-4" aria-hidden />
+                </RoomMapLink>
               </li>
             );
           })}
@@ -102,24 +112,31 @@ export function NowCard({ todaySessions, nowMinutes, className }: TodayProps & {
     : 0;
 
   return (
-    <Link
-      href={`/alumno/clases/${entry.group.id}`}
-      className={cn("st-press-lg flex flex-col gap-2.5 rounded-2xl bg-[#0b1e3f] p-4 text-white shadow-[0_12px_32px_-16px_rgb(11_30_63/60%)]", className)}
-    >
-      <span className="flex items-center justify-between text-xs">
-        <span className="font-semibold tracking-[0.04em] text-[#e3b23c]">{current ? "AHORA" : "SIGUIENTE"}</span>
-        <span className="text-[#c3cde0] tabular-nums">
-          {entry.session.start} – {entry.session.end}
+    <div className={cn("flex flex-col gap-2", className)}>
+      <Link
+        href={`/alumno/clases/${entry.group.id}`}
+        className="st-press-lg flex flex-col gap-2.5 rounded-2xl bg-[#0b1e3f] p-4 text-white shadow-[0_12px_32px_-16px_rgb(11_30_63/60%)]"
+      >
+        <span className="flex items-center justify-between text-xs">
+          <span className="font-semibold tracking-[0.04em] text-[#e3b23c]">{current ? "AHORA" : "SIGUIENTE"}</span>
+          <span className="text-[#c3cde0] tabular-nums">
+            {entry.session.start} – {entry.session.end}
+          </span>
         </span>
-      </span>
-      <span className="text-[19px] leading-tight font-semibold tracking-[-0.01em]">{entry.course.name}</span>
-      <span className="text-[13px] text-[#c3cde0]">{entry.session.room}</span>
-      {current && <ProgressBar value={progress} label="Avance de la clase" className="h-1 bg-white/18" barClassName="bg-[#e3b23c]" />}
-      {after && (
-        <span className="text-[13px] text-[#c3cde0]">
-          Después: {after.course.name} · {after.session.start}
-        </span>
-      )}
-    </Link>
+        <span className="text-[19px] leading-tight font-semibold tracking-[-0.01em]">{entry.course.name}</span>
+        <span className="text-[13px] text-[#c3cde0]">{entry.session.room}</span>
+        {current && <ProgressBar value={progress} label="Avance de la clase" className="h-1 bg-white/18" barClassName="bg-[#e3b23c]" />}
+        {after && (
+          <span className="text-[13px] text-[#c3cde0]">
+            Después: {after.course.name} · {after.session.start}
+          </span>
+        )}
+      </Link>
+      {/* Va fuera de la tarjeta porque un enlace no puede contener otro */}
+      <RoomMapLink room={entry.session.room} className="flex min-h-10 items-center justify-center gap-1.5 text-[13px] font-medium text-primary">
+        <MapPin className="size-4" aria-hidden />
+        Cómo llegar
+      </RoomMapLink>
+    </div>
   );
 }

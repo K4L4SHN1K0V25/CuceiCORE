@@ -12,13 +12,13 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck } from "lucide-react";
+import { BookOpenCheck, ChevronRight, MapPinned } from "lucide-react";
 
 import { InvitationList } from "@/components/student/invitation-list";
 import { NowCard, TodayCard } from "@/components/student/now-next-card";
 import { TaskListItem } from "@/components/student/task-list-item";
 import { CountUp } from "@/components/portal/ui/count-up";
-import { EmptyNote, ProgressBar, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { EmptyNote, IconTile, ProgressBar, RowList, SectionCard } from "@/components/portal/ui/primitives";
 import { REQUEST_STATUS } from "@/config/request-types";
 import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
@@ -93,6 +93,18 @@ export default async function AlumnoDashboardPage() {
       </header>
 
       <InvitationList invitations={invitations} />
+
+      {/* Primer semestre: todavía no conoce el campus */}
+      {profile?.currentSemester === 1 && (
+        <Link href="/alumno/mapa" className="st-press-lg st-surface flex items-center gap-3.5 p-4">
+          <IconTile icon={MapPinned} className="bg-primary/10 text-primary" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">¿Eres nuevo en el CUCEI?</span>
+            <span className="block text-[13px] text-muted-foreground">Mira dónde estás y encuentra tus salones en el mapa del campus.</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" aria-hidden />
+        </Link>
+      )}
 
       {/* Móvil: la clase en curso o la siguiente */}
       <NowCard todaySessions={todaySessions} nowMinutes={nowMinutes} className="sm:hidden" />
