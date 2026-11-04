@@ -9,8 +9,9 @@
  *   (`startTour()` emite un evento que este componente escucha).
  * - Cada paso resalta un elemento real marcado con `data-tour="…"` (el
  *   primero visible de `targets`); sin objetivo, la tarjeta va al centro.
- * - Accesible: es un diálogo modal, el foco va al botón principal, Esc sale y
- *   no hay animaciones (no distrae ni marea).
+ * - Accesible: es un diálogo modal, el foco va al botón principal y no sale de
+ *   la tarjeta, Esc sale y no hay animaciones (no distrae ni marea).
+ * - Si se abre a mano, se cierra al cambiar de página.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { TOUR } from "@/config/guide";
 import { dashboardPathFor } from "@/lib/routes";
 import { useLocalFlag } from "@/lib/use-local-flag";
+import { cn } from "@/lib/utils";
 import type { Role } from "@/types/roles";
 
 const TOUR_EVENT = "cuceicore:recorrido";
@@ -48,36 +50,70 @@ function findTarget(targets: string[] | undefined): HTMLElement | null {
   return null;
 }
 
+/** Ancho de la tarjeta en escritorio, separación del elemento y margen con la pantalla. */
+const CARD_WIDTH = 360;
+const CARD_GAP = 16;
+const SCREEN_MARGIN = 16;
+
+/**
+ * Coloca la tarjeta sin tapar el elemento y siempre dentro de la pantalla:
+ * abajo, arriba, a la derecha o a la izquierda, lo primero que quepa. Un elemento
+ * muy alto, como el menú lateral, solo deja espacio a sus lados.
+ */
+function placeCard(rect: DOMRect, cardHeight: number): React.CSSProperties {
+  const { innerWidth: width, innerHeight: height } = window;
+  const fitTop = (top: number) => Math.max(SCREEN_MARGIN, Math.min(top, height - SCREEN_MARGIN - cardHeight));
+  const fitLeft = (left: number) => Math.max(SCREEN_MARGIN, Math.min(left, width - SCREEN_MARGIN - CARD_WIDTH));
+  const sideTop = fitTop(rect.top + rect.height / 2 - cardHeight / 2);
+
+  if (height - rect.bottom - CARD_GAP - SCREEN_MARGIN >= cardHeight) return { top: rect.bottom + CARD_GAP, left: fitLeft(rect.left) };
+  if (rect.top - CARD_GAP - SCREEN_MARGIN >= cardHeight) return { top: rect.top - CARD_GAP - cardHeight, left: fitLeft(rect.left) };
+  if (width - rect.right - CARD_GAP - SCREEN_MARGIN >= CARD_WIDTH) return { top: sideTop, left: rect.right + CARD_GAP };
+  if (rect.left - CARD_GAP - SCREEN_MARGIN >= CARD_WIDTH) return { top: sideTop, left: rect.left - CARD_GAP - CARD_WIDTH };
+  // Sin espacio libre (pantalla muy pequeña): abajo, aunque tape parte del elemento
+  return { top: fitTop(height), left: fitLeft(rect.left) };
+}
+
 export function GuidedTour({ role }: { role: Role }) {
   const steps = TOUR[role];
   const pathname = usePathname();
   const mounted = useMounted();
   const [seen, setSeen] = useLocalFlag(`recorrido-visto:${role}`);
-  const [manual, setManual] = useState(false);
+  // Página donde se abrió a mano; al navegar a otra deja de coincidir y se cierra
+  const [manualPath, setManualPath] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Al salir de esa página se olvida; si no, se reabriría solo al regresar a ella.
+  if (manualPath !== null && manualPath !== pathname) setManualPath(null);
 
   // Abierto si se pidió, o la primera vez en el inicio del portal.
-  const open = mounted && (manual || (!seen && pathname === dashboardPathFor(role)));
+  const open = mounted && (manualPath === pathname || (!seen && pathname === dashboardPathFor(role)));
   const step = steps[index];
 
   // Escucha "abrir recorrido" (Guía o menú de usuario).
   useEffect(() => {
     const onStart = () => {
       setIndex(0);
-      setManual(true);
+      setManualPath(pathname);
     };
     window.addEventListener(TOUR_EVENT, onStart);
     return () => window.removeEventListener(TOUR_EVENT, onStart);
-  }, []);
+  }, [pathname]);
 
   // Ubica y sigue el elemento del paso (también al hacer scroll o cambiar el tamaño).
   useEffect(() => {
     if (!open) return;
-    const el = findTarget(step.targets);
-    el?.scrollIntoView({ block: "center", behavior: "auto" });
-    const measure = () => setRect(el ? el.getBoundingClientRect() : null);
+    // "nearest" no mueve la página si ya se ve: el menú lateral es fijo y no debe saltar
+    findTarget(step.targets)?.scrollIntoView({ block: "nearest", behavior: "auto" });
+    const measure = () => {
+      // Se busca de nuevo: al girar el celular, el objetivo de escritorio se oculta y lo releva el móvil
+      setRect(findTarget(step.targets)?.getBoundingClientRect() ?? null);
+      setCardHeight(cardRef.current?.offsetHeight ?? 0);
+    };
     const frame = requestAnimationFrame(measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
@@ -91,34 +127,41 @@ export function GuidedTour({ role }: { role: Role }) {
 
   function close() {
     setSeen(true);
-    setManual(false);
+    setManualPath(null);
     setIndex(0);
     setRect(null);
   }
+
+  // Teclado a nivel de documento: un clic en el fondo saca el foco de la tarjeta y Esc debe seguir funcionando.
+  // Sin dependencias a propósito: `close` cambia en cada render y se vuelve a enlazar con el valor actual.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        close();
+      } else if (e.key === "Tab" && cardRef.current) {
+        // Mantiene el foco dentro de la tarjeta, dando la vuelta entre sus botones
+        const buttons = [...cardRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+        const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = e.shiftKey ? (current <= 0 ? buttons.length - 1 : current - 1) : (current + 1) % buttons.length;
+        e.preventDefault();
+        buttons[next]?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  });
 
   if (!open) return null;
 
   const last = index === steps.length - 1;
   const pad = 6;
-  // Tarjeta: debajo del elemento si cabe, si no arriba; en móvil, siempre abajo de la pantalla.
+  // En móvil la tarjeta va siempre abajo de la pantalla; en escritorio, junto al elemento.
   const mobile = window.innerWidth < 640;
-  const below = rect ? window.innerHeight - rect.bottom > 260 : false;
-  const cardStyle: React.CSSProperties =
-    !rect || mobile
-      ? {}
-      : {
-          top: below ? rect.bottom + pad + 10 : undefined,
-          bottom: below ? undefined : window.innerHeight - rect.top + pad + 10,
-          left: Math.min(Math.max(16, rect.left), window.innerWidth - 16 - 360),
-        };
+  const cardStyle: React.CSSProperties = !rect || mobile ? {} : placeCard(rect, cardHeight);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] print:hidden"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") close();
-      }}
-    >
+    <div className="fixed inset-0 z-[60] print:hidden">
       {/* Velo: sin objetivo oscurece todo; con objetivo, una "ventana" iluminada alrededor del elemento */}
       {rect ? (
         <div
@@ -137,17 +180,16 @@ export function GuidedTour({ role }: { role: Role }) {
       )}
 
       <div
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="recorrido-titulo"
         aria-describedby="recorrido-texto"
-        className={
-          !rect
-            ? "fixed inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2 rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg"
-            : mobile
-              ? "fixed inset-x-3 bottom-3 rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg"
-              : "fixed w-[360px] rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg"
-        }
+        // `max-h`: en un celular acostado la tarjeta se desplaza en vez de salirse
+        className={cn(
+          "fixed max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl border bg-popover p-5 text-popover-foreground shadow-lg",
+          !rect ? "inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2" : mobile ? "inset-x-3 bottom-3" : "w-[360px]",
+        )}
         style={cardStyle}
       >
         <div className="mb-2 flex items-center justify-between gap-2">

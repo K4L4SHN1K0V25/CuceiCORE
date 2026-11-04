@@ -95,7 +95,8 @@ export function CampusMap({ initialPlaceKey }: { initialPlaceKey?: string }) {
         // React pudo desmontar el componente mientras se descargaba Leaflet
         if (cancelled || !containerRef.current) return;
         leafletRef.current = L;
-        const map = L.map(containerRef.current, { center: CAMPUS_CENTER, zoom: CAMPUS_ZOOM, maxZoom: 19 });
+        // Sin animación de zoom: al terminarla, Leaflet regresa a su centro y descartaría un destino elegido durante ella
+        const map = L.map(containerRef.current, { center: CAMPUS_CENTER, zoom: CAMPUS_ZOOM, maxZoom: 19, zoomAnimation: false });
         mapRef.current = map;
         map.attributionControl.setPrefix(false);
 
