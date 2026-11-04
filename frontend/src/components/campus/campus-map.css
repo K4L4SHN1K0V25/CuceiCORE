@@ -33,14 +33,18 @@ html.dark .campus-map .leaflet-tile-pane {
   background: var(--foreground);
 }
 
-/* Destino elegido: se distingue por el color y también por el tamaño. */
+/*
+ * Destino elegido: se distingue por el color y por el anillo. No se agranda con
+ * `scale` ni `transform`: Leaflet coloca el marcador con `transform` y escalarlo
+ * también multiplicaría su posición, sacándolo de su edificio.
+ */
 .campus-place.is-selected {
   z-index: 1000 !important;
   background: var(--highlight);
   color: var(--highlight-foreground);
   outline: 3px solid var(--foreground);
-  transform-origin: center;
-  scale: 1.35;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 8px color-mix(in oklab, var(--highlight) 35%, transparent);
 }
 
 .campus-place:focus-visible {

@@ -59,6 +59,8 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | **Colegiatura** | Orden de pago del calendario con los trámites con costo sumados, pago simulado y comprobante. |
 | **Correo** | Correo interno entre cuentas de la plataforma, con adjuntos; los avisos del sistema también llegan aquí. |
 | **Trámites** | Documentos con carrito, aclaraciones, credencial, artículos 33, 34 y 35, y alta o baja de materias. Cada solicitud tiene un folio, una línea de tiempo con su estado y, al aprobarse, un documento listo para imprimir. |
+| **Mapa del campus** | Pensado para quien acaba de llegar: muestra dónde estás en tiempo real, busca módulos y servicios, da la distancia y abre la ruta a pie. El horario y las clases enlazan directo al edificio de cada salón. La ubicación no sale del dispositivo. |
+| **Mi tutor y Mi perfil** | Datos del tutor y mensaje directo; actualización de los datos de contacto y la contraseña. |
 
 ### Portal del profesor
 
@@ -90,7 +92,8 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | **Frontend** (los tres portales) | Completo y conectado a la API: ya no usa datos simulados. |
 | **Backend** (FastAPI) | Completo: 113 operaciones de API (`PropuestaBACKEND.md`) con sus reglas de negocio, sesión con revocación y límite de intentos. |
 | **Base de datos** (PostgreSQL) | 45 tablas en 4 esquemas, migraciones con Alembic y seed con los datos de prueba (`PropuestaBASEDATOS.md`). |
-| **Pruebas** | Prueba de flujos de punta a punta por la interfaz (112 comprobaciones) y 33 pruebas de la API con pytest. |
+| **Pruebas** | Prueba de flujos de punta a punta entre portales (112 comprobaciones), 33 pruebas de la API con pytest y revisión de los datos del mapa del campus. |
+| **Despliegue** | Configurado para Vercel como un solo proyecto con dos servicios (web y API) y PostgreSQL en Neon. Detalle en [LEVANTAR.md](../LEVANTAR.md#desplegar-en-vercel). |
 
 Las entregas, los trámites, las calificaciones y los casos funcionan de punta a punta y se guardan en PostgreSQL; los archivos (material, entregas y documentos emitidos) en un volumen de Docker.
 
@@ -102,6 +105,7 @@ Las entregas, los trámites, las calificaciones y los casos funcionan de punta a
 |---|---|
 | Frontend | Next.js 16 (App Router) con TypeScript |
 | Interfaz | Tailwind CSS 4, shadcn/ui sobre Base UI, íconos Lucide |
+| Mapa del campus | Leaflet con mapas y datos de OpenStreetMap, y la geolocalización del navegador |
 | Validación y sesión | Zod, JWT (jose) en cookie `httpOnly` |
 | Backend | FastAPI + Pydantic, JWT HS256 (PyJWT), contraseñas Argon2id |
 | Base de datos | PostgreSQL 18 (SQLAlchemy 2 + Alembic) |
@@ -135,6 +139,9 @@ Se levantan PostgreSQL (con migraciones y datos de prueba), la API y el frontend
 | Modo desarrollo con recarga en caliente | `docker compose --profile dev up --build frontend-dev` |
 | Prueba automática de los flujos completos (con datos recién sembrados) | `docker compose --profile test run --rm --build e2e` y después `docker rmi cuceicore-frontend:e2e` |
 | Pruebas de la API (desde `backend/`, con la base levantada y recién sembrada) | `python -m pip install -r requirements-dev.txt && python -m pytest` |
+| Revisión de los datos del mapa (desde `frontend/`, con Node 22.18 o superior) | `npm run test:campus` |
+
+> El mapa usa la ubicación del navegador, que solo funciona en `localhost` o con HTTPS. Para probarlo en un celular hace falta un despliegue con HTTPS. En una computadora la ubicación suele ser aproximada; por eso la pantalla permite elegir a mano dónde estás.
 
 ### Cuentas de prueba
 
@@ -149,12 +156,19 @@ Las crea el seed de la base (`backend/db/seed/mock-data.json`); sus contraseñas
 | Profesor y administrativo | `205123456` | `Mixto2024` | Mtro. Jorge Luis Navarro Pérez |
 | Administrativo | `201987654` | `Admin2024` | Lic. Laura Patricia Gómez Silva |
 
+### Datos de demostración
+
+Para simular un sistema en uso, `backend/db/seed/sistema-vivo.sql` agrega 100 alumnos, 30 profesores (10 de ellos también con rol administrativo) y 10 administrativos, con su actividad académica. En producción la API los carga sola al desplegar.
+
+Con estos datos cargados, **cada cuenta tiene su propia contraseña, incluidas las de la tabla anterior**. Todas las cuentas ficticias están en [`cuentas-sistema-vivo.html`](cuentas-sistema-vivo.html). `seed --reset` borra estos datos y devuelve las contraseñas de la tabla.
+
 ### Un recorrido sugerido
 
 1. Entra como **Ana** y solicita una constancia de estudios desde *Trámites*.
 2. Entra como **Laura**, toma la solicitud en la bandeja y apruébala.
 3. Vuelve con **Ana**: la solicitud aparece aprobada, con su historial completo y el documento listo para imprimir.
 4. Entra como la **Dra. Vázquez**, publica una actividad en uno de sus grupos y califica las entregas. Los alumnos ven el resultado al instante en su aula virtual.
+5. Entra como **Valeria**, alumna de primer semestre, y abre el **Mapa del campus** desde la tarjeta de bienvenida del inicio.
 
 ---
 
@@ -169,8 +183,11 @@ CuceiCORE/
 │   ├── ExplicacionProyecto.md  Explicación del proyecto paso a paso
 │   ├── PropuestaFRONTEND.md Bases de diseño de la interfaz
 │   ├── PropuestaBACKEND.md Contrato para el backend: endpoints, datos y reglas de negocio
-│   └── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
+│   ├── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
+│   ├── cuentas-sistema-vivo.html Cuentas ficticias de los datos de demostración
+│   └── mapa cucei.jpeg     Imagen de referencia del campus
 ├── docker-compose.yml      Orquestación del entorno local (frontend, API, PostgreSQL y pgAdmin)
+├── vercel.json             Despliegue en Vercel (servicios web y API)
 ├── backend/                API (FastAPI) y base de datos (modelos, migraciones y seed)
 │   ├── app/api/            Endpoints por portal (auth, catálogos, alumno, profesor, admin)
 │   ├── app/services/       Reglas de negocio y cálculos académicos
@@ -189,17 +206,24 @@ CuceiCORE/
 
 | Documento | Para quién | Contenido |
 |---|---|---|
-| `LEVANTAR.md` | Quien instale el proyecto | Requisitos, variables de entorno y comandos para levantarlo con Docker. |
-| `docs/PropuestaFRONTEND.md` | Quien mantenga la interfaz | Identidad visual, componentes y reglas de diseño. |
-| `docs/PropuestaBACKEND.md` | Quien mantenga la API | Arquitectura, autenticación, los endpoints con sus reglas y las fórmulas de cálculo. |
-| `docs/PropuestaBASEDATOS.md` | Quien mantenga la base | Modelo relacional: tablas, vistas y reglas de integridad. |
-| `docs/ArquitecturaProyecto.md` | Quien se integre al equipo | Componentes, flujos y pruebas del sistema. |
-| `docs/ExplicacionProyecto.md` | Quien quiera entender el proyecto | Explicación general, sin dar por hecho conocimientos previos. |
-| `frontend/README.md` | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |
+| [`LEVANTAR.md`](../LEVANTAR.md) | Quien instale el proyecto | Requisitos, variables de entorno, comandos de Docker y despliegue en Vercel. |
+| [`docs/PropuestaFRONTEND.md`](PropuestaFRONTEND.md) | Quien mantenga la interfaz | Identidad visual, componentes y reglas de diseño. |
+| [`docs/PropuestaBACKEND.md`](PropuestaBACKEND.md) | Quien mantenga la API | Arquitectura, autenticación, los endpoints con sus reglas y las fórmulas de cálculo. |
+| [`docs/PropuestaBASEDATOS.md`](PropuestaBASEDATOS.md) | Quien mantenga la base | Modelo relacional: tablas, vistas y reglas de integridad. |
+| [`docs/ArquitecturaProyecto.md`](ArquitecturaProyecto.md) | Quien se integre al equipo | Componentes, flujos y pruebas del sistema. |
+| [`docs/ExplicacionProyecto.md`](ExplicacionProyecto.md) | Quien quiera entender el proyecto | Explicación general, sin dar por hecho conocimientos previos. |
+| [`frontend/README.md`](../frontend/README.md) | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |
 
 ---
 
 ## Próximos pasos
 
 1. Preparar el despliegue a producción: HTTPS, secretos reales (`SESSION_SECRET`), almacenamiento de objetos para los archivos (si se despliega en serverless) y análisis antivirus de los archivos subidos.
-2. Extender la plataforma a otras carreras una vez validado el piloto de Ingeniería en Computación.
+2. Probar el mapa del campus caminando con celulares reales y confirmar la ubicación de cada edificio.
+3. Extender la plataforma a otras carreras una vez validado el piloto de Ingeniería en Computación.
+
+---
+
+## Créditos de datos
+
+El mapa del campus usa mapas y coordenadas de [OpenStreetMap](https://www.openstreetmap.org/copyright), © colaboradores de OpenStreetMap, con licencia ODbL.

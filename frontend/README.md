@@ -34,9 +34,12 @@ Viven en PostgreSQL: los carga el seed del backend (`backend/app/db/seed.py` a p
 |---|---|---|---|
 | Alumno | `219345678` | `Alumno2024` | Ana Sofía Ramírez Torres |
 | Alumno | `220456789` | `Alumno2024` | Diego Hernández Castillo |
+| Alumno | `226000123` | `Alumno2024` | Valeria Ortiz Guzmán (primer semestre) |
 | Profesor | `208765432` | `Profesor2024` | Dra. María Elena Vázquez Ruiz |
 | Profesor + Administrativo | `205123456` | `Mixto2024` | Mtro. Jorge Luis Navarro Pérez |
 | Administrativo | `201987654` | `Admin2024` | Lic. Laura Patricia Gómez Silva |
+
+Con los datos de demostración cargados, cada cuenta tiene otra contraseña: consulta `docs/cuentas-sistema-vivo.html`.
 
 ## Autenticación
 
@@ -55,7 +58,14 @@ la API: las peticiones salen del servidor de Next.js con el token de la cookie. 
 npm run backend:map      # valida que todas las funciones de datos tengan su etiqueta @backend
 npm run backend:map:md   # imprime la tabla endpoint → funciones del frontend
 npm run test:flujos      # prueba de flujos contra http://localhost:3000 (requiere node_modules locales)
+npm run test:campus      # revisa los lugares del mapa y que cada aula de prueba lleve a un edificio (Node 22.18+)
 ```
+
+## Mapa del campus
+
+`/alumno/mapa` usa Leaflet con mapas de OpenStreetMap y `watchPosition` del navegador, que solo funciona en `localhost` o con HTTPS.
+La ubicación se queda en el componente y no llega a la API. Los lugares y sus coordenadas están en `src/config/campus.ts`;
+para agregar un edificio basta una línea ahí, y `placeFromRoom` relaciona cada aula (`Módulo X · Aula 1`) con su módulo.
 
 ## Estructura
 
@@ -70,7 +80,10 @@ src/
 │   ├── layout.tsx           # Layout raíz (fuentes, metadatos, proveedores)
 │   └── not-found.tsx        # 404 / módulo en desarrollo
 ├── components/
-│   ├── layout/              # AppShell, sidebar, encabezado, menú de usuario
+│   ├── layout/              # Paleta de búsqueda, recorrido guiado, tema, avisos y menú de usuario
+│   ├── portal/              # Estructura compartida de los portales y piezas visuales
+│   ├── campus/              # Mapa del campus y enlaces "Cómo llegar"
+│   ├── mail/                # Correo interno
 │   ├── shared/              # Indicadores, estados vacíos, insignias de estado, horario
 │   ├── student/             # Componentes del portal del alumno
 │   ├── teacher/             # Componentes del portal del profesor
@@ -89,6 +102,7 @@ src/
 └── types/                   # Tipos de dominio (roles, usuario, académico, LMS, trámites, casos)
 scripts/
 ├── backend-map.mjs          # Validación del mapa de conexión con el backend
+├── campus-check.mjs         # Revisión de los datos del mapa del campus
 └── e2e/flujos.mjs           # Prueba de flujos completos entre portales
 ```
 
