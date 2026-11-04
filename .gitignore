@@ -7,4 +7,4 @@
 .vercel
 
 # Diccionario de cuentas: contiene contraseñas en claro.
-docs/cuentas-sistema-vivo.html
+#docs/cuentas-sistema-vivo.html
