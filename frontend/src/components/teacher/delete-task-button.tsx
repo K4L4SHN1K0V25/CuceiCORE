@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { deleteTask } from "@/lib/actions/teacher";
+import { safeAction } from "@/lib/safe-action";
 
 interface DeleteTaskButtonProps {
   classId: string;
@@ -39,7 +40,7 @@ export function DeleteTaskButton({ classId, taskId, title, affected }: DeleteTas
 
   const handleConfirm = () => {
     startTransition(async () => {
-      const result = await deleteTask(classId, taskId);
+      const result = await safeAction(() => deleteTask(classId, taskId));
       if (result.ok) {
         toast.success("Actividad eliminada.");
         setOpen(false);

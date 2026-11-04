@@ -17,9 +17,11 @@ import { cache } from "react";
 import { apiRequest, orNull } from "@/lib/api/client";
 import { getCurriculum } from "@/services/student";
 import type { ClassSession, Course, StudentProfile } from "@/types/academic";
-import type { SchoolCase } from "@/types/cases";
+import type { CaseCategory, SchoolCase } from "@/types/cases";
+import type { NewsItem } from "@/types/news";
 import type { AdminGroupView, AdminRegistrationView, ProfessorOption } from "@/types/offer";
 import type { RequestCategory, RequestType, StudentRequest } from "@/types/requests";
+import type { AdminTuitionView, StandingRow } from "@/types/tuition";
 
 // ============================================================ Personal administrativo
 
@@ -321,4 +323,40 @@ export async function getCourseOptions(): Promise<Course[]> {
  */
 export function getAdminRegistration(): Promise<AdminRegistrationView> {
   return apiRequest("admin.registration");
+}
+
+/**
+ * Alumnos que adeudan materias o no están activos.
+ *
+ * @backend admin.standing
+ */
+export function getAdminStanding(): Promise<StandingRow[]> {
+  return apiRequest("admin.standing");
+}
+
+/**
+ * Importes, totales y órdenes de colegiatura del calendario.
+ *
+ * @backend admin.tuition
+ */
+export function getAdminTuition(status: string, q: string): Promise<AdminTuitionView> {
+  return apiRequest("admin.tuition", { query: { status: status || undefined, q: q || undefined } });
+}
+
+/**
+ * Temas habilitados de casos, por área.
+ *
+ * @backend catalog.caseTopics
+ */
+export function getCaseTopics(): Promise<Record<CaseCategory, string[]>> {
+  return apiRequest("catalog.caseTopics");
+}
+
+/**
+ * Noticias del inicio de sesión, incluidas las ocultas.
+ *
+ * @backend admin.news
+ */
+export function getAdminNews(): Promise<NewsItem[]> {
+  return apiRequest("admin.news");
 }

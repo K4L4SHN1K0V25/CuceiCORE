@@ -54,6 +54,7 @@ from app.models import (
     File,
     FolioCounter,
     KardexEntry,
+    News,
     Request,
     RequestDocumentDetails,
     RequestEnrollmentDetails,
@@ -65,6 +66,9 @@ from app.models import (
     SubmissionFile,
     Task,
     TaskAttachment,
+    TuitionEvent,
+    TuitionOrder,
+    TuitionPeriod,
     User,
     UserRole,
 )
@@ -90,6 +94,8 @@ AREAS = (
     ("coordinacion-inco", "Coordinación de Ingeniería en Computación", "coordinacion"),
     ("control-escolar", "Control Escolar", "servicio"),
     ("tutorias", "Tutorías", "servicio"),
+    ("comision-educacion", "Comisión de Educación del Consejo de Centro", "coordinacion"),
+    ("comision-condonaciones", "Comisión de Condonaciones y Becas", "coordinacion"),
 )
 #: Área de cada `department` de las cuentas del mock (None = alumno: su
 #: "departamento" es el nombre de la carrera).
@@ -100,7 +106,21 @@ DEPARTMENT_AREA = {
     "Control Escolar": "control-escolar",
 }
 #: Área de cada trámite según el texto `area` del catálogo del frontend.
-REQUEST_AREA = {"Control Escolar": "control-escolar", "Coordinación de carrera": "coordinacion-inco"}
+REQUEST_AREA = {
+    "Control Escolar": "control-escolar", "Coordinación de carrera": "coordinacion-inco",
+    "Comisión de Educación": "comision-educacion", "Comisión de Condonaciones": "comision-condonaciones",
+}
+
+#: Arancel oficial 2026 de licenciatura (escolar.udg.mx/aranceles-2026): matrícula y holograma.
+TUITION_AMOUNT = 201
+HOLOGRAM_AMOUNT = 39
+#: Días entre la siembra y la fecha límite de pago.
+TUITION_DAYS = 14
+#: Estados de ejemplo de los compañeros: (estado, método, días de atraso; 0 = sin vencer).
+TUITION_DEMO = (
+    ("pagada", "tarjeta", 0), ("por-conciliar", "transferencia", 0), ("pagada", "banco", 0),
+    ("pendiente", None, 5), ("pagada", "ventanilla", 0), ("pendiente", None, 0),
+)
 
 #: Tablas de la aplicación, para `--reset` (TRUNCATE ... CASCADE las vacía todas).
 APP_TABLES = (
@@ -109,13 +129,14 @@ APP_TABLES = (
     "acad.careers", "acad.courses", "acad.curriculum", "acad.course_prerequisites", "acad.calendars",
     "acad.student_profiles", "acad.class_groups", "acad.class_sessions", "acad.enrollments",
     "acad.kardex_entries", "acad.group_proposals", "acad.registration_windows", "acad.window_releases",
-    "acad.registration_turns", "core.notifications",
+    "acad.registration_turns", "core.notifications", "core.mails", "core.news",
     "lms.files", "lms.tasks", "lms.task_attachments", "lms.submissions", "lms.submission_files",
     "lms.announcements",
     "adm.request_types", "adm.requests", "adm.request_document_details",
     "adm.request_enrollment_details", "adm.request_inquiry_details", "adm.request_credential_details",
     "adm.request_events", "adm.case_topics", "adm.cases",
-    "adm.case_events",
+    "adm.case_events", "adm.request_article_details", "adm.student_status_events",
+    "adm.tuition_periods", "adm.tuition_orders", "adm.tuition_events",
 )
 #: Tablas con ids explícitos en el seed: hay que avanzar su secuencia identity.
 EXPLICIT_ID_TABLES = ("lms.tasks", "lms.announcements", "adm.case_topics", "core.areas")
@@ -425,11 +446,45 @@ class Seeder:
         self.add(Case, cases)
         self.add(CaseEvent, events)
 
+    def tuition(self) -> None:
+        """
+        Colegiatura del calendario en curso con el arancel oficial 2026: las
+        cuentas de prueba quedan por pagar y sus compañeros en estados variados,
+        para que el panel del administrativo muestre cada caso.
+        """
+        today = datetime.now(TZ).date()
+        due = today + timedelta(days=TUITION_DAYS)
+        calendar = self.d["currentCalendar"]
+        self.add(TuitionPeriod, [{"calendar": calendar, "tuition_amount": TUITION_AMOUNT, "hologram_amount": HOLOGRAM_AMOUNT, "due_on": due}])
+        accounts = [p["code"] for p in self.d["studentProfiles"]]
+        codes = accounts + [c["code"] for c in self.d["classmates"]]
+        paid_at = datetime.combine(today - timedelta(days=5), time(11), TZ)
+        orders, events = [], []
+        for number, code in enumerate(codes, 1):
+            folio = f"OP-{FOLIO_YEAR}-{number:05d}"
+            status, method, days_late = ("pendiente", None, 0) if code in accounts else TUITION_DEMO[number % len(TUITION_DEMO)]
+            orders.append({
+                "id": folio, "student_code": code, "calendar": calendar, "tuition_amount": TUITION_AMOUNT,
+                "hologram_amount": HOLOGRAM_AMOUNT, "due_on": today - timedelta(days=days_late) if days_late else due,
+                "status": status, "method": method, "paid_at": paid_at if status == "pagada" else None,
+                "paid_amount": TUITION_AMOUNT + HOLOGRAM_AMOUNT if status == "pagada" else 0,
+                "reported_amount": TUITION_AMOUNT + HOLOGRAM_AMOUNT if status == "por-conciliar" else None,
+            })
+            events.append({"order_id": folio, "title": "Orden emitida", "by_label": "Control Escolar", "note": None})
+        self.add(TuitionOrder, orders)
+        self.add(TuitionEvent, events)
+        self.next_order = len(codes) + 1
+
+    def news(self) -> None:
+        """Noticias públicas del carrusel del inicio de sesión."""
+        self.add(News, self.d["news"])
+
     def counters(self) -> None:
         """Siguientes folios del mock y secuencias de los ids explícitos."""
         self.add(FolioCounter, [
             {"prefix": "TR", "year": FOLIO_YEAR, "next_value": self.d["nextRequestNumber"]},
             {"prefix": "CS", "year": FOLIO_YEAR, "next_value": self.d["nextCaseNumber"]},
+            {"prefix": "OP", "year": FOLIO_YEAR, "next_value": self.next_order},
         ])
         # Las columnas identity no avanzan con ids explícitos: se ajustan al máximo.
         for table in EXPLICIT_ID_TABLES:
@@ -447,6 +502,8 @@ class Seeder:
         self.lms()
         self.requests()
         self.cases()
+        self.tuition()
+        self.news()
         self.counters()
 
 

@@ -18,10 +18,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ExternalLink, Pause, Play } from "lucide-react";
 
-import { NEWS, NEWS_PORTAL } from "@/config/news";
 import { cn } from "@/lib/utils";
+import type { NewsItem } from "@/types/news";
 
 const INTERVAL_MS = 7000;
+/** Portal oficial de noticias (enlace "Más en udg.mx"). */
+const NEWS_PORTAL = "https://www.udg.mx/es/noticias";
 
 /** `true` si el sistema operativo pide reducir el movimiento. */
 function useReducedMotion() {
@@ -36,15 +38,15 @@ function useReducedMotion() {
   );
 }
 
-export function NewsCarousel() {
+export function NewsCarousel({ news }: { news: NewsItem[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const reducedMotion = useReducedMotion();
   const rotating = !paused && !interacting && !reducedMotion;
-  const count = NEWS.length;
-  const current = NEWS[index]!;
-  const next = NEWS[(index + 1) % count]!;
+  const count = news.length;
+  const current = news[index % count];
+  const next = news[(index + 1) % count];
 
   // Avance automático (solo mientras nadie lo está usando)
   useEffect(() => {
@@ -52,6 +54,9 @@ export function NewsCarousel() {
     const id = setInterval(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
     return () => clearInterval(id);
   }, [rotating, count]);
+
+  // Sin noticias publicadas (o sin API) el acceso se queda sin carrusel.
+  if (!current || !next) return null;
 
   return (
     <section
@@ -110,7 +115,7 @@ export function NewsCarousel() {
       {/* Controles: puntos (el activo se alarga) y pausa */}
       <div className="mt-3 flex items-center gap-3">
         <div className="flex gap-1.5">
-          {NEWS.map((item, i) => (
+          {news.map((item, i) => (
             <button
               key={item.id}
               type="button"

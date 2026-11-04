@@ -7,12 +7,15 @@ reglas que dependen de datos (cupo, traslapes, ponderaciones...) están en
 `app/services`.
 """
 import re
+from datetime import date
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, field_validator, StringConstraints, TypeAdapter, ValidationError, ValidationInfo, model_validator
 
 from app.core.errors import ApiError, validation_field_errors
-from app.models.adm import CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_OPTIONS, INQUIRY_TYPES
+from app.models.acad import STUDENT_STATUSES
+from app.models.adm import ARTICLE_TYPES, CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_OPTIONS, INQUIRY_TYPES, PAYMENT_METHODS
 from app.schemas.base import CamelModel
 from app.services.academic import to_minutes
 
@@ -38,6 +41,7 @@ class LoginBody(CamelModel):
 #: Tipos de documento como `Literal` (el discriminador de la unión necesita valores fijos).
 DocumentType = Literal[DOCUMENT_TYPES]  # type: ignore[valid-type]
 InquiryType = Literal[INQUIRY_TYPES]  # type: ignore[valid-type]
+ArticleType = Literal[ARTICLE_TYPES]  # type: ignore[valid-type]
 
 
 class DocumentBody(CamelModel):
@@ -95,6 +99,13 @@ class InquiryBody(CamelModel):
         return value
 
 
+class ArticleBody(CamelModel):
+    """Solicitud por artículo: el escrito del alumno (las materias las toma la API de su kardex)."""
+
+    type: ArticleType
+    message: text(30, 2000)
+
+
 class AltaBody(CamelModel):
     type: Literal["alta-materia"]
     course_key: text(1)
@@ -109,7 +120,7 @@ class BajaBody(CamelModel):
 
 
 #: `RequestDetails`: unión discriminada por `type`.
-REQUEST_DETAILS = TypeAdapter(Annotated[DocumentBody | InquiryBody | AltaBody | BajaBody, Field(discriminator="type")])
+REQUEST_DETAILS = TypeAdapter(Annotated[DocumentBody | InquiryBody | ArticleBody | AltaBody | BajaBody, Field(discriminator="type")])
 
 
 def parse_request_details(body: dict) -> dict:
@@ -124,6 +135,73 @@ def parse_request_details(body: dict) -> dict:
         errors = [{**e, "loc": e["loc"][1:] if len(e["loc"]) > 1 else e["loc"]} for e in exc.errors()]
         raise ApiError(422, "Revisa los campos marcados.", validation_field_errors(errors)) from exc
     return model.model_dump()
+
+
+# ============================================================ Situación escolar y colegiatura
+
+
+class StandingChangeBody(CamelModel):
+    """`POST /admin/standing/{code}`: situación nueva y motivo (lo ve el alumno)."""
+
+    status: Literal[STUDENT_STATUSES]  # type: ignore[valid-type]
+    note: text(10, 500)
+
+
+class PayTuitionBody(CamelModel):
+    """`POST /me/tuition/pay`: forma de pago (no se capturan datos de tarjeta: es una simulación)."""
+
+    method: Literal[tuple(m for m in PAYMENT_METHODS if m != "ventanilla")]  # type: ignore[valid-type]
+
+
+class TuitionPeriodBody(CamelModel):
+    """`PUT /admin/tuition/period`: importes y fecha límite del calendario en curso."""
+
+    tuition_amount: Decimal = Field(ge=0, le=99999, decimal_places=2)
+    hologram_amount: Decimal = Field(ge=0, le=99999, decimal_places=2)
+    due_on: date
+
+
+class TuitionActionBody(CamelModel):
+    """`POST /admin/tuition/orders/{id}/action`: conciliar, rechazar, prorrogar o condonar."""
+
+    action: Literal["confirm", "reject", "extend", "waive"]
+    note: text(0, 500) = ""
+    due_on: date | None = None
+
+    @model_validator(mode="after")
+    def _required(self):
+        """Rechazar, prorrogar y condonar dejan motivo; la prórroga además necesita fecha."""
+        if self.action != "confirm" and len(self.note) < 10:
+            raise ApiError(422, "Revisa los campos marcados.", {"note": ["Escribe el motivo (mínimo 10 caracteres)."]})
+        if self.action == "extend" and self.due_on is None:
+            raise ApiError(422, "Revisa los campos marcados.", {"dueOn": ["Elige la nueva fecha límite."]})
+        return self
+
+
+# ============================================================ Noticias
+
+
+class NewsBody(CamelModel):
+    """`POST /admin/news`: noticia del carrusel público."""
+
+    section: text(2, 40)
+    title: text(5, 120)
+    summary: text(10, 300)
+    href: text(8, 300)
+
+    @field_validator("href")
+    @classmethod
+    def _web_link(cls, value: str) -> str:
+        """Se abre desde una página pública: un `javascript:` aquí sería un ataque."""
+        if not re.match(r"^https?://\S+$", value):
+            raise ValueError("Escribe una dirección que empiece con https://.")
+        return value
+
+
+class NewsPublishBody(CamelModel):
+    """`PATCH /admin/news/{id}`: ocultar o volver a publicar."""
+
+    is_published: bool
 
 
 # ============================================================ Perfil y tutor

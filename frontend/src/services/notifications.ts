@@ -21,6 +21,6 @@ export const getNotifications = cache(async (): Promise<NotificationsView> => {
   try {
     return await apiRequest<NotificationsView>("auth.notifications");
   } catch {
-    return { unread: 0, items: [] };
+    return { unread: 0, mailUnread: 0, items: [] };
   }
 });

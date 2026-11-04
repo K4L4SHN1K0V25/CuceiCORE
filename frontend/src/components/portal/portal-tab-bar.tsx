@@ -32,6 +32,7 @@ export function PortalTabBar({ role }: { role: Role }) {
           return (
             <li key={href} className="flex-1">
               <Link
+                prefetch={false}
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(

@@ -362,6 +362,9 @@ class Data:
             details = {"type": r.type, "purpose": d.purpose, "copies": d.copies, "format": d.format}
         elif r.inquiry_details is not None:
             details = {"type": r.type, "option": r.inquiry_details.option, "message": r.inquiry_details.message}
+        elif r.article_details is not None:
+            a = r.article_details
+            details = _drop_none({"type": r.type, "courses": a.courses, "message": a.message, "dictamen": a.dictamen})
         elif r.credential_details is not None:
             c = r.credential_details
             details = {"type": r.type, "photoFileId": str(c.photo_file_id), "signatureFileId": str(c.signature_file_id),
@@ -379,8 +382,8 @@ class Data:
             "history": [_drop_none({"status": e.status, "at": iso(e.at), "by": e.by_label, "note": e.note}) for e in events],
             # Extra del contrato: id del PDF emitido (constancia o kardex aprobado).
             "documentFileId": str(r.document_file_id) if r.document_file_id else None,
-            # Solo los documentos con costo llevan referencia de pago.
-            "paymentReference": payment_reference(r.student_code, r.id) if r.type in DOCUMENT_TYPES else None,
+            # Solo los trámites con costo llevan referencia de pago.
+            "paymentReference": payment_reference(r.student_code, r.id) if r.type in (*DOCUMENT_TYPES, "condonacion") else None,
         })
 
     def requests(self, *conditions) -> list[Request]:
@@ -389,7 +392,7 @@ class Data:
             select(Request).where(*conditions)
             .options(
                 selectinload(Request.document_details), selectinload(Request.enrollment_details),
-                selectinload(Request.inquiry_details), selectinload(Request.credential_details), selectinload(Request.events),
+                selectinload(Request.inquiry_details), selectinload(Request.article_details), selectinload(Request.credential_details), selectinload(Request.events),
             )
             .order_by(Request.created_at.desc(), Request.id.desc())
         ))

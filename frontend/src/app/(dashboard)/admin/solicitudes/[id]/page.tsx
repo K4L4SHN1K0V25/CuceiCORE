@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /** Respuesta sugerida al aprobar, según el trámite y el formato de entrega ('' = la escribe el administrativo). */
-function approveHint(request: StudentRequest, check: EnrollmentCheck | null): string {
+function approveHint(request: StudentRequest, check: EnrollmentCheck | null, processingDays: number): string {
   const d = request.details;
   if (d.type === "alta-materia") {
     return `Se registró tu alta en ${check?.course.name} (${check?.section}, NRC ${d.groupId}). Ya aparece en tu horario y en tus clases.`;
@@ -55,7 +55,7 @@ function approveHint(request: StudentRequest, check: EnrollmentCheck | null): st
     return `Se registró tu baja de ${check?.course.name} (NRC ${d.groupId}). La materia ya no aparece en tu horario.`;
   }
   if (d.type === "credencial") {
-    return "Tus documentos son correctos. Recoge tu credencial en la ventanilla de Control Escolar en 10 días hábiles, de 9:00 a 17:00.";
+    return `Tus documentos son correctos. Recoge tu credencial en la ventanilla de Control Escolar en ${processingDays} días hábiles, de 9:00 a 17:00.`;
   }
   if (!("format" in d)) return "";
   return d.format === "digital" && hasPrintableDocument(d.type)
@@ -64,7 +64,12 @@ function approveHint(request: StudentRequest, check: EnrollmentCheck | null): st
 }
 
 /** Efecto de aprobar un alta o una baja, para la confirmación. */
-function approveEffect(studentName: string, check: EnrollmentCheck | null): string | undefined {
+function approveEffect(studentName: string, check: EnrollmentCheck | null, request: StudentRequest): string | undefined {
+  const { type } = request.details;
+  if (type === "articulo-33") return `${studentName} quedará en Artículo 33 y deberá repetir la materia.`;
+  if (type === "articulo-34") return `${studentName} quedará en Artículo 34, con número de dictamen: última oportunidad, solo en periodo ordinario.`;
+  if (type === "articulo-35") return `Se registra la excepción del Consejo de Centro: ${studentName} se reincorpora en Artículo 34, con número de dictamen.`;
+  if (type === "condonacion") return `La colegiatura del calendario en curso de ${studentName} quedará condonada.`;
   if (!check) return undefined;
   return check.kind === "alta"
     ? `Se inscribirá a ${studentName} en ${check.course.name} (${check.section}, NRC ${check.groupId}). El grupo aparecerá en su horario y en sus clases.`
@@ -94,10 +99,10 @@ export default async function AdminRequestDetailPage({ params, searchParams }: P
         requestId={request.id}
         active={view.isActive}
         canTake={request.status === "enviada"}
-        approveHint={approveHint(request, check)}
-        effect={approveEffect(view.studentName, check)}
+        approveHint={approveHint(request, check, view.processingDays)}
+        effect={approveEffect(view.studentName, check, request)}
         canApprove={!check || check.canApply}
-        answerRequired={view.category === "aclaracion" || view.category === "credencial"}
+        answerRequired={view.category === "aclaracion" || view.category === "articulo" || view.category === "credencial"}
         back={
           <Link href={`/admin/solicitudes${query ? `?${query}` : ""}`} className="inline-flex items-center gap-0.5 text-[13px] text-primary lg:hidden">
             <ChevronLeft className="size-4" aria-hidden /> Bandeja

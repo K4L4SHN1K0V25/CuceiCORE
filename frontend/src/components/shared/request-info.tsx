@@ -10,10 +10,10 @@
 import type { ReactNode } from "react";
 import { MessageSquareReply } from "lucide-react";
 
-import { INQUIRY_OPTIONS, isDocumentType, isInquiryType, REQUEST_STATUS, REQUEST_TYPES, responseNote } from "@/config/request-types";
+import { INQUIRY_OPTIONS, isDocumentType, isInquiryType, REQUEST_STATUS, responseNote } from "@/config/request-types";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getCourse } from "@/services/student";
+import { getCourse, getRequestCatalog } from "@/services/student";
 import type { RequestDetails, StudentRequest } from "@/types/requests";
 
 /** Enlace de descarga de un archivo de la solicitud (credencial). */
@@ -41,6 +41,13 @@ async function detailRows(details: RequestDetails): Promise<[string, ReactNode][
       ["Identificación", <FileLink key="i" id={details.idCardFileId} label="Ver identificación" />],
     ];
   }
+  if ("courses" in details) {
+    return [
+      ["Materias adeudadas", details.courses.map((c) => `${c.key} · ${c.name}`).join(", ") || "Sin materias registradas"],
+      ["Escrito", details.message],
+      ...(details.dictamen ? ([["Dictamen", details.dictamen]] as [string, ReactNode][]) : []),
+    ];
+  }
   if (isInquiryType(details.type) && "option" in details) {
     return [
       ["Opción", INQUIRY_OPTIONS[details.type][details.option] ?? details.option],
@@ -59,7 +66,7 @@ async function detailRows(details: RequestDetails): Promise<[string, ReactNode][
 
 /** Datos de la solicitud, su costo (por la cantidad pedida), su referencia de pago y la fecha en que se envió. */
 export async function RequestDetailsList({ request }: { request: StudentRequest }) {
-  const info = REQUEST_TYPES[request.details.type];
+  const info = (await getRequestCatalog())[request.details.type];
   const copies = isDocumentType(request.details.type) && "copies" in request.details ? request.details.copies : 1;
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm">
@@ -70,7 +77,7 @@ export async function RequestDetailsList({ request }: { request: StudentRequest 
         </div>
       ))}
       <dt className="text-muted-foreground">Costo</dt>
-      <dd>{info.cost > 0 ? formatCurrency(info.cost * copies) : "Sin costo"}</dd>
+      <dd>{info.cost > 0 ? `${formatCurrency(info.cost * copies)} (se suma a la colegiatura)` : "Sin costo"}</dd>
       {request.paymentReference && (
         <>
           <dt className="text-muted-foreground">Referencia de pago</dt>

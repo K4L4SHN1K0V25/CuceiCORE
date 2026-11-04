@@ -17,7 +17,8 @@ import { FilePlus2, Search, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NAVIGATION } from "@/config/navigation";
-import { newRequestHref, REQUEST_TYPE_ORDER, REQUEST_TYPES } from "@/config/request-types";
+import { newRequestHref } from "@/config/request-types";
+import type { RequestType } from "@/types/requests";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type Role } from "@/types/roles";
 
@@ -40,7 +41,7 @@ const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}
  * `triggerClassName` permite a un portal dar otro aspecto al campo de búsqueda
  * de escritorio (p. ej. el campo relleno del portal del alumno).
  */
-export function CommandPalette({ roles, triggerClassName }: { roles: Role[]; triggerClassName?: string }) {
+export function CommandPalette({ roles, requestTypes = [], triggerClassName }: { roles: Role[]; requestTypes?: { type: RequestType; title: string }[]; triggerClassName?: string }) {
   const router = useRouter();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -54,13 +55,11 @@ export function CommandPalette({ roles, triggerClassName }: { roles: Role[]; tri
         section.items.map((item) => ({ title: item.title, group: `Portal ${ROLE_LABELS[role]}`, href: item.href, icon: item.icon })),
       ),
     );
-    if (roles.includes("alumno")) {
-      for (const type of REQUEST_TYPE_ORDER) {
-        list.push({ title: `Solicitar ${REQUEST_TYPES[type].title.toLowerCase()}`, group: "Trámites", href: newRequestHref(type), icon: FilePlus2 });
-      }
+    for (const { type, title } of requestTypes) {
+      list.push({ title: `Solicitar ${title.toLowerCase()}`, group: "Trámites", href: newRequestHref(type), icon: FilePlus2 });
     }
     return list;
-  }, [roles]);
+  }, [roles, requestTypes]);
 
   const results = useMemo(() => {
     const q = normalize(query.trim());

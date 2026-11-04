@@ -9,6 +9,7 @@
  *    si se resolvió, la nota final.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Mail, MessagesSquare, UserRound } from "lucide-react";
 
 import { TutorMessageForm } from "@/components/student/tutor-message-form";
@@ -43,12 +44,12 @@ export default async function TutorPage() {
               {tutor ? "Tu tutor académico" : "Coordinación te asignará uno; mientras, tu mensaje lo atiende el área de Tutorías."}
             </p>
             {tutor?.email && (
-              <a
-                href={`mailto:${tutor.email}`}
+              <Link
+                href={`/alumno/correo/nuevo?para=${tutor.code}`}
                 className="st-press mt-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-[13px] font-semibold text-primary"
               >
                 <Mail className="size-4 shrink-0" aria-hidden /> Escribir correo
-              </a>
+              </Link>
             )}
           </section>
 

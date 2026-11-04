@@ -22,6 +22,7 @@ const TABS: { href: string; label: string; match: (path: string, tipo: string | 
     label: "Aclaraciones",
     match: (p, tipo) => p.startsWith("/alumno/tramites/aclaraciones") || (p.startsWith("/alumno/tramites/nuevo") && INQUIRY_TYPES.some((t) => t === tipo)),
   },
+  { href: "/alumno/tramites/articulos", label: "Artículos", match: (p) => p.startsWith("/alumno/tramites/articulos") },
   { href: "/alumno/tramites/credencial", label: "Credencial", match: (p) => p.startsWith("/alumno/tramites/credencial") },
   {
     href: "/alumno/tramites/nuevo?tipo=alta-materia",

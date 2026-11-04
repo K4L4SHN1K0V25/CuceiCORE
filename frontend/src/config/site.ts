@@ -12,6 +12,4 @@ export const siteConfig = {
     "Sistema unificado de servicios académicos, trámites y aula virtual (LMS) del CUCEI.",
   /** Institución a la que pertenece la plataforma. */
   institution: "Centro Universitario de Ciencias Exactas e Ingenierías",
-  /** Carrera piloto: por alcance del proyecto solo se modela esta carrera. */
-  pilotProgram: "Ingeniería en Computación",
 } as const;

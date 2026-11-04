@@ -128,6 +128,10 @@ const RequestSchema = z.discriminatedUnion("type", [
     option: z.string().min(1, "Elige una opción."),
     message: z.string().trim().min(10, "Explica tu caso (mínimo 10 caracteres).").max(1000),
   }),
+  z.object({
+    type: z.enum(["articulo-33", "articulo-34", "articulo-35"]),
+    message: z.string().trim().min(30, "Tu escrito debe explicar tu caso (mínimo 30 caracteres).").max(2000),
+  }),
   z.object({ type: z.literal("alta-materia"), courseKey: z.string().min(1, "Elige una materia."), ...enrollmentFields }),
   z.object({ type: z.literal("baja-materia"), ...enrollmentFields }),
 ]);
@@ -367,4 +371,23 @@ export async function acceptInvitation(groupId: string): Promise<ActionState> {
   }
   revalidatePortals();
   return { ok: true, message: "Te uniste a la clase." };
+}
+
+// ============================================================ Colegiatura
+
+/**
+ * Paga la colegiatura del calendario en curso (simulado: no hay datos de tarjeta).
+ * La API evita pagar dos veces; transferencia y banco quedan por conciliar.
+ *
+ * @backend student.payTuition
+ */
+export async function payTuition(method: "tarjeta" | "transferencia" | "banco"): Promise<ActionState> {
+  await requireRole("alumno");
+  try {
+    await apiRequest("student.payTuition", { body: { method } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: method === "tarjeta" ? "Pago registrado." : "Reportaste tu pago; Control Escolar lo conciliará." };
 }

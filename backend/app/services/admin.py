@@ -16,16 +16,16 @@ from sqlalchemy.orm import Session
 from app.core.clock import business_days_between, format_date, local_year, now, parse_iso
 from app.core.errors import ApiError
 from app.core.deps import AuthUser
-from app.models import Case, CaseEvent, CaseTopic, ClassGroup, Enrollment, Request, RequestEvent, RequestType
+from app.models import Case, CaseEvent, CaseTopic, ClassGroup, Enrollment, KardexEntry, Request, RequestEvent, RequestType
 from app.models.adm import CERTIFIED_COPY_TYPES, INQUIRY_OPTIONS, REQUEST_TYPES
-from app.services import documents, offer, student
-from app.services.academic import average
+from app.services import documents, offer, standing, student, tuition
+from app.services.academic import average, class_grade_summary, is_passing, student_task_status
 from app.services.data import Data, matches, next_folio
 
 #: Etiquetas de estado de solicitud (frontend: REQUEST_STATUS).
 REQUEST_STATUS = documents.REQUEST_STATUS
 #: Categorías cuya aprobación necesita una respuesta escrita para el alumno.
-ANSWER_REQUIRED = ("aclaracion", "credencial")
+ANSWER_REQUIRED = ("aclaracion", "articulo", "credencial")
 #: Prioridades: etiqueta y peso de orden (frontend: CASE_PRIORITY).
 CASE_PRIORITY = {"urgente": ("Urgente", 4), "alta": ("Alta", 3), "media": ("Media", 2), "baja": ("Baja", 1)}
 #: Etiquetas de estado de caso (frontend: CASE_STATUS).
@@ -62,6 +62,8 @@ class RequestViews:
             return INQUIRY_OPTIONS[details["type"]][details["option"]]
         if "photoFileId" in details:
             return "Foto, firma e identificación"
+        if "courses" in details:
+            return ", ".join(c["name"] for c in details["courses"]) or "Sin materias registradas"
         return f"{self.data.course(details['courseKey'])['name']} · NRC {details['groupId']}"
 
     def view(self, request: dict, current: datetime) -> dict:
@@ -227,7 +229,8 @@ def resolve(db: Session, user: AuthUser, request_id: str, decision: str, note: s
       - Alta o baja aprobada: revalida con el grupo bloqueado y aplica el movimiento.
       - Constancia o kardex aprobado: genera y guarda el PDF oficial (las
         copias certificadas no: se entregan impresas en ventanilla).
-    Aclaraciones y credenciales se aprueban con una respuesta escrita.
+      - Artículo aprobado: cambia la situación del alumno; condonación: condona su orden.
+    Aclaraciones, artículos y credenciales se aprueban con una respuesta escrita.
     """
     request = _active_request(db, request_id)
     data = Data(db)
@@ -241,6 +244,10 @@ def resolve(db: Session, user: AuthUser, request_id: str, decision: str, note: s
             failed = next(c for c in check["checks"] if not c["ok"])
             raise ApiError(400, f"No se puede aplicar el movimiento: {failed['label'].lower()} no se cumple. Rechaza la solicitud.")
         _apply_enrollment(db, request)
+    if decision == "aprobada" and request.article_details is not None:
+        standing.approve_article(db, user, request, note)
+    if decision == "aprobada" and request.type == "condonacion":
+        tuition.waive_current(db, user, request.student_code, data.calendar, note)
 
     current = now()
     if request.status == "enviada":
@@ -248,6 +255,8 @@ def resolve(db: Session, user: AuthUser, request_id: str, decision: str, note: s
     request.status = decision
     request.events.append(RequestEvent(status=decision, at=current, by_code=user.code, by_label=user.name, note=note or None))
     db.flush()
+    # Un trámite rechazado deja de cobrarse en la colegiatura.
+    tuition.sync(db, request.student_code)
 
     if decision == "aprobada" and request.document_details is not None and request.type not in CERTIFIED_COPY_TYPES:
         as_json = Data.request_json(request)
@@ -269,9 +278,6 @@ def snapshot(data: Data, code: str) -> dict:
         raise ApiError(404, "El alumno no existe.")
     kardex = student.kardex_view(data, code)
     class_views = student.classes(data, code)
-    rows = [r for c in kardex["calendars"] for r in c["rows"]]
-    approved = {r["course"]["key"] for r in rows if r["passed"]}
-    failed = list(dict.fromkeys(r["course"]["name"] for r in rows if r["course"]["key"] not in approved))
     return {
         "code": code,
         "name": data.name(code),
@@ -282,7 +288,7 @@ def snapshot(data: Data, code: str) -> dict:
         "approvedCredits": kardex["approvedCredits"],
         "requiredCredits": kardex["requiredCredits"],
         "enrolledCount": len(class_views),
-        "failedPending": failed,
+        "failedPending": [c["name"] for c in student.failed_pending(data, code)],
     }
 
 
@@ -290,22 +296,50 @@ def risk_alerts(data: Data) -> list[dict]:
     """
     `admin.riskAlerts`: promedio < 60 en alguna clase, ≥ 2 actividades
     faltantes o reprobadas sin acreditar. Primero los que no tienen caso
-    activo y los que acumulan más motivos.
+    activo y los que acumulan más motivos. Carga todo por lotes: con las vistas
+    de cada alumno serían miles de consultas y la pantalla no llegaría a abrir.
     """
     open_cases = {}
     for c in data.cases(Case.status != "resuelto", Case.student_code.is_not(None)):
         open_cases.setdefault(c.student_code, c.id)
+
+    groups = {g["id"]: g for g in data.groups(ClassGroup.lms_opened_at.is_not(None))}
+    tasks_by_group: dict[str, list[dict]] = {}
+    for task in data.tasks(list(groups)):
+        tasks_by_group.setdefault(task["classId"], []).append(task)
+    task_ids = [t["id"] for tasks in tasks_by_group.values() for t in tasks]
+    subs: dict[str, dict[str, dict]] = {}
+    for sub in data.submissions(task_ids):
+        subs.setdefault(sub["studentCode"], {})[sub["taskId"]] = sub
+    classes: dict[str, list[str]] = {}
+    for code, nrc in data.db.execute(
+        select(Enrollment.student_code, Enrollment.nrc)
+        .where(Enrollment.status == "inscrito", Enrollment.lms_joined_at.is_not(None), Enrollment.nrc.in_(list(groups)))
+        .order_by(Enrollment.nrc)
+    ):
+        classes.setdefault(code, []).append(nrc)
+    kardex: dict[str, list[KardexEntry]] = {}
+    for k in data.db.scalars(select(KardexEntry).order_by(KardexEntry.calendar, KardexEntry.id)):
+        kardex.setdefault(k.student_code, []).append(k)
+
+    current = now()
     alerts = []
     for s in data.directory:
         reasons = []
-        for view in student.classes(data, s["code"]):
-            avg = view["grades"]["currentAverage"]
+        mine = subs.get(s["code"], {})
+        missing = 0
+        for nrc in classes.get(s["code"], []):
+            tasks = tasks_by_group.get(nrc, [])
+            avg = class_grade_summary(tasks, mine)["currentAverage"]
             if avg is not None and avg < 60:
-                reasons.append(f"Promedio de {avg:.1f} en {view['course']['name']}")
-        missing = sum(1 for t in student.tasks(data, s["code"]) if t["status"] == "faltante")
+                reasons.append(f"Promedio de {avg:.1f} en {data.course(groups[nrc]['courseKey'])['name']}")
+            missing += sum(1 for t in tasks if student_task_status(t, mine.get(t["id"]), current) == "faltante")
         if missing >= MISSING_THRESHOLD:
             reasons.append(f"{missing} actividades faltantes en el calendario")
-        reasons += [f"Reprobada sin acreditar: {name}" for name in snapshot(data, s["code"])["failedPending"]]
+        entries = kardex.get(s["code"], [])
+        approved = {k.course_key for k in entries if is_passing(k.grade)}
+        failed = dict.fromkeys(data.course(k.course_key)["name"] for k in entries if k.course_key not in approved)
+        reasons += [f"Reprobada sin acreditar: {name}" for name in failed]
         if reasons:
             alerts.append({"studentCode": s["code"], "studentName": s["name"], "reasons": reasons, "openCaseId": open_cases.get(s["code"])})
     return sorted(alerts, key=lambda a: (a["openCaseId"] is not None, -len(a["reasons"])))

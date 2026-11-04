@@ -19,12 +19,12 @@ import { NowCard, TodayCard } from "@/components/student/now-next-card";
 import { TaskListItem } from "@/components/student/task-list-item";
 import { CountUp } from "@/components/portal/ui/count-up";
 import { EmptyNote, ProgressBar, RowList, SectionCard } from "@/components/portal/ui/primitives";
-import { REQUEST_STATUS, REQUEST_TYPES } from "@/config/request-types";
+import { REQUEST_STATUS } from "@/config/request-types";
 import { isActionable } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
 import { formatLongDate, minutesInTimeZone, weekdayInTimeZone } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getInvitations, getKardexView, getSchedule, getStudentProfile, getStudentRequests, getStudentTasks } from "@/services/student";
+import { getInvitations, getKardexView, getRequestCatalog, getSchedule, getStudentProfile, getStudentRequests, getStudentTasks } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Inicio · Alumno" };
@@ -61,6 +61,7 @@ export default async function AlumnoDashboardPage() {
   const now = new Date();
   const nowMinutes = minutesInTimeZone(now);
 
+  const catalog = await getRequestCatalog();
   const [profile, kardex, tasks, requests, schedule, invitations] = await Promise.all([
     getStudentProfile(),
     getKardexView(),
@@ -121,7 +122,7 @@ export default async function AlumnoDashboardPage() {
               <CountUp value={openRequests.length} className={numberClass} />
               <p className="truncate text-[13px] text-muted-foreground">
                 {openRequests[0]
-                  ? `${REQUEST_TYPES[openRequests[0].details.type].title} ${REQUEST_STATUS[openRequests[0].status].label.toLowerCase()}`
+                  ? `${catalog[openRequests[0].details.type].title} ${REQUEST_STATUS[openRequests[0].status].label.toLowerCase()}`
                   : "Nada en revisión"}
               </p>
             </Stat>

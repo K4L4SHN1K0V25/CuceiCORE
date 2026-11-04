@@ -25,6 +25,7 @@ import { PortalPageTransition } from "@/components/portal/portal-page-transition
 import { PortalTabBar } from "@/components/portal/portal-tab-bar";
 import { cn, getInitials } from "@/lib/utils";
 import { getNotifications } from "@/services/notifications";
+import { getRequestCatalog } from "@/services/student";
 import type { Role } from "@/types/roles";
 import type { User } from "@/types/user";
 
@@ -63,8 +64,11 @@ const SEARCH_FIELD =
   "h-8 rounded-[9px] border-0 bg-foreground/[0.06] px-2.5 text-[13px] font-normal shadow-none hover:bg-foreground/[0.09] dark:bg-white/[0.07]";
 
 export async function PortalShell({ role, user, badges, extra, userDetail, avatarClassName = "bg-primary text-primary-foreground", topBar, width = "page", children }: PortalShellProps) {
-  const nav = { role, badges, extra };
   const notifications = await getNotifications();
+  // El contador del correo es igual en los tres portales (la ruta base coincide con el rol).
+  const nav = { role, badges: { ...badges, [`/${role}/correo`]: notifications.mailUnread }, extra };
+  // Trámites habilitados, para buscarlos con Ctrl+K (solo quien tiene rol de alumno).
+  const requestTypes = user.roles.includes("alumno") ? Object.values(await getRequestCatalog()).filter((t) => t.isEnabled).map(({ type, title }) => ({ type, title })) : [];
 
   return (
     <div data-portal={role} className="flex min-h-svh bg-background text-foreground">
@@ -90,7 +94,7 @@ export async function PortalShell({ role, user, badges, extra, userDetail, avata
         {/* Sin barra superior, la búsqueda vive aquí */}
         {!topBar && (
           <div className="px-0.5 pb-1 [&>button]:w-full">
-            <CommandPalette roles={user.roles} triggerClassName={cn(SEARCH_FIELD, "w-full")} />
+            <CommandPalette roles={user.roles} requestTypes={requestTypes} triggerClassName={cn(SEARCH_FIELD, "w-full")} />
           </div>
         )}
         <div className="-mx-1 flex-1 overflow-y-auto px-1 pb-4">
@@ -137,7 +141,7 @@ export async function PortalShell({ role, user, badges, extra, userDetail, avata
           </span>
           {/* Búsqueda (Ctrl+K): campo a la izquierda en escritorio, ícono en móvil */}
           <div className="ml-auto md:ml-0">
-            <CommandPalette roles={user.roles} triggerClassName={cn(SEARCH_FIELD, "w-72")} />
+            <CommandPalette roles={user.roles} requestTypes={requestTypes} triggerClassName={cn(SEARCH_FIELD, "w-72")} />
           </div>
           {topBar && <p className="ml-auto hidden text-[13px] text-muted-foreground first-letter:uppercase md:block">{topBar}</p>}
           {/* Sin barra superior, en escritorio la campana va junto a la tarjeta del usuario (esta barra se oculta) */}

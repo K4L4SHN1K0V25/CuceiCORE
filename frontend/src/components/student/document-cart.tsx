@@ -21,11 +21,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, REQUEST_PURPOSES, REQUEST_TYPES } from "@/config/request-types";
+import { CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, REQUEST_PURPOSES } from "@/config/request-types";
 import { createDocuments, type ActionState } from "@/lib/actions/student";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { DocumentType } from "@/types/requests";
+import type { DocumentType, RequestCatalog } from "@/types/requests";
 
 const INITIAL: ActionState = {};
 
@@ -35,14 +35,14 @@ function daysLabel(days: number): string {
 }
 
 /** Carrito de documentos; `preselected` llega marcado (p. ej. desde la paleta de comandos). */
-export function DocumentCart({ preselected, asideFooter }: { preselected?: DocumentType; asideFooter?: React.ReactNode }) {
+export function DocumentCart({ catalog, preselected, asideFooter }: { catalog: RequestCatalog; preselected?: DocumentType; asideFooter?: React.ReactNode }) {
   const [state, formAction, isPending] = useActionState(createDocuments, INITIAL);
   const [, startTransition] = useTransition();
   // Documento marcado → cantidad de copias.
   const [cart, setCart] = useState<Partial<Record<DocumentType, number>>>(preselected ? { [preselected]: 1 } : {});
 
   const chosen = DOCUMENT_TYPES.filter((t) => cart[t] !== undefined);
-  const total = chosen.reduce((sum, t) => sum + REQUEST_TYPES[t].cost * (cart[t] ?? 1), 0);
+  const total = chosen.reduce((sum, t) => sum + catalog[t].cost * (cart[t] ?? 1), 0);
 
   /** Marca o desmarca un documento (al marcarlo empieza con 1 copia). */
   const toggle = (type: DocumentType, checked: boolean) =>
@@ -72,8 +72,8 @@ export function DocumentCart({ preselected, asideFooter }: { preselected?: Docum
       <fieldset className="st-surface min-w-0 overflow-hidden py-1">
         <legend className="sr-only">Marca los documentos que necesitas</legend>
         <ul className="st-stagger divide-y divide-border [&>li]:ml-5 [&>li>*]:-ml-5">
-          {DOCUMENT_TYPES.map((type) => {
-            const info = REQUEST_TYPES[type];
+          {DOCUMENT_TYPES.filter((type) => catalog[type].isEnabled).map((type) => {
+            const info = catalog[type];
             const checked = cart[type] !== undefined;
             return (
               <li key={type}>
@@ -121,10 +121,10 @@ export function DocumentCart({ preselected, asideFooter }: { preselected?: Docum
           <ul className="flex flex-col gap-2.5">
             {chosen.map((type) => (
               <li key={type} className="flex items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1">{REQUEST_TYPES[type].title}</span>
+                <span className="min-w-0 flex-1">{catalog[type].title}</span>
                 <NativeSelect
                   name={`copies-${type}`}
-                  aria-label={`Cantidad de ${REQUEST_TYPES[type].title}`}
+                  aria-label={`Cantidad de ${catalog[type].title}`}
                   value={cart[type] ?? 1}
                   onChange={(e) => setCart((c) => ({ ...c, [type]: Number(e.target.value) }))}
                   className="w-16"
@@ -136,11 +136,12 @@ export function DocumentCart({ preselected, asideFooter }: { preselected?: Docum
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <span className="w-14 text-right tabular-nums">{formatCurrency(REQUEST_TYPES[type].cost * (cart[type] ?? 1))}</span>
+                <span className="w-14 text-right tabular-nums">{formatCurrency(catalog[type].cost * (cart[type] ?? 1))}</span>
               </li>
             ))}
           </ul>
         )}
+        {chosen.length > 0 && <p className="text-xs text-muted-foreground">El importe se suma a tu orden de colegiatura.</p>}
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="purpose" className="text-[13px] font-normal text-muted-foreground">

@@ -21,8 +21,8 @@ import { newRequestHref, REQUEST_TYPES } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getAltaOptions, getBajaOptions } from "@/services/student";
-import type { DocumentType, RequestType } from "@/types/requests";
+import { getAltaOptions, getBajaOptions, getRequestCatalog } from "@/services/student";
+import type { ArticleType, DocumentType, RequestType } from "@/types/requests";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Nueva solicitud" };
@@ -42,9 +42,11 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
   const { tipo } = await searchParams;
   if (!isRequestType(tipo)) redirect("/alumno/tramites");
   const category = REQUEST_TYPES[tipo].category;
-  if (category === "documento" || tipo === "credencial") redirect(newRequestHref(tipo));
+  if (category === "documento" || category === "articulo" || tipo === "credencial") redirect(newRequestHref(tipo));
 
-  const info = REQUEST_TYPES[tipo];
+  const info = (await getRequestCatalog())[tipo];
+  // Deshabilitado en el catálogo: no se ofrece (la API también lo rechaza).
+  if (!info.isEnabled) redirect("/alumno/tramites");
   const isEnrollment = tipo === "alta-materia" || tipo === "baja-materia";
 
   // Solo se calculan las opciones que el tipo elegido necesita.
@@ -94,7 +96,7 @@ export default async function NewRequestPage({ searchParams }: PageProps) {
         <section className="st-surface min-w-0 p-5 sm:p-6">
           <h2 className="text-[19px] font-semibold tracking-[-0.012em]">{info.title}</h2>
           <p className="mb-5 text-[13px] text-muted-foreground">{info.description}</p>
-          <RequestForm type={tipo as Exclude<RequestType, DocumentType | "credencial">} altaOptions={altaOptions} bajaOptions={bajaOptions} />
+          <RequestForm type={tipo as Exclude<RequestType, DocumentType | ArticleType | "credencial">} altaOptions={altaOptions} bajaOptions={bajaOptions} />
         </section>
 
         {/* Resumen del trámite */}

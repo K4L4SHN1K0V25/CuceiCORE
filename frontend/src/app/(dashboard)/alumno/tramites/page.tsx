@@ -15,11 +15,11 @@ import Link from "next/link";
 import { ArrowLeftRight, CircleCheck, FileDown, FileText, KeyRound, UsersRound } from "lucide-react";
 
 import { Chip, EmptyNote, IconTile, Row, RowList, SectionCard, type ChipTone } from "@/components/portal/ui/primitives";
-import { REQUEST_STATUS, REQUEST_TYPES, responseNote } from "@/config/request-types";
+import { REQUEST_STATUS, responseNote } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatDate } from "@/lib/format";
-import { getStudentProfile, getStudentRequests } from "@/services/student";
-import type { RequestStatus, StudentRequest } from "@/types/requests";
+import { getRequestCatalog, getStudentProfile, getStudentRequests } from "@/services/student";
+import type { RequestCatalog, RequestStatus, StudentRequest } from "@/types/requests";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Mis solicitudes" };
@@ -38,8 +38,8 @@ const STATUS_TONE: Record<RequestStatus, ChipTone> = {
 };
 
 /** "2 x Constancia con horario" para documentos; el título del trámite en los demás. */
-function requestLabel(r: StudentRequest): string {
-  const title = REQUEST_TYPES[r.details.type].title;
+function requestLabel(r: StudentRequest, catalog: RequestCatalog): string {
+  const title = catalog[r.details.type].title;
   return "copies" in r.details ? `${r.details.copies} x ${title}` : title;
 }
 
@@ -47,7 +47,7 @@ function requestLabel(r: StudentRequest): string {
 export default async function StudentRequestsPage({ searchParams }: PageProps) {
   await requireRole("alumno");
   const { enviadas } = await searchParams;
-  const [profile, requests] = await Promise.all([getStudentProfile(), getStudentRequests()]);
+  const [profile, requests, catalog] = await Promise.all([getStudentProfile(), getStudentRequests(), getRequestCatalog()]);
   // Solo se anuncian folios que de verdad son del alumno (el parámetro llega por URL)
   const sent = (enviadas ?? "").split(",").filter((id) => requests.some((r) => r.id === id));
 
@@ -77,7 +77,7 @@ export default async function StudentRequestsPage({ searchParams }: PageProps) {
                 return (
                   <li key={r.id} className="flex items-center gap-3 px-5 py-3">
                     <Link href={`/alumno/tramites/${r.id}`} className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
-                      <span className="block truncate text-[15px] font-semibold hover:underline">{requestLabel(r)}</span>
+                      <span className="block truncate text-[15px] font-semibold hover:underline">{requestLabel(r, catalog)}</span>
                       <span className="block text-[13px] text-muted-foreground tabular-nums">
                         {r.id} · {formatDate(r.createdAt)}
                       </span>
@@ -111,7 +111,7 @@ export default async function StudentRequestsPage({ searchParams }: PageProps) {
                   ["Ingreso", profile.admissionCalendar],
                   ["Carrera", profile.career],
                   ["Semestre", `${profile.currentSemester}.º`],
-                  ["Estatus", `Alumno ${profile.status.toLowerCase()}`],
+                  ["Estatus", profile.status],
                 ].map(([label, value], i) => (
                   <div key={label} className={`ml-5 flex justify-between gap-4 py-2.5 pr-5 ${i > 0 ? "border-t border-border" : ""}`}>
                     <dt className="text-muted-foreground">{label}</dt>

@@ -7,13 +7,14 @@ Diseño: docs/PropuestaBASEDATOS.md §3.4 y §6 (sección ADM).
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     CHAR,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -27,6 +28,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import SCHEMA_ADM, Base, check_in
@@ -41,26 +43,32 @@ DOCUMENT_TYPES = (
 #: Copias certificadas de documentos del archivo: solo se entregan impresas y no generan PDF.
 CERTIFIED_COPY_TYPES = ("copia-acta", "copia-certificado", "copia-dictamen")
 #: Solicitudes varias y aclaraciones (frontend: INQUIRY_TYPES).
-INQUIRY_TYPES = ("aclaracion-estatus", "oportunidad", "recuperacion-nip", "baja-voluntaria", "uniqueid")
+INQUIRY_TYPES = ("aclaracion-estatus", "condonacion", "recuperacion-nip", "baja-voluntaria", "uniqueid")
+#: Trámites del Reglamento General de Evaluación y Promoción de Alumnos (frontend: ArticleType).
+ARTICLE_TYPES = ("articulo-33", "articulo-34", "articulo-35")
 #: Opciones de cada solicitud varia, como la segunda lista de SIATCE (frontend: INQUIRY_OPTIONS).
 INQUIRY_OPTIONS = {
     "aclaracion-estatus": {
         "articulo-34": "Alumno en artículo 34", "articulo-33": "Baja por artículo 33",
         "baja-administrativa": "Baja administrativa", "egresado": "Egresado",
     },
-    "oportunidad": {"articulo-33": "Por artículo 33", "articulo-34": "Por artículo 34"},
+    "condonacion": {"economica": "Situación económica", "salud": "Enfermedad o accidente", "familiar": "Situación familiar"},
     "recuperacion-nip": {"olvido": "Olvidé mi NIP", "bloqueo": "Mi cuenta de SIIAU está bloqueada"},
     "baja-voluntaria": {"temporal": "Baja temporal", "definitiva": "Baja definitiva con retiro de documentos"},
     "uniqueid": {"nuevo": "Primera vez", "reposicion": "Reposición o restablecimiento"},
 }
 #: Trámites disponibles (frontend: RequestType).
-REQUEST_TYPES = (*DOCUMENT_TYPES, *INQUIRY_TYPES, "credencial", "alta-materia", "baja-materia")
+REQUEST_TYPES = (*DOCUMENT_TYPES, *INQUIRY_TYPES, *ARTICLE_TYPES, "credencial", "alta-materia", "baja-materia")
 #: Grupo de cada trámite en el portal (frontend: RequestCategory).
-REQUEST_CATEGORIES = ("documento", "aclaracion", "credencial", "inscripcion")
+REQUEST_CATEGORIES = ("documento", "aclaracion", "articulo", "credencial", "inscripcion")
 #: Ciclo de vida de una solicitud (frontend: RequestStatus).
 REQUEST_STATUSES = ("enviada", "en-revision", "aprobada", "rechazada", "cancelada")
 #: Formato de entrega de un documento (frontend: DeliveryFormat).
 DELIVERY_FORMATS = ("digital", "impreso")
+#: Estado de una orden de pago de colegiatura; "vencida" no se guarda: se deriva de la fecha límite.
+TUITION_STATUSES = ("pendiente", "por-conciliar", "pagada", "condonada")
+#: Cómo se pagó una orden: tarjeta se acredita al momento; transferencia y banco esperan conciliación.
+PAYMENT_METHODS = ("tarjeta", "transferencia", "banco", "ventanilla")
 #: Áreas que atienden casos (frontend: CaseCategory).
 CASE_CATEGORIES = ("control-escolar", "coordinacion", "tutorias")
 #: Urgencia de un caso (frontend: CasePriority).
@@ -102,8 +110,8 @@ class Request(Base):
     """
     Solicitud de trámite (datos comunes). Los datos propios de cada tipo están
     en `document_details` (constancias, copias, kardex), `inquiry_details`
-    (aclaraciones), `credential_details` (credencial) o `enrollment_details`
-    (alta, baja).
+    (aclaraciones), `article_details` (artículos 33, 34 y 35),
+    `credential_details` (credencial) o `enrollment_details` (alta, baja).
     """
 
     __tablename__ = "requests"
@@ -141,6 +149,9 @@ class Request(Base):
         cascade="all, delete-orphan", passive_deletes=True
     )
     credential_details: Mapped[RequestCredentialDetails | None] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    article_details: Mapped[RequestArticleDetails | None] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
     #: Línea de tiempo, de la más antigua a la más reciente.
@@ -214,6 +225,23 @@ class RequestCredentialDetails(Base):
     id_card_file_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("lms.files.id"))
 
 
+class RequestArticleDetails(Base):
+    """Detalle de una solicitud por artículo 33, 34 o 35: materias adeudadas, escrito y dictamen."""
+
+    __tablename__ = "request_article_details"
+    __table_args__ = ({"schema": SCHEMA_ADM},)
+
+    request_id: Mapped[str] = mapped_column(
+        String(13), ForeignKey("adm.requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: Materias que adeudaba al solicitar: [{key, name}] (copia fija, el kardex puede cambiar).
+    courses: Mapped[list] = mapped_column(JSONB)
+    #: Escrito del alumno con sus argumentos.
+    message: Mapped[str] = mapped_column(String(2000))
+    #: Número de dictamen del Consejo de Centro (artículos 34 y 35 aprobados).
+    dictamen: Mapped[str | None] = mapped_column(String(40))
+
+
 class RequestEvent(Base):
     """Cambio de estado de una solicitud (una fila por transición)."""
 
@@ -232,6 +260,99 @@ class RequestEvent(Base):
     #: Lo que ve el alumno: 'Control Escolar' o su propio nombre.
     by_label: Mapped[str] = mapped_column(String(120))
     #: Comentario opcional (obligatorio al rechazar; lo valida el servicio).
+    note: Mapped[str | None] = mapped_column(String(500))
+
+
+class StudentStatusEvent(Base):
+    """Cambio de la situación escolar de un alumno: quién, cuándo, por qué y por qué trámite."""
+
+    __tablename__ = "student_status_events"
+    __table_args__ = (
+        Index("ix_student_status_events_student_code", "student_code", "at"),
+        {"schema": SCHEMA_ADM},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    student_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+    previous_status: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    by_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+    by_label: Mapped[str] = mapped_column(String(120))
+    note: Mapped[str] = mapped_column(String(500))
+    #: Solicitud que originó el cambio; None si lo aplicó directamente el administrativo.
+    request_id: Mapped[str | None] = mapped_column(String(13), ForeignKey("adm.requests.id", ondelete="SET NULL"))
+
+
+class TuitionPeriod(Base):
+    """Aranceles y fecha límite de la colegiatura de un calendario (los define el administrativo)."""
+
+    __tablename__ = "tuition_periods"
+    __table_args__ = (
+        CheckConstraint("tuition_amount >= 0 AND hologram_amount >= 0", name="amounts"),
+        {"schema": SCHEMA_ADM},
+    )
+
+    calendar: Mapped[str] = mapped_column(CHAR(5), ForeignKey("acad.calendars.code"), primary_key=True)
+    tuition_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    hologram_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    due_on: Mapped[date] = mapped_column(Date)
+
+
+class TuitionOrder(Base):
+    """Orden de pago de un alumno en un calendario, con sus importes y su fecha límite propios."""
+
+    __tablename__ = "tuition_orders"
+    __table_args__ = (
+        CheckConstraint(check_in("status", TUITION_STATUSES), name="status"),
+        CheckConstraint("method IS NULL OR " + check_in("method", PAYMENT_METHODS), name="method"),
+        CheckConstraint("id ~ '^OP-[0-9]{4}-[0-9]{5}$'", name="id"),
+        # Una sola orden por alumno y calendario: generar dos veces no duplica cobros.
+        UniqueConstraint("student_code", "calendar"),
+        Index("ix_tuition_orders_calendar", "calendar", "status"),
+        {"schema": SCHEMA_ADM},
+    )
+
+    #: Folio, p. ej. 'OP-2026-00003' (se genera con core.next_folio).
+    id: Mapped[str] = mapped_column(String(13), primary_key=True)
+    student_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code"))
+    calendar: Mapped[str] = mapped_column(CHAR(5), ForeignKey("acad.calendars.code"))
+    tuition_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    hologram_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    #: Fecha límite de esta orden (una prórroga solo mueve la del alumno).
+    due_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(13), server_default=text("'pendiente'"))
+    method: Mapped[str | None] = mapped_column(String(13))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    #: Lo acreditado y lo condonado: el saldo sale de restarlos a la colegiatura
+    #: más los trámites con costo del calendario, que pueden aumentar después de pagar.
+    paid_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2), server_default=text("0"))
+    waived_amount: Mapped[Decimal] = mapped_column(Numeric(8, 2), server_default=text("0"))
+    #: Importe del pago por conciliar; lo que se pida mientras tanto no entra en él.
+    reported_amount: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
+
+    #: Línea de tiempo, de la más antigua a la más reciente.
+    events: Mapped[list[TuitionEvent]] = relationship(
+        order_by="TuitionEvent.at", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class TuitionEvent(Base):
+    """Movimiento de una orden de pago (auditoría: emisión, pago, conciliación, prórroga, condonación)."""
+
+    __tablename__ = "tuition_events"
+    __table_args__ = (
+        Index("ix_tuition_events_order_id", "order_id", "at"),
+        {"schema": SCHEMA_ADM},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    order_id: Mapped[str] = mapped_column(String(13), ForeignKey("adm.tuition_orders.id", ondelete="CASCADE"))
+    #: Texto del movimiento, p. ej. 'Pago conciliado'.
+    title: Mapped[str] = mapped_column(String(80))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    by_label: Mapped[str] = mapped_column(String(120))
     note: Mapped[str | None] = mapped_column(String(500))
 
 

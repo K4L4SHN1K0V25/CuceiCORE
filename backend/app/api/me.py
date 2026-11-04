@@ -9,8 +9,8 @@ from app.core import storage
 from app.core.deps import DB, Alumno
 from app.core.errors import ApiError
 from app.models import File
-from app.schemas.bodies import DocumentBatchBody, RegisterBody, TutorMessageBody, parse_request_details
-from app.services import documents, offer, student
+from app.schemas.bodies import DocumentBatchBody, PayTuitionBody, RegisterBody, TutorMessageBody, parse_request_details
+from app.services import documents, offer, standing, student, tuition
 from app.services.data import Data
 
 router = APIRouter(prefix="/me", tags=["alumno"])
@@ -112,14 +112,18 @@ def request_detail(request_id: str, user: Alumno, db: DB):
 
 @router.post("/requests", status_code=201)
 def create_request(user: Alumno, db: DB, body: dict = Body(...)):
-    """Crea una solicitud (`RequestDetails`, unión por `type`)."""
-    return student.create_request(db, user, parse_request_details(body))
+    """Crea una solicitud (`RequestDetails`, unión por `type`); si tiene costo, se suma a la colegiatura."""
+    created = student.create_request(db, user, parse_request_details(body))
+    tuition.sync(db, user.code)
+    return created
 
 
 @router.post("/requests/documents", status_code=201)
 def create_documents(body: DocumentBatchBody, user: Alumno, db: DB):
     """Varios documentos a la vez (una solicitud por documento): `StudentRequest[]`."""
-    return student.create_documents(db, user, body.model_dump())
+    created = student.create_documents(db, user, body.model_dump())
+    tuition.sync(db, user.code)
+    return created
 
 
 @router.post("/requests/credential", status_code=201)
@@ -130,13 +134,17 @@ async def create_credential(request: Request, user: Alumno, db: DB):
         _, files = await read_uploads(request, field)
         if files:
             uploads[field] = files[0]
-    return student.create_credential(db, user, uploads)
+    created = student.create_credential(db, user, uploads)
+    tuition.sync(db, user.code)
+    return created
 
 
 @router.post("/requests/{request_id}/cancel")
 def cancel_request(request_id: str, user: Alumno, db: DB):
-    """Cancela una solicitud "enviada"."""
-    return student.cancel_request(db, user, request_id)
+    """Cancela una solicitud "enviada"; deja de cobrarse en la colegiatura."""
+    cancelled = student.cancel_request(db, user, request_id)
+    tuition.sync(db, user.code)
+    return cancelled
 
 
 @router.get("/requests/{request_id}/document")
@@ -185,6 +193,38 @@ def baja_options(user: Alumno, db: DB):
     """Grupos inscritos."""
     return student.baja_options(Data(db), user.code)
 
+
+
+# ============================================================ Situación escolar y colegiatura (Fase 11)
+
+
+@router.get("/standing")
+def my_standing(user: Alumno, db: DB):
+    """`AcademicStanding`: situación, materias adeudadas y qué artículo puede pedir."""
+    return standing.view(Data(db), user.code)
+
+
+@router.get("/tuition")
+def my_tuition(user: Alumno, db: DB):
+    """`TuitionView`: orden del calendario en curso y pagos anteriores."""
+    return tuition.student_view(Data(db), user.code)
+
+
+@router.post("/tuition/pay")
+def pay_tuition(body: PayTuitionBody, user: Alumno, db: DB):
+    """Paga la orden en curso: tarjeta se acredita; transferencia y banco quedan por conciliar."""
+    return tuition.pay(db, user, body.method)
+
+
+@router.get("/tuition/{order_id}/receipt")
+def tuition_receipt(order_id: str, user: Alumno, db: DB) -> Response:
+    """Orden de pago o comprobante en PDF (404 si es de otra persona)."""
+    data = Data(db)
+    pdf = documents.render_pdf(tuition.receipt_lines(data, tuition.own_order(data, user.code, order_id)))
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="colegiatura-{order_id}.pdf"',
+        "Cache-Control": "private, no-store",
+    })
 
 
 # ============================================================ Registro de materias (Fase 10)

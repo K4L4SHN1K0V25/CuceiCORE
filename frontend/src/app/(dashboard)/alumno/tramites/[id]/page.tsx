@@ -17,11 +17,11 @@ import { Check, ChevronLeft, FileDown, Receipt, X } from "lucide-react";
 import { RequestDetailsList, RequestResponse, RequestTimeline } from "@/components/shared/request-info";
 import { CancelRequestButton } from "@/components/student/cancel-request-button";
 import { SectionCard } from "@/components/portal/ui/primitives";
-import { hasPrintableDocument, REQUEST_STATUS, REQUEST_TYPES } from "@/config/request-types";
+import { hasPrintableDocument, REQUEST_STATUS } from "@/config/request-types";
 import { requireRole } from "@/lib/auth/dal";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getStudentRequest } from "@/services/student";
+import { getRequestCatalog, getStudentRequest } from "@/services/student";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -40,7 +40,7 @@ export default async function StudentRequestDetailPage({ params }: PageProps) {
   const request = await getStudentRequest(id);
   if (!request) notFound();
 
-  const info = REQUEST_TYPES[request.details.type];
+  const info = (await getRequestCatalog())[request.details.type];
   // Solo las constancias y el kardex generan un documento que se puede ver
   const hasDocument = request.status === "aprobada" && hasPrintableDocument(request.details.type);
   // Paso alcanzado en el rastreador (0 enviada, 1 en revisión, 2 resuelta)

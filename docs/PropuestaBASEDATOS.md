@@ -1,10 +1,10 @@
 # PropuestaBASEDATOS.md — Diseño de la base de datos de CuceiCORE
 
-Modelo relacional de CuceiCORE en **PostgreSQL 18** (`postgres:18` en el `docker-compose`; funciona desde la 16) para el backend de CuceiCORE (FastAPI + SQLAlchemy + Alembic). El diseño parte de lo que el frontend ya usa: los tipos de `frontend/src/types/`, los datos de `frontend/src/mocks/` y las reglas de negocio de `PropuestaBACKEND.md` §6 y §8.
+Modelo relacional de CuceiCORE en **PostgreSQL 18** (`postgres:18` en el `docker-compose`; funciona desde la 16) para el backend de CuceiCORE (FastAPI + SQLAlchemy + Alembic). El diseño parte de lo que el frontend ya usa: los tipos de `frontend/src/types/`, los datos de `backend/db/seed/mock-data.json` y las reglas de negocio de `PropuestaBACKEND.md` §6 y §8.
 
 > **Estado: implementado.** Los modelos están en `backend/app/models/`, la migración inicial en `backend/migrations/versions/` y el seed en `backend/app/db/seed.py`. `docker compose up -d --build db pgadmin` levanta la base migrada y con los datos de prueba (§11).
 
-> **Relación con `PropuestaBACKEND.md` §5.** Aquel apartado tiene un esquema preliminar escrito para SQL Server. Este documento lo **sustituye**: cambia el motor a PostgreSQL, normaliza lo que allá quedaba como texto o JSON, agrega seguridad (sesiones e intentos de acceso) y deja lista la base para sumar otras carreras. Las diferencias están en la §9.
+> **Relación con `PropuestaBACKEND.md` §5.** Este documento sustituye al esquema preliminar para SQL Server que hubo allá: cambia el motor a PostgreSQL, normaliza lo que allá quedaba como texto o JSON, agrega seguridad (sesiones e intentos de acceso) y deja lista la base para sumar otras carreras. Las diferencias están en la §9.
 
 ---
 
@@ -40,7 +40,7 @@ Modelo relacional de CuceiCORE en **PostgreSQL 18** (`postgres:18` en el `docker
 | **Valores iguales a los del frontend** | Los valores de los `CHECK` son las mismas cadenas que usan los tipos de TypeScript (`'en-revision'`, `'Baja temporal'`, `'Práctica'`…), así la API no traduce nada. |
 | **`updated_at` automático** | Un trigger (`core.set_updated_at`) actualiza la columna en cada `UPDATE`, sin depender de que el backend lo recuerde. |
 
-**Tamaño:** 4 esquemas, 36 tablas, 4 vistas, 3 funciones, 6 triggers y 1 secuencia.
+**Tamaño:** 4 esquemas, 45 tablas, 4 vistas, 3 funciones, 6 triggers y 1 secuencia.
 
 ---
 
@@ -504,6 +504,22 @@ erDiagram
         varchar text
     }
 ```
+
+---
+
+### 3.4.0 Correo interno (migración `e2c6f4a8b1d3`)
+
+`core.mails`: remitente (`NULL` = sistema), destinatario, asunto, cuerpo, `file_paths` (arreglo de claves de almacenamiento), `created_at` y `read_at`. Un envío de 1 a N personas deja una fila por destinatario, con el mismo remitente y `created_at`. La migración copia los avisos existentes de `core.notifications`.
+
+### 3.4.1 Artículos y colegiatura (Fase 11, migración `d9a3b5c7e1f2`)
+
+- `adm.request_article_details` (1 : 1 con `requests`): `courses` JSONB con las materias adeudadas al solicitar, `message` y `dictamen`.
+- `adm.student_status_events`: historial de `acad.student_profiles.status` (anterior, nuevo, quién, motivo y solicitud de origen).
+- `adm.tuition_periods` (PK `calendar`): importes y fecha límite del calendario.
+- `adm.tuition_orders`: orden por alumno y calendario (`UNIQUE (student_code, calendar)`), con importes y fecha propios; `adm.tuition_events` es su bitácora. La migración `f7c2a9e4b1d6` agrega `paid_amount`, `waived_amount` y `reported_amount`: los trámites con costo no se copian a la orden, se suman al leerla.
+- `core.areas` agrega la Comisión de Educación y la Comisión de Condonaciones y Becas; `core.notifications.kind` agrega `pago` y `situacion`; `adm.request_types` cambia `oportunidad` por `condonacion` y los artículos (la migración convierte las solicitudes existentes).
+
+- `core.news` (migración `e5b1c8d4a7f3`): noticias públicas del carrusel del login (`section`, `title`, `summary`, `href` solo `http(s)`, `is_published`).
 
 ---
 
@@ -1077,7 +1093,8 @@ CREATE TABLE adm.request_types (
   CONSTRAINT ck_request_types_type
     CHECK (type IN ('copia-acta','copia-certificado','copia-dictamen','constancia-calificaciones','constancia-horario',
                     'constancia-ficha','constancia-beca','constancia-estudios','kardex-certificado',
-                    'aclaracion-estatus','oportunidad','recuperacion-nip','baja-voluntaria','uniqueid',
+                    'aclaracion-estatus','condonacion','recuperacion-nip','baja-voluntaria','uniqueid',
+                    'articulo-33','articulo-34','articulo-35',
                     'credencial','alta-materia','baja-materia'))
 );
 
@@ -1518,25 +1535,25 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 
 | Tipo o dato del frontend | Archivo | Tablas |
 |---|---|---|
-| `User` (+ `password` del mock) | `types/user.ts`, `mocks/users.ts` | `core.users` + `core.user_roles`. `department` = `core.areas.name`; para alumnos (`area_id` NULL) es `careers.name` de su perfil |
-| `StudentProfile` | `types/academic.ts`, `mocks/data/students.ts` | `acad.student_profiles` (+ `careers.name` como `career` y `users.name` del tutor como `tutor`) |
-| `StudentSummary` / `CLASSMATES` | `mocks/data/students.ts` | `core.users` sin contraseña + rol `alumno` |
-| `Course` | `mocks/data/curriculum.ts` | `acad.courses` + `acad.curriculum` + `acad.course_prerequisites` |
-| `KardexEntry` | `mocks/data/students.ts` | `acad.kardex_entries` |
-| `CURRENT_CALENDAR` | `mocks/data/students.ts` | `acad.calendars` con `is_current = true` |
-| `ClassGroup` | `mocks/data/classes.ts` | `acad.class_groups` + `acad.class_sessions` + `acad.enrollments` (`studentCodes` = inscritos activos) |
-| `OfferedGroup` (oferta) | `mocks/data/offering.ts` | `acad.class_groups` con `origin = 'oferta'` + `acad.vw_group_seats.seats_left` como `seats` |
-| `Task` | `types/lms.ts`, `mocks/data/lms.ts` | `lms.tasks` + `lms.task_attachments` → `lms.files` |
+| `User` (+ `password` del mock) | `types/user.ts`, `mock-data.json` | `core.users` + `core.user_roles`. `department` = `core.areas.name`; para alumnos (`area_id` NULL) es `careers.name` de su perfil |
+| `StudentProfile` | `types/academic.ts`, `mock-data.json` | `acad.student_profiles` (+ `careers.name` como `career` y `users.name` del tutor como `tutor`) |
+| `StudentSummary` / `CLASSMATES` | `mock-data.json` | `core.users` sin contraseña + rol `alumno` |
+| `Course` | `mock-data.json` | `acad.courses` + `acad.curriculum` + `acad.course_prerequisites` |
+| `KardexEntry` | `mock-data.json` | `acad.kardex_entries` |
+| `CURRENT_CALENDAR` | `mock-data.json` | `acad.calendars` con `is_current = true` |
+| `ClassGroup` | `mock-data.json` | `acad.class_groups` + `acad.class_sessions` + `acad.enrollments` (`studentCodes` = inscritos activos) |
+| `OfferedGroup` (oferta) | `mock-data.json` | `acad.class_groups` con `origin = 'oferta'` + `acad.vw_group_seats.seats_left` como `seats` |
+| `Task` | `types/lms.ts`, `mock-data.json` | `lms.tasks` + `lms.task_attachments` → `lms.files` |
 | `Submission` | `types/lms.ts` | `lms.submissions` + `lms.submission_files` → `lms.files` |
 | `Announcement` | `types/lms.ts` | `lms.announcements` (+ `users.name` como `authorName`) |
-| `StoredFile` / `TEMPLATE_FILES` | `mocks/db/index.ts`, `mocks/data/templates.ts` | `lms.files` (`kind = 'plantilla'` para las plantillas) + blob storage |
-| `StudentRequest` + `RequestDetails` | `types/requests.ts`, `mocks/data/requests.ts` | `adm.requests` + la tabla de detalle según el tipo |
+| `StoredFile` / `TEMPLATE_FILES` | `mock-data.json`, `mock-data.json` | `lms.files` (`kind = 'plantilla'` para las plantillas) + blob storage |
+| `StudentRequest` + `RequestDetails` | `types/requests.ts`, `mock-data.json` | `adm.requests` + la tabla de detalle según el tipo |
 | `RequestEvent` | `types/requests.ts` | `adm.request_events` (`by_label` como `by`) |
 | `REQUEST_TYPES` | `config/request-types.ts` | `adm.request_types` (`icon` sigue en el frontend) |
-| `SchoolCase` + `CaseEvent` | `types/cases.ts`, `mocks/data/cases.ts` | `adm.cases` + `adm.case_events` (`by` = `users.name` de `by_code`) |
+| `SchoolCase` + `CaseEvent` | `types/cases.ts`, `mock-data.json` | `adm.cases` + `adm.case_events` (`by` = `users.name` de `by_code`) |
 | `CASE_CATEGORIES[].topics` | `config/cases.ts` | `adm.case_topics` |
-| `nextRequestNumber` / `nextCaseNumber` | `mocks/db/index.ts` | `core.folio_counters` + `core.next_folio()` |
-| `nextClassNumber` (NRC nuevos desde 209001) | `mocks/db/index.ts` | `nextval('acad.nrc_seq')` (empieza en 209001) |
+| `nextRequestNumber` / `nextCaseNumber` | `mock-data.json` | `core.folio_counters` + `core.next_folio()` |
+| `nextClassNumber` (NRC nuevos desde 209001) | `mock-data.json` | `nextval('acad.nrc_seq')` (empieza en 209001) |
 | Estados, promedios y créditos calculados | `lib/academic.ts` | Vistas de la §7 y servicios de FastAPI |
 
 **Ids como texto en la API.** Las tareas y avisos tienen `INTEGER` en la base, pero la API los devuelve como texto (`"42"`), igual que hoy. Los tipos del frontend (`id: string`) no cambian.
@@ -1552,7 +1569,7 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 | Pieza | Qué hace |
 |---|---|
 | `backend/db/init/00-init.sql` | Lo ejecuta el contenedor `db` solo al crear el volumen `pg-data`: extensiones `pgcrypto` y `unaccent`. No crea esquemas. |
-| `backend/app/models/` | Modelos ORM de SQLAlchemy 2, un archivo por esquema. `import app.models` registra las 36 tablas en `Base.metadata`. |
+| `backend/app/models/` | Modelos ORM de SQLAlchemy 2, un archivo por esquema. `import app.models` registra las 45 tablas en `Base.metadata`. |
 | `backend/app/db/base.py` | Base declarativa con la convención de nombres `pk_/fk_/uq_/ck_/ix_` de la §6 y las constantes de los esquemas. |
 | `backend/migrations/` | Alembic. La migración inicial crea esquemas, tablas, índices, funciones, triggers, la secuencia y las vistas (las cuatro últimas escritas a mano con `op.execute`, porque `autogenerate` no las detecta). La tabla `alembic_version` vive en `public`. |
 | `backend/app/db/seed.py` | Carga los datos de prueba (idempotente). |
@@ -1560,7 +1577,7 @@ PostgreSQL no puede validar estas reglas con un `CHECK` porque abarcan varias fi
 
 ### 11.2 Seed de desarrollo
 
-**Origen de los datos.** `node backend/db/seed/export-mocks.mjs` importa los `.ts` reales de `frontend/src/mocks/` y `frontend/src/config/` y los guarda en `backend/db/seed/mock-data.json`, junto con el contenido de las plantillas en `backend/db/seed/plantillas/`. El seed lee ese JSON, así la base tiene **los mismos datos que el mock**: las 172 entregas y calificaciones generadas con hash y los mismos folios y NRC. Además el JSON sigue existiendo cuando se borre `frontend/src/mocks/`. Solo hay que volver a exportarlo si cambian los mocks.
+**Origen de los datos.** `backend/db/seed/mock-data.json` es la fuente de los datos de prueba y se edita directamente; las plantillas están en `backend/db/seed/plantillas/`.
 
 **Orden de carga** (respeta las llaves foráneas):
 

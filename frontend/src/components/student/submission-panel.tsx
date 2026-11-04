@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_SUBMISSION_BYTES, MAX_SUBMISSION_FILES } from "@/config/lms";
 import { submitTask, unsubmitTask, type ActionState } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { StudentTaskStatus, Submission } from "@/types/lms";
@@ -87,7 +88,7 @@ export function SubmissionPanel({ classId, taskId, status, submission }: Submiss
   /** Anula la entrega y muestra el resultado. */
   const handleUndo = () => {
     startUndo(async () => {
-      const result = await unsubmitTask(classId, taskId);
+      const result = await safeAction(() => unsubmitTask(classId, taskId));
       if (result.ok) toast.success("Entrega anulada. Puedes volver a entregar.");
       else if (result.error) toast.error(result.error);
     });

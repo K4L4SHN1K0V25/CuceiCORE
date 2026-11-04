@@ -7,7 +7,7 @@
 
 ## Estado: implementado (Fase 8)
 
-La API está construida en `backend/app` y el frontend ya la usa (`frontend/src/mocks/` se borró). Lo que sigue en este documento es el contrato vigente; la API lo cumple con estas precisiones:
+La API está construida en `backend/app` y el frontend ya la usa. Lo que sigue en este documento es el contrato vigente; la API lo cumple con estas precisiones:
 
 | Tema | Cómo quedó |
 |---|---|
@@ -18,8 +18,9 @@ La API está construida en `backend/app` y el frontend ya la usa (`frontend/src/
 | `admin.request` | Incluye `enrollmentCheck`; el frontend ya no lo calcula por su cuenta. |
 | `catalog.offering` | Implementado, pero el frontend lo usa solo a través de `student.altaOptions` (que ya trae la oferta). |
 | Oferta y registro (Fase 10) | El administrativo crea los grupos (`/admin/groups`), el profesor acepta o propone horario (`/teaching/assignments`), el administrativo programa periodos y turnos (`/admin/registration`) y el alumno agenda en su turno (`/me/registration`). Cerrado el registro, el profesor crea el tablón y el alumno acepta la invitación (`/me/invitations`). Detalle en §6.7. |
+| Artículos y colegiatura (Fase 11) | El alumno pide los artículos 33, 34 y 35 y paga su orden de colegiatura (`/me/standing`, `/me/tuition`); el administrativo resuelve, aplica bajas, concilia, prorroga y condona (`/admin/standing`, `/admin/tuition`). Detalle en §6.8. |
 | Archivos | Disco local (volumen `backend-files`) detrás de `core/storage.py`; en serverless se sustituye por un almacenamiento de objetos. |
-| Pruebas | `frontend/scripts/e2e/flujos.mjs` 85/85 contra la API y `backend/tests` (pytest 17/17). |
+| Pruebas | `frontend/scripts/e2e/flujos.mjs` 112/112 contra la API y `backend/tests` (pytest 33/33). |
 
 ## Puntos a tomar en cuenta
 
@@ -51,7 +52,7 @@ Como pasa por la interfaz, la misma prueba servirá cuando el backend esté cone
 - Se quitaron npm, yarn y corepack de la imagen final. No reduce el tamaño (las capas se suman), pero deja menos herramientas dentro del contenedor.
 - Se agregó `/api/health` con su `HEALTHCHECK`, la etapa y el servicio `e2e` (perfil `test`) y la variable `BACKEND_API_URL`.
 
-**Datos de prueba:** todos viven en `frontend/src/mocks/` (cuentas, semillas y la base simulada `mocks/db/`). Al terminar la conexión, borrar esa carpeta elimina toda la información de prueba; si alguna función todavía dependiera de ella, el proyecto deja de compilar en lugar de conservar datos de prueba ocultos. En Docker, la base simulada se guarda en el volumen `mock-data` y sobrevive a reinicios y reconstrucciones; `docker compose down -v` la reinicia.
+**Datos de prueba:** viven en `backend/db/seed/mock-data.json` y los carga el seed en PostgreSQL (volumen `pg-data`).
 
 ---
 
@@ -66,7 +67,7 @@ Navegador ──► Next.js (servidor)                    ──► FastAPI /api
 ```
 
 - **El navegador nunca llama a FastAPI directamente.** Todas las peticiones salen del servidor de Next.js (Server Components, Server Actions y Route Handlers) con `lib/api/client.ts`. Así el token vive solo en una cookie `httpOnly` y FastAPI no necesita CORS para el navegador.
-- **El frontend no tiene lógica de persistencia.** Hoy los datos viven en `frontend/src/mocks/db` (memoria del proceso, guardada en un volumen de Docker después de cada cambio). Cada función que los toca tiene la etiqueta `@backend <endpoint>`; al conectar el backend solo cambia el cuerpo de esas funciones.
+- **El frontend no tiene lógica de persistencia.** Los datos viven en PostgreSQL y se piden a la API; cada función que los toca tiene la etiqueta `@backend <endpoint>`.
 - **Despliegue:** FastAPI puede ir a Vercel como Serverless Functions. En ese caso los archivos **no** pueden guardarse en disco: usar un almacenamiento de objetos (Vercel Blob, Supabase Storage o S3) y guardar en PostgreSQL solo los metadatos (`lms.files`). Con PostgreSQL desde funciones serverless se usa SQLAlchemy + psycopg 3 **sin pool propio** (`DB_POOL=null` → `NullPool`) apuntando al *pooler* del proveedor (Neon: host `-pooler`; Supabase: puerto 6543, modo transacción); ver `backend/app/db/session.py`.
 
 ---
@@ -81,8 +82,8 @@ Navegador ──► Next.js (servidor)                    ──► FastAPI /api
 | Catálogo de endpoints | `frontend/src/lib/api/endpoints.ts` (`API_ENDPOINTS`, `buildPath`) | Método, ruta, roles, request y response de cada endpoint. |
 | Cliente HTTP | `frontend/src/lib/api/client.ts` (`apiRequest`, `ApiError`, `toActionState`) | URL base (`BACKEND_API_URL`), token `Bearer` desde la cookie, JSON o multipart, errores → `ActionState` de los formularios. Hoy no lo llama ninguna página. |
 | Validador del mapa | `frontend/scripts/backend-map.mjs` | `npm run backend:map` valida que ninguna función de datos quede sin etiqueta; `npm run backend:map:md` genera la tabla de §7. |
-| Prueba de flujos | `frontend/scripts/e2e/flujos.mjs` | 52 comprobaciones de los flujos entre portales a través de la interfaz real (§9). Sirve igual con mock y con backend. |
-| Estado del frontend | `GET /api/health` | `dataSource: "mock"` o `"api"` según `BACKEND_API_URL`. |
+| Prueba de flujos | `frontend/scripts/e2e/flujos.mjs` | 112 comprobaciones de los flujos entre portales a través de la interfaz real (§9). |
+| Estado del frontend | `GET /api/health` | Responde `dataSource: "api"` y la URL de la API en uso. |
 
 Buscar todos los puntos de conexión:
 
@@ -99,7 +100,6 @@ grep -rn "@backend admin\." frontend/src  # solo los del portal administrativo
 | Server Actions | `src/lib/actions/{student,teacher,admin}.ts`, `src/lib/auth/actions.ts` | `requireRole` → Zod → reglas → escriben en `getDb()` → `revalidatePath`. | `requireRole` → Zod (validación rápida en la UI) → `apiRequest` → `revalidatePath`. **Las reglas de negocio pasan al backend.** |
 | Route Handlers | `src/app/api/archivos/[id]`, `src/app/api/profesor/calificaciones/[classId]`, `src/app/api/health` | Sirven archivos y CSV desde memoria. | Hacen de proxy del binario de `files.download` y `teacher.gradebookCsv`. |
 | Sesión | `src/lib/auth/{session-token,session,dal}.ts`, `src/proxy.ts` | El frontend firma su propio JWT con `SESSION_SECRET`. | Guarda el token que emite `auth.login` (ver §4). |
-| Datos de prueba | `src/mocks/**` (cuentas, semillas y base simulada `mocks/db`) | Datos simulados; la base se guarda en `MOCK_DB_FILE` (volumen de Docker). | Se elimina la carpeta completa al terminar la migración (§10). |
 
 ### 2.3 Ejemplo de sustitución
 
@@ -216,7 +216,7 @@ Implementación en el repositorio:
 
 | Pieza | Ubicación |
 |---|---|
-| Modelos ORM (SQLAlchemy 2) | `backend/app/models/` (`import app.models` registra las 31 tablas) |
+| Modelos ORM (SQLAlchemy 2) | `backend/app/models/` (`import app.models` registra las 45 tablas) |
 | Conexión y sesiones | `backend/app/db/session.py` (`DATABASE_URL`, `DB_POOL`) |
 | Migraciones (Alembic) | `backend/migrations/` (tablas, funciones, triggers y vistas) |
 | Seed de desarrollo | `backend/app/db/seed.py` + `backend/db/seed/mock-data.json` |
@@ -485,7 +485,39 @@ Todo trabaja sobre el calendario en curso. Servicio: `backend/app/services/offer
 
 **Avisos** — `GET /auth/notifications` → `{ unread, items: { id, kind, title, body, href, createdAt, read }[] }` (30 más recientes; `kind`: `asignacion | propuesta | turno | invitacion`) · `POST /auth/notifications/read` marca todos como leídos.
 
+**Correo interno** — `GET /mail?folder=inbox|sent` · `GET /mail/people` · `POST /mail` (multipart: `to` repetido, `subject`, `body`, `files`) · `GET /mail/{id}` · `POST /mail/{id}/read` · `GET /mail/{id}/files/{index}`. Es una simulación: nada sale a internet. `notify()` deja además una copia de cada aviso como correo del sistema (remitente vacío); `GET /auth/notifications` agrega `mailUnread`.
+
 **Lecturas del administrativo** — `GET /admin/groups` (`AdminGroupView[]`: grupo, materia, profesor, cupo, inscritos, lugares liberados, estado, tablón y última propuesta) · `GET /admin/professors` · `GET /admin/registration` (periodos con sus lugares y turnos). Tipos en `frontend/src/types/offer.ts`.
+
+---
+
+### 6.8 Artículos 33, 34 y 35 y colegiatura (Fase 11)
+
+Servicios: `backend/app/services/standing.py` y `tuition.py`. Tipos en `frontend/src/types/tuition.ts`. El texto de los artículos viene del Reglamento General de Evaluación y Promoción de Alumnos; los importes, del tabulador de aranceles 2026 de la UdeG. **El procedimiento es una simulación:** el proceso real es interno de la Universidad.
+
+**Situación escolar** — `Activo → Artículo 33 → Baja artículo 33 → Artículo 34 → Baja artículo 35`.
+| Trámite | Se pide con | Lo resuelve | Al aprobar |
+|---|---|---|---|
+| `articulo-33` | `Activo` y materias reprobadas sin acreditar | Coordinación | `Artículo 33` |
+| `articulo-34` | `Baja artículo 33` | Comisión de Educación | `Artículo 34` + número de dictamen |
+| `articulo-35` | `Baja artículo 35` | Consejo de Centro, por excepción | `Artículo 34` + número de dictamen |
+
+- `GET /me/standing` → `AcademicStanding`. Se pide con `POST /me/requests { type, message }` (escrito ≥ 30); la API copia las materias adeudadas. La aprobación pasa por `POST /admin/requests/{id}/resolve` (respuesta obligatoria) y revalida la situación.
+- `GET /admin/standing` y `POST /admin/standing/{code} { status, note }`: cambio directo solo por las transiciones de `STATUS_TRANSITIONS` (`academic.py`). Cada cambio queda en `adm.student_status_events` y genera un aviso.
+- Solo `ACTIVE_STATUSES` reciben turno y pueden agendar.
+
+**Colegiatura** — orden única por alumno y calendario (`OP-AAAA-NNNNN`): `pendiente → por-conciliar → pagada | condonada`; "vencida" se deriva de la fecha y solo aplica mientras falte cubrir la colegiatura.
+- **Importe dinámico:** la orden cobra la colegiatura más los trámites con costo del calendario (`extras`, costo × copias), sin rechazados ni cancelados. Se calculan al leer. `total` es lo cobrado, `paidAmount` lo acreditado y `balance` lo que falta; `credit` es el saldo a favor. Pedir un trámite con la orden pagada la reabre por la diferencia (`extrasOnly`), sin vencerla ni bloquear el registro. Condonar cubre todo el saldo de ese momento.
+- `GET /me/tuition`, `POST /me/tuition/pay { method }` (`tarjeta` se acredita al momento, sin datos de tarjeta; `transferencia` y `banco` quedan por conciliar) y `GET /me/tuition/{id}/receipt` (PDF).
+- `GET /admin/tuition?status&q`, `PUT /admin/tuition/period { tuitionAmount, hologramAmount, dueOn }`, `POST /admin/tuition/generate` y `POST /admin/tuition/orders/{id}/action { action, note, dueOn }` (`confirm`, `reject`, `extend`, `waive`; todas menos `confirm` exigen motivo).
+- Condonación: trámite `condonacion` ($10); al aprobarlo, la orden queda `condonada`.
+- Una orden `pendiente` vencida impide agendar. Pagar o condonar regresa a `Activo` a quien estaba en `Baja administrativa`.
+
+### 6.9 Catálogos y noticias desde la base
+
+- `GET /catalog/request-types`: título, descripción, costo, plazo, área e `isEnabled` de cada trámite. El frontend solo conserva la categoría y el ícono de cada tipo. Un tipo con `is_enabled = false` no se ofrece y la API lo rechaza.
+- `GET /catalog/case-topics`: temas habilitados por área (solo admin).
+- `GET /public/news`, sin sesión: noticias publicadas del carrusel del login. Se administran con `GET|POST /admin/news`, `PATCH /admin/news/{id} { isPublished }` y `DELETE /admin/news/{id}`; `href` solo acepta `http(s)`.
 
 ---
 
@@ -623,11 +655,11 @@ El backend debe devolver las vistas con **los mismos resultados** que hoy calcul
 5. Aislamiento de archivos y portales; logout.
 
 ```bash
-docker compose down -v && docker compose up -d       # datos iniciales (borra el volumen de la base simulada)
-docker compose --profile test run --rm --build e2e   # 52 comprobaciones
+docker compose run --rm db-migrate python -m app.db.seed --reset   # datos iniciales (borra el sistema vivo)
+docker compose --profile test run --rm --build e2e   # 112 comprobaciones
 ```
 
-Con el backend conectado, la prueba necesita las mismas cuentas de §4 y los datos iniciales equivalentes (grupos 203435 y 205023, materia FI200 reprobada por Diego, etc.): cargar las semillas de `frontend/src/mocks` en la base de desarrollo.
+La prueba necesita las cuentas de §4 y los datos iniciales del seed (grupos 203435 y 205023, materia FI200 reprobada por Diego, etc.): `backend/db/seed/mock-data.json`.
 
 ---
 

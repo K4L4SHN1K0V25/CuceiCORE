@@ -9,7 +9,7 @@
  */
 import { useTransition } from "react";
 import Link from "next/link";
-import { Bell, CalendarCheck, CalendarClock, Dices, MailOpen } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, Dices, MailOpen, Scale, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -24,6 +24,8 @@ const KIND_ICON: Record<NotificationKind, typeof Bell> = {
   propuesta: CalendarClock,
   turno: Dices,
   invitacion: MailOpen,
+  pago: Wallet,
+  situacion: Scale,
 };
 
 export function NotificationBell({ notifications }: { notifications: NotificationsView }) {

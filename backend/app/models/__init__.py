@@ -22,10 +22,15 @@ from app.models.acad import (
     WindowRelease,
 )
 from app.models.adm import (
+    StudentStatusEvent,
+    TuitionEvent,
+    TuitionOrder,
+    TuitionPeriod,
     Case,
     CaseEvent,
     CaseTopic,
     Request,
+    RequestArticleDetails,
     RequestCredentialDetails,
     RequestDocumentDetails,
     RequestEnrollmentDetails,
@@ -33,10 +38,15 @@ from app.models.adm import (
     RequestEvent,
     RequestType,
 )
-from app.models.core import Area, AuthSession, FolioCounter, GradeAudit, LoginAttempt, Notification, User, UserRole
+from app.models.core import Area, AuthSession, FolioCounter, GradeAudit, LoginAttempt, Mail, News, Notification, User, UserRole
 from app.models.lms import Announcement, File, Submission, SubmissionFile, Task, TaskAttachment
 
 __all__ = [
+    "News",
+    "StudentStatusEvent",
+    "TuitionEvent",
+    "TuitionOrder",
+    "TuitionPeriod",
     "Announcement",
     "Area",
     "AuthSession",
@@ -57,10 +67,12 @@ __all__ = [
     "GroupProposal",
     "KardexEntry",
     "LoginAttempt",
+    "Mail",
     "Notification",
     "RegistrationTurn",
     "RegistrationWindow",
     "Request",
+    "RequestArticleDetails",
     "RequestCredentialDetails",
     "RequestDocumentDetails",
     "RequestEnrollmentDetails",

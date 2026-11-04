@@ -15,13 +15,16 @@ export type DocumentType =
   | "kardex-certificado";
 
 /** Solicitudes varias y aclaraciones (sin costo; el alumno elige una opción y escribe un mensaje). */
-export type InquiryType = "aclaracion-estatus" | "oportunidad" | "recuperacion-nip" | "baja-voluntaria" | "uniqueid";
+export type InquiryType = "aclaracion-estatus" | "condonacion" | "recuperacion-nip" | "baja-voluntaria" | "uniqueid";
+
+/** Solicitudes por artículo del Reglamento General de Evaluación y Promoción de Alumnos. */
+export type ArticleType = "articulo-33" | "articulo-34" | "articulo-35";
 
 /** Trámites disponibles para el alumno. */
-export type RequestType = DocumentType | InquiryType | "credencial" | "alta-materia" | "baja-materia";
+export type RequestType = DocumentType | InquiryType | ArticleType | "credencial" | "alta-materia" | "baja-materia";
 
 /** Grupo de un trámite en el portal (cada uno tiene su propia página para solicitarlo). */
-export type RequestCategory = "documento" | "aclaracion" | "credencial" | "inscripcion";
+export type RequestCategory = "documento" | "aclaracion" | "articulo" | "credencial" | "inscripcion";
 
 /**
  * Ciclo de vida de una solicitud:
@@ -51,6 +54,15 @@ export type RequestDetails =
       option: string;
       /** Lo que el alumno explica a Control Escolar. */
       message: string;
+    }
+  | {
+      type: ArticleType;
+      /** Materias que adeudaba al solicitar (la API las toma del kardex). */
+      courses: { key: string; name: string }[];
+      /** Escrito del alumno. */
+      message: string;
+      /** Número de dictamen (artículos 34 y 35 aprobados). */
+      dictamen?: string;
     }
   | {
       type: "credencial";
@@ -100,3 +112,22 @@ export interface StudentRequest {
   /** Referencia de pago de 30 dígitos (solo documentos con costo). */
   paymentReference?: string;
 }
+
+/** Fila del catálogo de trámites (`adm.request_types`). */
+export interface RequestTypeInfo {
+  type: RequestType;
+  category: RequestCategory;
+  title: string;
+  description: string;
+  /** Costo en MXN por copia (0 = sin costo). */
+  cost: number;
+  /** Días hábiles estimados de respuesta. */
+  processingDays: number;
+  /** Área que resuelve el trámite. */
+  area: string;
+  /** `false`: no se ofrece al alumno y la API lo rechaza. */
+  isEnabled: boolean;
+}
+
+/** Catálogo completo, indexado por tipo. */
+export type RequestCatalog = Record<RequestType, RequestTypeInfo>;

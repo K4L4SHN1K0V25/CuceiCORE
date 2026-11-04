@@ -25,16 +25,18 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from app.core.clock import iso, now
+from app.core.clock import iso, local_date, now
 from app.core.deps import AuthUser
 from app.core.errors import ApiError
 from app.models import (
+    TuitionOrder,
     Announcement,
     ClassGroup,
     ClassSession,
     Enrollment,
     GroupProposal,
     KardexEntry,
+    Mail,
     Notification,
     RegistrationTurn,
     RegistrationWindow,
@@ -44,7 +46,7 @@ from app.models import (
     UserRole,
     WindowRelease,
 )
-from app.services.academic import approved_course_keys, approved_credits, average, sessions_overlap
+from app.services.academic import ACTIVE_STATUSES, approved_course_keys, approved_credits, average, sessions_overlap
 from app.services.data import Data, es_key
 
 #: Mensaje general de los errores por campo.
@@ -55,10 +57,11 @@ CHECK_FIELDS = "Revisa los campos marcados."
 
 
 def notify(db: Session, codes: list[str], kind: str, title: str, body: str, href: str) -> None:
-    """Deja un aviso a cada persona (sin repetir códigos)."""
+    """Deja a cada persona (sin repetir códigos) un aviso y su copia como correo del sistema."""
     current = now()
     for code in dict.fromkeys(codes):
         db.add(Notification(user_code=code, kind=kind, title=title[:120], body=body[:300], href=href, created_at=current))
+        db.add(Mail(recipient_code=code, subject=title[:120], body=body, created_at=current))
 
 
 def _admin_codes(db: Session) -> list[str]:
@@ -70,7 +73,7 @@ def _admin_codes(db: Session) -> list[str]:
 
 
 def notifications(db: Session, code: str) -> dict:
-    """`NotificationsView`: los 30 avisos más recientes y cuántos faltan por leer."""
+    """`NotificationsView`: los 30 avisos más recientes, cuántos faltan por leer y los correos sin leer."""
     rows = db.scalars(
         select(Notification).where(Notification.user_code == code)
         .order_by(Notification.created_at.desc(), Notification.id.desc()).limit(30)
@@ -78,6 +81,7 @@ def notifications(db: Session, code: str) -> dict:
     unread = db.scalar(select(func.count()).where(Notification.user_code == code, Notification.read_at.is_(None)))
     return {
         "unread": unread,
+        "mailUnread": db.scalar(select(func.count()).where(Mail.recipient_code == code, Mail.read_at.is_(None))),
         "items": [
             {"id": str(n.id), "kind": n.kind, "title": n.title, "body": n.body, "href": n.href,
              "createdAt": iso(n.created_at), "read": n.read_at is not None}
@@ -486,7 +490,7 @@ def generate_turns(db: Session, user: AuthUser, starts_at: datetime, batch_size:
     """
     data = Data(db)
     _lock_offer(db)
-    codes = list(db.scalars(select(StudentProfile.code).where(StudentProfile.status == "Activo")))
+    codes = list(db.scalars(select(StudentProfile.code).where(StudentProfile.status.in_(ACTIVE_STATUSES))))
     previous = {t.student_code: t.raffle for t in db.scalars(select(RegistrationTurn).where(RegistrationTurn.calendar == data.calendar))}
     grades: dict[str, list[dict]] = {c: [] for c in codes}
     for k in db.scalars(select(KardexEntry).where(KardexEntry.student_code.in_(codes))):
@@ -531,6 +535,16 @@ def _registration_status(db: Session, data: Data, code: str, at: datetime) -> tu
     upcoming = next((w for w in windows if _window_status(w, at) == "programado"), None)
     shown = open_ or upcoming or (windows[-1] if windows else None)
     turn = _turn(db, data, code)
+    profile = db.get(StudentProfile, code)
+    if profile is not None and profile.status not in ACTIVE_STATUSES:
+        return shown, f"Tu situación escolar ({profile.status}) no te permite agendar materias."
+    if db.scalar(select(TuitionOrder.id).where(
+        TuitionOrder.student_code == code, TuitionOrder.calendar == data.calendar,
+        TuitionOrder.status == "pendiente", TuitionOrder.due_on < local_date(at),
+        # Deber solo un trámite no impide agendar.
+        TuitionOrder.paid_amount + TuitionOrder.waived_amount < TuitionOrder.tuition_amount + TuitionOrder.hologram_amount,
+    )) is not None:
+        return shown, "Tu colegiatura está vencida: págala o pide una prórroga a Control Escolar para agendar."
     if open_ is None:
         return shown, "No hay un periodo de registro abierto." if shown is None or upcoming else "El periodo de registro ya cerró."
     if turn is None:

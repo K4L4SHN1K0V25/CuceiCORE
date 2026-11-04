@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { CourseBadge } from "@/components/portal/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { acceptInvitation } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 import type { ClassInvitation } from "@/types/offer";
 
 function InvitationRow({ invitation }: { invitation: ClassInvitation }) {
@@ -19,7 +20,7 @@ function InvitationRow({ invitation }: { invitation: ClassInvitation }) {
   const { group, course } = invitation;
   const join = () =>
     start(async () => {
-      const result = await acceptInvitation(group.id);
+      const result = await safeAction(() => acceptInvitation(group.id));
       if (result.ok) toast.success(result.message ?? "Te uniste a la clase.");
       else if (result.error) toast.error(result.error);
     });

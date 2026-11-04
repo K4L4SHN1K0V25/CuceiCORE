@@ -37,8 +37,8 @@ _MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agos
 _WEEKDAYS = ("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
 #: Institución (frontend: siteConfig.institution).
 INSTITUTION = "Centro Universitario de Ciencias Exactas e Ingenierías"
-_HEADER = ["UNIVERSIDAD DE GUADALAJARA", INSTITUTION, "Coordinación de Control Escolar", ""]
-_FOOTER = "Documento generado por CuceiCORE con datos simulados. Sin validez oficial."
+HEADER = ["UNIVERSIDAD DE GUADALAJARA", INSTITUTION, "Coordinación de Control Escolar", ""]
+FOOTER = "Documento generado por CuceiCORE, proyecto académico. Sin validez oficial."
 
 
 def long_date(value: datetime) -> str:
@@ -90,7 +90,7 @@ def document_lines(data: Data, request: dict, student_name: str, approved_at: da
     kardex = student.kardex_view(data, code)
     credits = f"Ha acreditado {kardex['approvedCredits']} de {kardex['requiredCredits']} créditos del plan de estudios"
     lines = [
-        *_HEADER,
+        *HEADER,
         f"Guadalajara, Jalisco, a {long_date(approved_at)}",
         "",
         title.upper(),
@@ -142,7 +142,7 @@ def document_lines(data: Data, request: dict, student_name: str, approved_at: da
         "Coordinación de Control Escolar",
         "", "",
         f"Folio: {request['id']} · Sello digital: {seal(request['id'], code)}",
-        _FOOTER,
+        FOOTER,
     ]
     return title, lines
 
@@ -156,7 +156,7 @@ def receipt_lines(data: Data, request: dict) -> list[str]:
     copies = details.get("copies", 1)
     created = parse_iso(request["createdAt"]).astimezone(TZ)
     lines = [
-        *_HEADER,
+        *HEADER,
         "COMPROBANTE DE TRÁMITE",
         "",
         f"Folio:                {request['id']}",
@@ -169,6 +169,11 @@ def receipt_lines(data: Data, request: dict) -> list[str]:
     ]
     if "option" in details:
         lines.append(f"Opción:               {INQUIRY_OPTIONS[details['type']][details['option']]}")
+    if "courses" in details:
+        owed = ", ".join(c["name"] for c in details["courses"]) or "Sin materias registradas"
+        lines.append(f"Materias adeudadas:   {owed}")
+        if details.get("dictamen"):
+            lines.append(f"Dictamen:             {details['dictamen']}")
     if "format" in details:
         lines.append(f"Formato de entrega:   {'Digital (PDF)' if details['format'] == 'digital' else 'Impreso en ventanilla'}")
     lines += [
@@ -195,7 +200,7 @@ def receipt_lines(data: Data, request: dict) -> list[str]:
         "Horario de atención en ventanilla: lunes a viernes de 09:00 a 17:00 h.",
         "", "",
         f"Sello digital: {seal(request['id'], code)}",
-        _FOOTER,
+        FOOTER,
     ]
     return lines
 

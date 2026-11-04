@@ -17,6 +17,7 @@ import { LionMark } from "@/components/brand/lion-mark";
 import { NewsCarousel } from "@/components/auth/news-carousel";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { siteConfig } from "@/config/site";
+import { getPublicNews } from "@/services/news";
 
 /** Marca: león sobre cuadro dorado y el nombre del sistema. */
 function Brand() {
@@ -31,7 +32,8 @@ function Brand() {
 }
 
 /** Estructura de la pantalla de acceso que envuelve el formulario (`children`). */
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const news = await getPublicNews();
   return (
     <div
       data-portal="acceso"
@@ -48,7 +50,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="text-[15px] leading-normal text-[#c3cde0] sm:text-[17px]">Ingeniería en Computación · CUCEI</p>
           {/* En escritorio las noticias van aquí; en móvil, debajo del formulario */}
           <div className="mt-3 hidden lg:block">
-            <NewsCarousel />
+            <NewsCarousel news={news} />
           </div>
         </div>
         <p className="hidden text-xs text-[#8d9bb5] lg:block">Universidad de Guadalajara · {siteConfig.institution}</p>
@@ -66,7 +68,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <section className="bg-card px-6 pb-10 sm:px-14 lg:hidden">
         <div className="rounded-[20px] bg-[#0b1e3f] bg-[radial-gradient(600px_300px_at_20%_0%,#16386e_0%,#0b1e3f_70%)] p-5">
           <p className="mb-3 text-xs font-semibold tracking-[0.04em] text-[#e3b23c]">AVISOS INSTITUCIONALES</p>
-          <NewsCarousel />
+          <NewsCarousel news={news} />
         </div>
       </section>
     </div>

@@ -17,7 +17,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 
-import { CASE_CATEGORIES } from "@/config/cases";
 import type { ActionState } from "@/lib/actions/student";
 import { apiRequest, toActionState } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/dal";
@@ -118,8 +117,7 @@ const CreateCaseSchema = z
     priority: z.enum(PRIORITY_VALUES, { error: "Elige una prioridad." }),
     assigneeCode: optionalCode,
     dueAt: dueDateSchema,
-  })
-  .refine((d) => CASE_CATEGORIES[d.category].topics.includes(d.topic), { path: ["topic"], message: "El tema no corresponde al área." });
+  });
 
 /**
  * Registra un caso nuevo (la API asigna el folio) y redirige a su detalle.
@@ -453,4 +451,166 @@ export async function generateTurns(_prev: ActionState, formData: FormData): Pro
   }
   revalidatePortals();
   return { ok: true, message: "Turnos generados; cada alumno recibió un aviso." };
+}
+
+// ============================================================ Situación escolar y colegiatura
+
+const STANDING_STATUSES = ["Activo", "Baja temporal", "Egresado", "Artículo 33", "Artículo 34", "Baja artículo 33", "Baja artículo 35", "Baja administrativa"] as const;
+
+const StandingSchema = z.object({
+  code: z.string().min(1),
+  status: z.enum(STANDING_STATUSES, { error: "Elige una situación." }),
+  note: z.string().trim().min(10, "Explica el motivo (mínimo 10 caracteres).").max(500, "Máximo 500 caracteres."),
+});
+
+/**
+ * Cambia directamente la situación escolar de un alumno. La API revisa que el
+ * cambio sea válido desde su situación actual y le avisa al alumno.
+ *
+ * @backend admin.changeStanding
+ */
+export async function changeStanding(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const parsed = StandingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  const { code, ...body } = parsed.data;
+  try {
+    await apiRequest("admin.changeStanding", { params: { code }, body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: `Situación cambiada a ${body.status}.` };
+}
+
+/** Importe en pesos capturado en un campo numérico. */
+const amountField = z.coerce.number({ error: "Escribe un importe." }).min(0, "No puede ser negativo.").max(99999, "Máximo 99,999.");
+
+const TuitionPeriodSchema = z.object({
+  tuitionAmount: amountField,
+  hologramAmount: amountField,
+  dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige la fecha límite."),
+});
+
+/**
+ * Guarda importes y fecha límite de la colegiatura del calendario.
+ *
+ * @backend admin.saveTuitionPeriod
+ */
+export async function saveTuitionPeriod(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const parsed = TuitionPeriodSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  try {
+    await apiRequest("admin.saveTuitionPeriod", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Importes y fecha guardados." };
+}
+
+/**
+ * Emite la orden de cada alumno vigente que aún no la tiene; cada uno recibe un aviso.
+ *
+ * @backend admin.generateTuition
+ */
+export async function generateTuitionOrders(): Promise<ActionState> {
+  await requireRole("admin");
+  let created: number;
+  try {
+    ({ created } = await apiRequest<{ created: number }>("admin.generateTuition"));
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: `Se emitieron ${created} órdenes.` };
+}
+
+const TuitionActionSchema = z
+  .object({
+    id: z.string().min(1),
+    action: z.enum(["confirm", "reject", "extend", "waive"]),
+    note: z.string().trim().max(500, "Máximo 500 caracteres.").default(""),
+    dueOn: z.string().optional(),
+  })
+  .refine((d) => d.action === "confirm" || d.note.length >= 10, { path: ["note"], message: "Escribe el motivo (mínimo 10 caracteres)." })
+  .refine((d) => d.action !== "extend" || /^\d{4}-\d{2}-\d{2}$/.test(d.dueOn ?? ""), { path: ["dueOn"], message: "Elige la nueva fecha límite." });
+
+/**
+ * Concilia o registra un pago, rechaza un pago reportado, da prórroga o condona.
+ *
+ * @backend admin.tuitionAction
+ */
+export async function tuitionAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const parsed = TuitionActionSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  const { id, ...body } = parsed.data;
+  try {
+    await apiRequest("admin.tuitionAction", { params: { orderId: id }, body });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePortals();
+  return { ok: true, message: "Orden actualizada; el alumno recibió un aviso." };
+}
+
+// ============================================================ Noticias del inicio de sesión
+
+const NewsSchema = z.object({
+  section: z.string().trim().min(2, "Indica la sección.").max(40),
+  title: z.string().trim().min(5, "Escribe un título.").max(120),
+  summary: z.string().trim().min(10, "Escribe un resumen (mínimo 10 caracteres).").max(300),
+  href: z.string().trim().regex(/^https?:\/\/\S+$/, "Escribe una dirección que empiece con https://.").max(300),
+});
+
+/**
+ * Publica una noticia en el carrusel del inicio de sesión.
+ *
+ * @backend admin.createNews
+ */
+export async function createNews(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("admin");
+  const parsed = NewsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return zodErrorState(parsed.error);
+  try {
+    await apiRequest("admin.createNews", { body: parsed.data });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePath("/admin/noticias");
+  return { ok: true, message: "Noticia publicada." };
+}
+
+/**
+ * Oculta una noticia o la vuelve a publicar.
+ *
+ * @backend admin.publishNews
+ */
+export async function setNewsPublished(id: string, isPublished: boolean): Promise<ActionState> {
+  await requireRole("admin");
+  try {
+    await apiRequest("admin.publishNews", { params: { newsId: id }, body: { isPublished } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePath("/admin/noticias");
+  return { ok: true, message: isPublished ? "Noticia publicada." : "Noticia oculta." };
+}
+
+/**
+ * Borra una noticia.
+ *
+ * @backend admin.deleteNews
+ */
+export async function deleteNews(id: string): Promise<ActionState> {
+  await requireRole("admin");
+  try {
+    await apiRequest("admin.deleteNews", { params: { newsId: id } });
+  } catch (error) {
+    return toActionState(error);
+  }
+  revalidatePath("/admin/noticias");
+  return { ok: true, message: "Noticia borrada." };
 }

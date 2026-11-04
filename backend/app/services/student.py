@@ -24,19 +24,23 @@ from app.models import (
     CaseTopic,
     File,
     Request,
+    RequestArticleDetails,
     RequestCredentialDetails,
     RequestDocumentDetails,
     RequestEnrollmentDetails,
     RequestEvent,
     RequestInquiryDetails,
+    RequestType,
     StudentProfile,
     Submission,
     SubmissionFile,
+    TuitionOrder,
     User,
 )
-from app.models.adm import CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_TYPES
+from app.models.adm import ARTICLE_TYPES, CERTIFIED_COPY_TYPES, DOCUMENT_TYPES, INQUIRY_TYPES
 from app.services.academic import (
     approved_credits,
+    article_block,
     average,
     class_grade_summary,
     curriculum_statuses,
@@ -182,6 +186,14 @@ def curriculum_view(data: Data, code: str) -> list[dict]:
 
 
 # ============================================================ Altas y bajas
+
+
+def failed_pending(data: Data, code: str) -> list[dict]:
+    """Materias del kardex sin ninguna calificación aprobatoria: [{key, name}], sin repetir."""
+    rows = [r for c in kardex_view(data, code)["calendars"] for r in c["rows"]]
+    approved = {r["course"]["key"] for r in rows if r["passed"]}
+    return list({r["course"]["key"]: {"key": r["course"]["key"], "name": r["course"]["name"]}
+                 for r in rows if r["course"]["key"] not in approved}.values())
 
 
 def alta_options(data: Data, code: str) -> list[dict]:
@@ -336,6 +348,8 @@ def _has_active(db: Session, code: str, kind: str) -> bool:
 
 def _new_request(db: Session, user: AuthUser, kind: str) -> Request:
     """Solicitud "enviada" con folio nuevo y su primer evento (falta agregar el detalle)."""
+    if not db.get(RequestType, kind).is_enabled:
+        raise ApiError(400, "Este trámite no está disponible por ahora.")
     created_at = now()
     request = Request(id=next_folio(db, "TR", local_year(), 5), student_code=user.code, type=kind, status="enviada", created_at=created_at)
     request.events.append(RequestEvent(status="enviada", at=created_at, by_code=user.code, by_label=user.name))
@@ -389,14 +403,27 @@ def create_request(db: Session, user: AuthUser, details: dict) -> dict:
         )
         if duplicate:
             raise ApiError(409, "Ya tienes una solicitud activa para ese grupo.")
-    elif kind in INQUIRY_TYPES and _has_active(db, user.code, kind):
+    elif kind in (*INQUIRY_TYPES, *ARTICLE_TYPES) and _has_active(db, user.code, kind):
         raise ApiError(409, "Ya tienes una solicitud activa de este tipo. Espera su respuesta antes de enviar otra.")
+
+    owed = failed_pending(data, user.code) if kind in ARTICLE_TYPES else []
+    if kind in ARTICLE_TYPES:
+        block = article_block(kind, db.get(StudentProfile, user.code).status, bool(owed))
+        if block:
+            raise ApiError(400, block)
+    elif kind == "condonacion" and db.scalar(select(TuitionOrder.id).where(
+        TuitionOrder.student_code == user.code, TuitionOrder.calendar == data.calendar,
+        TuitionOrder.status.in_(("pendiente", "por-conciliar")),
+    )) is None:
+        raise ApiError(400, "No tienes una colegiatura por pagar en este calendario.")
 
     request = _new_request(db, user, kind)
     if kind in DOCUMENT_TYPES:
         request.document_details = RequestDocumentDetails(purpose=details["purpose"], copies=details["copies"], format=details["format"])
     elif kind in INQUIRY_TYPES:
         request.inquiry_details = RequestInquiryDetails(option=details["option"], message=details["message"])
+    elif kind in ARTICLE_TYPES:
+        request.article_details = RequestArticleDetails(courses=owed, message=details["message"])
     else:
         request.enrollment_details = RequestEnrollmentDetails(
             course_key=details["courseKey"], nrc=details["groupId"], reason=details["reason"],
