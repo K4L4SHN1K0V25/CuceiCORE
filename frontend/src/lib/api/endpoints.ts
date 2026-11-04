@@ -89,6 +89,40 @@ export const API_ENDPOINTS = {
     response: "204 sin contenido",
   },
 
+  // ------------------------------------------------------------ Correo interno
+  "mail.list": {
+    method: "GET", path: "/mail", roles: ALL_ROLES,
+    summary: "Correos recibidos o enviados de la persona (100 más recientes).",
+    request: "?folder=inbox|sent",
+    response: "MailItem[]",
+  },
+  "mail.people": {
+    method: "GET", path: "/mail/people", roles: ALL_ROLES,
+    summary: "Personas a las que se puede escribir (cuentas activas, sin la propia).",
+    response: "MailPerson[]",
+  },
+  "mail.send": {
+    method: "POST", path: "/mail", roles: ALL_ROLES,
+    summary: "Envía un correo de 1 a N personas.",
+    request: "multipart: to (repetido), subject, body, files (0-5, 5 MB en total)",
+    response: "{ recipients: number }",
+  },
+  "mail.detail": {
+    method: "GET", path: "/mail/{mailId}", roles: ALL_ROLES,
+    summary: "Correo completo (404 si no es de la persona).",
+    response: "MailDetail",
+  },
+  "mail.read": {
+    method: "POST", path: "/mail/{mailId}/read", roles: ALL_ROLES,
+    summary: "Marca como leído un correo recibido.",
+    response: "204 sin contenido",
+  },
+  "mail.file": {
+    method: "GET", path: "/mail/{mailId}/files/{index}", roles: ALL_ROLES,
+    summary: "Descarga un adjunto (solo remitente y destinatario; 404 en otro caso).",
+    response: "Binario con Content-Disposition: attachment",
+  },
+
   // ------------------------------------------------------------ Catálogos
   "catalog.calendar": {
     method: "GET", path: "/catalog/calendar/current", roles: ALL_ROLES,
@@ -245,6 +279,65 @@ export const API_ENDPOINTS = {
     summary: "Mensaje al tutor: se registra como caso de tutorías (canal \"alumno\").",
     request: "{ topic: string, title: string, description: string }",
     response: "{ id: string } (201)",
+  },
+
+  "public.news": {
+    method: "GET", path: "/public/news", roles: "publico",
+    summary: "Noticias publicadas del carrusel del inicio de sesión.",
+    response: "NewsItem[]",
+  },
+  "catalog.requestTypes": {
+    method: "GET", path: "/catalog/request-types", roles: ALL_ROLES,
+    summary: "Catálogo de trámites: título, descripción, costo, plazo, área y si está habilitado.",
+    response: "RequestTypeInfo[]",
+  },
+  "catalog.caseTopics": {
+    method: "GET", path: "/catalog/case-topics", roles: ["admin"],
+    summary: "Temas habilitados de casos por área.",
+    response: "Record<CaseCategory, string[]>",
+  },
+  "admin.news": {
+    method: "GET", path: "/admin/news", roles: ["admin"],
+    summary: "Todas las noticias, incluidas las ocultas.",
+    response: "NewsItem[]",
+  },
+  "admin.createNews": {
+    method: "POST", path: "/admin/news", roles: ["admin"],
+    summary: "Publica una noticia.",
+    request: "{ section, title, summary, href }",
+    response: "NewsItem (201)",
+  },
+  "admin.publishNews": {
+    method: "PATCH", path: "/admin/news/{newsId}", roles: ["admin"],
+    summary: "Oculta una noticia o la vuelve a publicar.",
+    request: "{ isPublished: boolean }",
+    response: "NewsItem",
+  },
+  "admin.deleteNews": {
+    method: "DELETE", path: "/admin/news/{newsId}", roles: ["admin"],
+    summary: "Borra una noticia.",
+    response: "204 sin contenido",
+  },
+  "student.standing": {
+    method: "GET", path: "/me/standing", roles: ["alumno"],
+    summary: "Situación escolar, materias adeudadas, qué artículo puede pedir e historial de cambios.",
+    response: "AcademicStanding",
+  },
+  "student.tuition": {
+    method: "GET", path: "/me/tuition", roles: ["alumno"],
+    summary: "Orden de pago del calendario en curso y pagos anteriores.",
+    response: "TuitionView",
+  },
+  "student.payTuition": {
+    method: "POST", path: "/me/tuition/pay", roles: ["alumno"],
+    summary: "Paga la orden en curso (simulado): tarjeta se acredita; transferencia y banco quedan por conciliar.",
+    request: "{ method: \"tarjeta\" | \"transferencia\" | \"banco\" }",
+    response: "TuitionOrder",
+  },
+  "student.tuitionReceipt": {
+    method: "GET", path: "/me/tuition/{orderId}/receipt", roles: ["alumno"],
+    summary: "Orden de pago o comprobante en PDF.",
+    response: "PDF",
   },
 
   "student.registration": {
@@ -503,6 +596,39 @@ export const API_ENDPOINTS = {
     summary: "Acepta (el grupo toma el horario) o rechaza (con motivo) la propuesta del profesor.",
     request: "{ decision: \"aceptada\" | \"rechazada\", response: string }",
     response: "GroupProposal",
+  },
+  "admin.standing": {
+    method: "GET", path: "/admin/standing", roles: ["admin"],
+    summary: "Alumnos que adeudan materias o no están activos, con los cambios que admiten.",
+    response: "StandingRow[]",
+  },
+  "admin.changeStanding": {
+    method: "POST", path: "/admin/standing/{code}", roles: ["admin"],
+    summary: "Cambia directamente la situación escolar de un alumno, con motivo.",
+    request: "{ status: StudentStatus, note: string }",
+    response: "{ code, status }",
+  },
+  "admin.tuition": {
+    method: "GET", path: "/admin/tuition", roles: ["admin"],
+    summary: "Importes, totales y órdenes del calendario. Filtros: status, q.",
+    response: "AdminTuitionView",
+  },
+  "admin.saveTuitionPeriod": {
+    method: "PUT", path: "/admin/tuition/period", roles: ["admin"],
+    summary: "Guarda importes y fecha límite; las órdenes sin pagar los toman.",
+    request: "{ tuitionAmount, hologramAmount, dueOn }",
+    response: "204 sin contenido",
+  },
+  "admin.generateTuition": {
+    method: "POST", path: "/admin/tuition/generate", roles: ["admin"],
+    summary: "Emite la orden de cada alumno vigente que aún no la tiene.",
+    response: "{ created: number }",
+  },
+  "admin.tuitionAction": {
+    method: "POST", path: "/admin/tuition/orders/{orderId}/action", roles: ["admin"],
+    summary: "Concilia o registra un pago, rechaza un pago reportado, da prórroga o condona.",
+    request: "{ action: \"confirm\" | \"reject\" | \"extend\" | \"waive\", note?, dueOn? }",
+    response: "TuitionOrder",
   },
   "admin.registration": {
     method: "GET", path: "/admin/registration", roles: ["admin"],

@@ -5,6 +5,9 @@ Catálogos, directorio y archivos (docs/PropuestaBACKEND.md §6.2 y §6.3).
   GET /catalog/curriculum         malla con créditos requeridos
   GET /catalog/offering           grupos ofertados con lugares restantes
   GET /catalog/templates          plantillas institucionales
+  GET /catalog/request-types      trámites con costo, plazo y área
+  GET /catalog/case-topics        temas de casos por área (admin)
+  GET /public/news                noticias del inicio de sesión (sin sesión)
   GET /catalog/staff              personal administrativo (admin)
   GET /students                   directorio de alumnos (profesor y admin)
   GET /files/{fileId}             descarga con control de acceso
@@ -15,11 +18,14 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.core import storage
 from app.core.deps import DB, Admin, AuthUser, CurrentUser
 from app.core.errors import ApiError
-from app.models import Calendar, ClassGroup, Enrollment, File
+from app.models import Calendar, ClassGroup, Enrollment, File, RequestType
+from app.models.adm import CASE_CATEGORIES
+from app.services import news
 from app.services.data import Data, file_json, matches
 
 router = APIRouter(tags=["catálogos"])
@@ -49,6 +55,29 @@ def offering(_: CurrentUser, db: DB, courseKey: str | None = None):
 def templates(_: CurrentUser, db: DB):
     """`FileAttachment[]` de las plantillas institucionales."""
     return [file_json(f) for f in db.scalars(select(File).where(File.kind == "plantilla").order_by(File.name))]
+
+
+@router.get("/catalog/request-types")
+def request_types(_: CurrentUser, db: DB):
+    """`RequestTypeInfo[]`: título, costo, plazo y área de cada trámite, tal como están en la base."""
+    rows = db.scalars(select(RequestType).options(selectinload(RequestType.area)))
+    return [{
+        "type": t.type, "category": t.category, "title": t.title, "description": t.description, "cost": float(t.cost),
+        "processingDays": t.processing_days, "area": t.area.name, "isEnabled": t.is_enabled,
+    } for t in rows]
+
+
+@router.get("/catalog/case-topics")
+def case_topics(_: Admin, db: DB):
+    """`{ categoría: tema[] }`: temas habilitados de cada área."""
+    data = Data(db)
+    return {category: data.topics(category) for category in CASE_CATEGORIES}
+
+
+@router.get("/public/news")
+def public_news(db: DB):
+    """`NewsItem[]` publicadas. Sin sesión: el carrusel se ve antes de entrar."""
+    return news.published(db)
 
 
 @router.get("/catalog/staff")

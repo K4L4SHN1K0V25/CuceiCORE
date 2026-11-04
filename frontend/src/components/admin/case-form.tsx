@@ -33,6 +33,8 @@ const INITIAL: ActionState = {};
 interface CaseFormProps {
   students: StudentSummary[];
   staff: StaffMember[];
+  /** Temas habilitados de cada área (`adm.case_topics`). */
+  topics: Record<CaseCategory, string[]>;
   /** Código del administrativo en sesión (responsable sugerido). */
   currentUserCode: string;
   /** Valores iniciales opcionales (desde la detección temprana). */
@@ -40,7 +42,7 @@ interface CaseFormProps {
 }
 
 /** Formulario completo en dos tarjetas: clasificación y descripción. */
-export function CaseForm({ students, staff, currentUserCode, defaults }: CaseFormProps) {
+export function CaseForm({ students, staff, topics, currentUserCode, defaults }: CaseFormProps) {
   const [state, formAction, isPending] = useActionState(createCase, INITIAL);
   const [, startTransition] = useTransition();
   const [category, setCategory] = useState<CaseCategory>(defaults.category ?? "control-escolar");
@@ -103,7 +105,7 @@ export function CaseForm({ students, staff, currentUserCode, defaults }: CaseFor
               <Label htmlFor="topic">Tema</Label>
               {/* `key` reinicia el selector al cambiar de área, para no conservar un tema de otra */}
               <NativeSelect key={category} id="topic" name="topic" className="w-full" aria-invalid={!!errors.topic}>
-                {CASE_CATEGORIES[category].topics.map((t) => (
+                {topics[category].map((t) => (
                   <NativeSelectOption key={t} value={t}>
                     {t}
                   </NativeSelectOption>

@@ -16,8 +16,7 @@ Fuente de verdad del diseño de la interfaz (`frontend/`). Quien toque la UI emp
 | Tocar la navegación (sidebar, barra inferior, Ctrl+K, menú) | `frontend/src/config/navigation.ts` (título, descripción y ayuda de cada sección) + `frontend/src/components/layout/` |
 | Cambiar la ayuda "Qué puedes hacer aquí" | campo `help` de cada entrada en `frontend/src/config/navigation.ts` · recuadro en `frontend/src/components/layout/page-help.tsx` |
 | Cambiar el tutorial (recorrido guiado y página Guía) | `frontend/src/config/guide.ts` · `frontend/src/components/layout/guided-tour.tsx` · `frontend/src/components/shared/role-guide.tsx` |
-| Cambiar los avisos internos (inicio de cada portal, solo con sesión) | `frontend/src/config/notices.ts` · `frontend/src/components/shared/notice-board.tsx` |
-| Cambiar las noticias públicas del login (carrusel) | `frontend/src/config/news.ts` · `frontend/src/components/auth/news-carousel.tsx` |
+| Cambiar las noticias públicas del login (carrusel) | Pantalla `/admin/noticias` (datos en `core.news`) · `frontend/src/components/auth/news-carousel.tsx` |
 | Marca: logotipo y bienvenida | `frontend/src/components/brand/`, `frontend/src/app/(auth)/layout.tsx` |
 | Colores de estado (trámites, casos, tareas) | `frontend/src/config/request-types.ts`, `frontend/src/config/cases.ts`, `frontend/src/components/shared/status-badges.tsx` (ícono por estado) |
 | Colores por materia | `frontend/src/config/class-colors.ts` |

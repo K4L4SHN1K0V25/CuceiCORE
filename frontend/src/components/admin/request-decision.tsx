@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { resolveRequest, takeRequest } from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 import { cn } from "@/lib/utils";
 
 const INITIAL: ActionState = {};
@@ -44,7 +45,7 @@ interface RequestDecisionProps {
   effect?: string;
   /** `false` cuando el alta o la baja ya no se puede aplicar. */
   canApprove: boolean;
-  /** La respuesta es obligatoria al aprobar (aclaraciones y credenciales). */
+  /** La respuesta es obligatoria al aprobar (aclaraciones, artículos y credenciales). */
   answerRequired: boolean;
   /** Botón para volver a la bandeja (solo móvil). */
   back?: React.ReactNode;
@@ -106,7 +107,7 @@ export function RequestDecision({ requestId, active, canTake, approveHint, effec
 
   const take = () =>
     startTake(async () => {
-      const result = await takeRequest(requestId);
+      const result = await safeAction(() => takeRequest(requestId));
       if (result.ok) toast.success(result.message ?? "Solicitud en revisión.");
       else if (result.error) toast.error(result.error);
     });

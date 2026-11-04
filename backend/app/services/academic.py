@@ -76,6 +76,32 @@ def student_task_status(task: dict, submission: dict | None, current: datetime) 
     return "faltante" if parse_iso(task["dueAt"]) < current else "pendiente"
 
 
+#: Situaciones que siguen cursando: reciben turno, orden de pago y pueden agendar.
+ACTIVE_STATUSES = ("Activo", "Artículo 33", "Artículo 34")
+#: Situación que resulta de aprobar cada solicitud por artículo. La reincorporación
+#: excepcional (35) se concede con la oportunidad del 34 para el ciclo siguiente.
+ARTICLE_RESULT = {"articulo-33": "Artículo 33", "articulo-34": "Artículo 34", "articulo-35": "Artículo 34"}
+#: Cambios directos que puede aplicar el administrativo desde cada situación.
+STATUS_TRANSITIONS = {
+    "Activo": ("Artículo 33", "Baja administrativa"),
+    "Artículo 33": ("Activo", "Baja artículo 33"),
+    "Artículo 34": ("Activo", "Baja artículo 35"),
+    "Baja administrativa": ("Activo",),
+    "Baja temporal": ("Activo",),
+}
+
+
+def article_block(kind: str, status: str, has_owed: bool) -> str | None:
+    """Por qué el alumno no puede pedir ese artículo con su situación actual; None si puede."""
+    if kind == "articulo-33":
+        if status != "Activo":
+            return "Solo se pide estando activo."
+        return None if has_owed else "No adeudas materias reprobadas."
+    if kind == "articulo-34":
+        return None if status == "Baja artículo 33" else "Solo se pide con baja por artículo 33."
+    return None if status == "Baja artículo 35" else "Solo se pide con baja definitiva por artículo 35."
+
+
 def is_actionable(status: str) -> bool:
     """Estados que requieren acción del alumno."""
     return status in ("pendiente", "faltante")

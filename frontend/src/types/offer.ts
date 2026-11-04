@@ -134,7 +134,7 @@ export interface TeacherAssignmentsView {
 }
 
 /** Tipo de aviso. */
-export type NotificationKind = "asignacion" | "propuesta" | "turno" | "invitacion";
+export type NotificationKind = "asignacion" | "propuesta" | "turno" | "invitacion" | "pago" | "situacion";
 
 /** Un aviso de la campana. */
 export interface NotificationItem {
@@ -147,8 +147,9 @@ export interface NotificationItem {
   read: boolean;
 }
 
-/** Avisos recientes y cuántos faltan por leer. */
+/** Avisos recientes, cuántos faltan por leer y los correos sin leer (contador del menú). */
 export interface NotificationsView {
   unread: number;
+  mailUnread: number;
   items: NotificationItem[];
 }

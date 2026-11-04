@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    ARRAY,
     BigInteger,
     Boolean,
     CHAR,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     Integer,
     SmallInteger,
     String,
+    Text,
     Uuid,
     func,
     text,
@@ -35,8 +37,8 @@ ROLES = ("alumno", "profesor", "admin")
 AREA_KINDS = ("departamento", "coordinacion", "servicio")
 #: Origen de un cambio de calificación auditado.
 GRADE_SOURCES = ("entrega", "kardex")
-#: Tipos de aviso: grupo asignado, propuesta de horario, turno de registro e invitación al aula.
-NOTIFICATION_KINDS = ("asignacion", "propuesta", "turno", "invitacion")
+#: Tipos de aviso: grupo asignado, propuesta de horario, turno, invitación al aula, colegiatura y situación escolar.
+NOTIFICATION_KINDS = ("asignacion", "propuesta", "turno", "invitacion", "pago", "situacion")
 
 
 class Area(Base):
@@ -210,6 +212,25 @@ class GradeAudit(Base):
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class News(Base):
+    """Noticia pública del carrusel del inicio de sesión."""
+
+    __tablename__ = "news"
+    __table_args__ = (
+        # Se abre como enlace en una página pública: solo direcciones web.
+        CheckConstraint("href ~ '^https?://'", name="href"),
+        {"schema": SCHEMA_CORE},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(always=False), primary_key=True)
+    section: Mapped[str] = mapped_column(String(40))
+    title: Mapped[str] = mapped_column(String(120))
+    summary: Mapped[str] = mapped_column(String(300))
+    href: Mapped[str] = mapped_column(String(300))
+    is_published: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Notification(Base):
     """Aviso para una persona (campana del portal); `read_at = None` = sin leer."""
 
@@ -227,5 +248,30 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(String(300))
     #: Ruta del portal a la que lleva el aviso.
     href: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Mail(Base):
+    """
+    Correo interno simulado (no sale a internet). Un envío de 1 a N personas
+    deja una fila por destinatario; las filas de un envío comparten remitente
+    y `created_at`. `sender_code = None` = lo envió el sistema.
+    """
+
+    __tablename__ = "mails"
+    __table_args__ = (
+        Index("ix_mails_recipient_code", "recipient_code", "created_at"),
+        Index("ix_mails_sender_code", "sender_code", "created_at"),
+        {"schema": SCHEMA_CORE},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=False), primary_key=True)
+    sender_code: Mapped[str | None] = mapped_column(CHAR(9), ForeignKey("core.users.code", ondelete="CASCADE"))
+    recipient_code: Mapped[str] = mapped_column(CHAR(9), ForeignKey("core.users.code", ondelete="CASCADE"))
+    subject: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    #: Claves de almacenamiento de los adjuntos (`core/storage.py`); el último tramo es el nombre del archivo.
+    file_paths: Mapped[list[str]] = mapped_column(ARRAY(String(300)), server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

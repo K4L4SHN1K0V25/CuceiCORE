@@ -21,7 +21,8 @@ import type { ClassGroup, ClassSession, Course, KardexEntry, ScheduleEntry, Stud
 import type { Announcement, StudentTaskStatus, Submission, Task } from "@/types/lms";
 import type { CaseStatus } from "@/types/cases";
 import type { ClassInvitation, RegistrationView } from "@/types/offer";
-import type { StudentRequest } from "@/types/requests";
+import type { RequestCatalog, RequestTypeInfo, StudentRequest } from "@/types/requests";
+import type { AcademicStanding, TuitionView } from "@/types/tuition";
 
 // ============================================================ Catálogos compartidos
 
@@ -330,3 +331,32 @@ export function getRegistration(): Promise<RegistrationView> {
  * @backend student.invitations
  */
 export const getInvitations = cache(() => apiRequest<ClassInvitation[]>("student.invitations"));
+
+/**
+ * Situación escolar: materias adeudadas y qué artículo puede pedir.
+ *
+ * @backend student.standing
+ */
+export function getStanding(): Promise<AcademicStanding> {
+  return apiRequest("student.standing");
+}
+
+/**
+ * Orden de pago del calendario en curso y pagos anteriores.
+ *
+ * @backend student.tuition
+ */
+export function getTuition(): Promise<TuitionView> {
+  return apiRequest("student.tuition");
+}
+
+/**
+ * Catálogo de trámites tal como está en la base, indexado por tipo.
+ * `cache()`: varias partes de la misma página lo consultan.
+ *
+ * @backend catalog.requestTypes
+ */
+export const getRequestCatalog = cache(async (): Promise<RequestCatalog> => {
+  const rows = await apiRequest<RequestTypeInfo[]>("catalog.requestTypes");
+  return Object.fromEntries(rows.map((row) => [row.type, row])) as RequestCatalog;
+});

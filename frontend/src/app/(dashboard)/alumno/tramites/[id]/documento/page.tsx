@@ -25,12 +25,12 @@ import { ArrowLeft, Download } from "lucide-react";
 
 import { PrintButton } from "@/components/shared/print-button";
 import { buttonVariants } from "@/components/ui/button";
-import { hasPrintableDocument, REQUEST_TYPES } from "@/config/request-types";
+import { hasPrintableDocument } from "@/config/request-types";
 import { siteConfig } from "@/config/site";
 import { requireRole } from "@/lib/auth/dal";
 import { formatLongDate, WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { getCalendarInfo, getKardexView, getStudentClasses, getStudentProfile, getStudentRequest } from "@/services/student";
+import { getCalendarInfo, getKardexView, getRequestCatalog, getStudentClasses, getStudentProfile, getStudentRequest } from "@/services/student";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -62,7 +62,7 @@ export default async function RequestDocumentPage({ params }: PageProps) {
 
   // Contenido según el tipo de documento.
   const kind = details.type;
-  const title = REQUEST_TYPES[kind].title;
+  const title = (await getRequestCatalog())[kind].title;
   const showKardex = kind === "kardex-certificado" || kind === "constancia-calificaciones";
   const showCredits = showKardex || kind === "constancia-ficha";
   const showSchedule = kind === "constancia-horario";
@@ -223,7 +223,7 @@ export default async function RequestDocumentPage({ params }: PageProps) {
           <p>
             Folio: {request.id} · Sello digital: {seal}
           </p>
-          <p className="mt-1 font-semibold">Documento generado por {siteConfig.name} con datos simulados. Sin validez oficial.</p>
+          <p className="mt-1 font-semibold">Documento generado por {siteConfig.name}, proyecto académico. Sin validez oficial.</p>
         </footer>
       </article>
     </>

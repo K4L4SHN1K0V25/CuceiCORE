@@ -14,7 +14,7 @@ docker compose --profile dev up --build frontend-dev # Desarrollo con hot reload
 docker compose down                                  # Detener (los datos se conservan)
 docker compose run --rm db-migrate python -m app.db.seed --reset   # Vuelve a los datos de prueba iniciales
 
-# Prueba de los flujos completos entre portales (52 comprobaciones; parte de datos recién sembrados)
+# Prueba de los flujos completos entre portales (112 comprobaciones; parte de datos recién sembrados)
 docker compose run --rm db-migrate python -m app.db.seed --reset
 docker compose --profile test run --rm --build e2e
 docker rmi cuceicore-frontend:e2e

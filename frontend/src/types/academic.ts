@@ -48,7 +48,7 @@ export interface StudentProfile {
   admissionCalendar: string;
   /** Semestre que cursa actualmente. */
   currentSemester: number;
-  status: "Activo" | "Baja temporal" | "Egresado";
+  status: "Activo" | "Baja temporal" | "Egresado" | "Artículo 33" | "Artículo 34" | "Baja artículo 33" | "Baja artículo 35" | "Baja administrativa";
   /** Nombre del tutor académico asignado. */
   tutor: string;
 }

@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/actions/student";
 import { acceptAssignment, proposeSchedule } from "@/lib/actions/teacher";
+import { safeAction } from "@/lib/safe-action";
 import type { ClassSession } from "@/types/academic";
 import type { AssignmentStatus } from "@/types/offer";
 
@@ -55,7 +56,7 @@ export function AssignmentActions({ groupId, title, status, sessions, lmsOpen, b
 
   const accept = () =>
     startAccept(async () => {
-      const result = await acceptAssignment(groupId);
+      const result = await safeAction(() => acceptAssignment(groupId));
       if (result.ok) toast.success(result.message ?? "Grupo aceptado.");
       else if (result.error) toast.error(result.error);
     });

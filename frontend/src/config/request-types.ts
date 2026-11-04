@@ -1,10 +1,9 @@
 /**
- * Catálogo de trámites que puede solicitar un alumno (al estilo SIATCE CUCEI).
+ * Estructura de los trámites: a qué categoría pertenece cada tipo, su ícono,
+ * las opciones de cada aclaración y las etiquetas de estado.
  *
- * Centraliza textos, costos y tiempos de respuesta de cada trámite para que
- * el menú, los formularios y el detalle muestren la misma información. Es
- * espejo de `adm.request_types` (costos y plazos de SIATCE) y de las listas
- * de `backend/app/models/adm.py`.
+ * Título, descripción, costo, plazo y área NO están aquí: viven en
+ * `adm.request_types` y se leen con `getRequestCatalog()`.
  */
 import type { LucideIcon } from "lucide-react";
 import {
@@ -23,103 +22,49 @@ import {
   IdCard,
   KeyRound,
   MessagesSquare,
+  RotateCcw,
+  Scale,
   ScrollText,
   Stamp,
   UserX,
+  Wallet,
 } from "lucide-react";
 
 import type { DocumentType, InquiryType, RequestCategory, RequestStatus, RequestType } from "@/types/requests";
 
-interface RequestTypeInfo {
+/** Lo que no cambia sin cambiar el código: de qué categoría es (decide su formulario) y su ícono. */
+interface RequestTypeShape {
   category: RequestCategory;
-  title: string;
-  description: string;
   icon: LucideIcon;
-  /** Costo en MXN por copia (0 = sin costo). */
-  cost: number;
-  /** Días hábiles estimados de respuesta. */
-  processingDays: number;
-  /** Área administrativa que resuelve el trámite. */
-  area: string;
 }
 
-const CE = "Control Escolar";
-const COORD = "Coordinación de carrera";
-
-/** Información de cada trámite, indexada por su tipo. */
-export const REQUEST_TYPES: Record<RequestType, RequestTypeInfo> = {
+/** Categoría e ícono de cada trámite, indexados por su tipo (en el orden en que se muestran). */
+export const REQUEST_TYPES: Record<RequestType, RequestTypeShape> = {
   // ---------------- Documentos (Solicitud de documentos y copias certificadas)
-  "copia-acta": {
-    category: "documento", title: "Copia certificada de acta de nacimiento", icon: Stamp, cost: 91, processingDays: 3, area: CE,
-    description: "Si tu acta de nacimiento está en el archivo de Control Escolar, se te entrega una copia certificada.",
-  },
-  "copia-certificado": {
-    category: "documento", title: "Copia certificada del certificado de preparatoria", icon: Stamp, cost: 91, processingDays: 3, area: CE,
-    description: "Si tu certificado de preparatoria está en el archivo de Control Escolar, se te entrega una copia certificada.",
-  },
-  "copia-dictamen": {
-    category: "documento", title: "Copia del dictamen de acreditación", icon: Stamp, cost: 91, processingDays: 3, area: CE,
-    description: "Copia del dictamen que emitió la Comisión de Acreditación y Revalidación de Estudios, si ya hiciste ese trámite.",
-  },
-  "constancia-calificaciones": {
-    category: "documento", title: "Constancia con calificaciones", icon: BookOpenCheck, cost: 63, processingDays: 3, area: CE,
-    description: "Materias cursadas y aprobadas, créditos obtenidos, ciclo en que se cursaron y promedio a la fecha.",
-  },
-  "constancia-horario": {
-    category: "documento", title: "Constancia con horario", icon: CalendarClock, cost: 39, processingDays: 1, area: CE,
-    description: "Materias, horarios y periodo del ciclo escolar en curso.",
-  },
-  "constancia-ficha": {
-    category: "documento", title: "Constancia de ficha técnica", icon: ClipboardList, cost: 39, processingDays: 1, area: CE,
-    description: "Promedio general, promedio por ciclo escolar y total de créditos obtenidos a la fecha.",
-  },
-  "constancia-beca": {
-    category: "documento", title: "Constancia para beca", icon: Award, cost: 39, processingDays: 1, area: CE,
-    description: "Hace constar que eres alumno de licenciatura con tu promedio, el del semestre anterior y tus créditos.",
-  },
-  "constancia-estudios": {
-    category: "documento", title: "Constancia sin calificaciones", icon: FileBadge, cost: 39, processingDays: 1, area: CE,
-    description: "Hace constar que eres alumno de la licenciatura, con el inicio y término del calendario vigente.",
-  },
-  "kardex-certificado": {
-    category: "documento", title: "Kardex certificado", icon: ScrollText, cost: 39, processingDays: 1, area: CE,
-    description: "Materias cursadas con calificación, créditos, ciclo y promedio, certificado por el Coordinador de Control Escolar.",
-  },
+  "copia-acta": { category: "documento", icon: Stamp },
+  "copia-certificado": { category: "documento", icon: Stamp },
+  "copia-dictamen": { category: "documento", icon: Stamp },
+  "constancia-calificaciones": { category: "documento", icon: BookOpenCheck },
+  "constancia-horario": { category: "documento", icon: CalendarClock },
+  "constancia-ficha": { category: "documento", icon: ClipboardList },
+  "constancia-beca": { category: "documento", icon: Award },
+  "constancia-estudios": { category: "documento", icon: FileBadge },
+  "kardex-certificado": { category: "documento", icon: ScrollText },
   // ---------------- Solicitudes varias y aclaraciones
-  "aclaracion-estatus": {
-    category: "aclaracion", title: "Aclaración de estatus", icon: CircleHelp, cost: 0, processingDays: 5, area: CE,
-    description: "Aclara tu situación escolar: artículo 34, baja por artículo 33, baja administrativa o egreso.",
-  },
-  oportunidad: {
-    category: "aclaracion", title: "Solicitud de oportunidad", icon: FileCheck2, cost: 0, processingDays: 5, area: COORD,
-    description: "Pide una oportunidad para continuar tus estudios por artículo 33 o 34 del Reglamento.",
-  },
-  "recuperacion-nip": {
-    category: "aclaracion", title: "Recuperación de NIP de SIIAU", icon: KeyRound, cost: 0, processingDays: 2, area: CE,
-    description: "Restablece el NIP con el que entras a SIIAU.",
-  },
-  "baja-voluntaria": {
-    category: "aclaracion", title: "Baja voluntaria", icon: UserX, cost: 0, processingDays: 5, area: CE,
-    description: "Baja temporal o definitiva de la carrera, con retiro de documentos.",
-  },
-  uniqueid: {
-    category: "aclaracion", title: "Solicitud de UNIQUEID", icon: Fingerprint, cost: 0, processingDays: 2, area: CE,
-    description: "Alta o reposición de tu UNIQUEID, la cuenta institucional de servicios en línea.",
-  },
+  "aclaracion-estatus": { category: "aclaracion", icon: CircleHelp },
+  condonacion: { category: "aclaracion", icon: Wallet },
+  "recuperacion-nip": { category: "aclaracion", icon: KeyRound },
+  "baja-voluntaria": { category: "aclaracion", icon: UserX },
+  uniqueid: { category: "aclaracion", icon: Fingerprint },
+  // ---------------- Artículos del Reglamento de Evaluación y Promoción
+  "articulo-33": { category: "articulo", icon: RotateCcw },
+  "articulo-34": { category: "articulo", icon: FileCheck2 },
+  "articulo-35": { category: "articulo", icon: Scale },
   // ---------------- Credencial
-  credencial: {
-    category: "credencial", title: "Credencial de alumno", icon: IdCard, cost: 0, processingDays: 10, area: CE,
-    description: "Sube tu foto, firma e identificación para tramitar tu credencial.",
-  },
+  credencial: { category: "credencial", icon: IdCard },
   // ---------------- Altas y bajas
-  "alta-materia": {
-    category: "inscripcion", title: "Alta de materia", icon: FilePlus, cost: 0, processingDays: 3, area: COORD,
-    description: "Inscripción extemporánea a un grupo con cupo disponible.",
-  },
-  "baja-materia": {
-    category: "inscripcion", title: "Baja de materia", icon: FileMinus, cost: 0, processingDays: 3, area: COORD,
-    description: "Baja de una materia inscrita en el calendario en curso.",
-  },
+  "alta-materia": { category: "inscripcion", icon: FilePlus },
+  "baja-materia": { category: "inscripcion", icon: FileMinus },
 };
 
 /** Orden en que se muestran los trámites en la interfaz. */
@@ -167,7 +112,7 @@ export const INQUIRY_OPTIONS: Record<InquiryType, Record<string, string>> = {
     "baja-administrativa": "Baja administrativa",
     egresado: "Egresado",
   },
-  oportunidad: { "articulo-33": "Por artículo 33", "articulo-34": "Por artículo 34" },
+  condonacion: { economica: "Situación económica", salud: "Enfermedad o accidente", familiar: "Situación familiar" },
   "recuperacion-nip": { olvido: "Olvidé mi NIP", bloqueo: "Mi cuenta de SIIAU está bloqueada" },
   "baja-voluntaria": { temporal: "Baja temporal", definitiva: "Baja definitiva con retiro de documentos" },
   uniqueid: { nuevo: "Primera vez", reposicion: "Reposición o restablecimiento" },
@@ -183,9 +128,15 @@ export const REQUEST_CATEGORIES: Record<RequestCategory, { title: string; descri
   },
   aclaracion: {
     title: "Solicitudes varias y aclaraciones",
-    description: "Aclaración de estatus, oportunidad, NIP de SIIAU, baja voluntaria y UNIQUEID.",
+    description: "Aclaración de estatus, condonación, NIP de SIIAU, baja voluntaria y UNIQUEID.",
     href: "/alumno/tramites/aclaraciones",
     icon: MessagesSquare,
+  },
+  articulo: {
+    title: "Artículos 33, 34 y 35",
+    description: "Repetir una materia, una nueva oportunidad tras una baja o la reincorporación excepcional.",
+    href: "/alumno/tramites/articulos",
+    icon: Scale,
   },
   credencial: {
     title: "Sube tu foto y firma",
@@ -206,6 +157,7 @@ export function newRequestHref(type: RequestType): string {
   const category = REQUEST_TYPES[type].category;
   if (category === "documento") return `/alumno/tramites/documentos?tipo=${type}`;
   if (category === "credencial") return "/alumno/tramites/credencial";
+  if (category === "articulo") return "/alumno/tramites/articulos";
   return `/alumno/tramites/nuevo?tipo=${type}`;
 }
 

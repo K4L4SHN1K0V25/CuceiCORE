@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { closeWindow, deleteGroup, deleteWindow, generateTurns, resolveProposal, saveWindow } from "@/lib/actions/admin";
 import type { ActionState } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 import { formatSessions, toDateTimeLocal } from "@/lib/format";
 import type { AdminGroupView, RegistrationWindowView } from "@/types/offer";
 
@@ -62,7 +63,7 @@ function ConfirmButton({
   const [isPending, start] = useTransition();
   const confirm = () =>
     start(async () => {
-      const result = await action();
+      const result = await safeAction(() => action());
       if (result.ok) {
         toast.success(result.message ?? "Listo.");
         setOpen(false);

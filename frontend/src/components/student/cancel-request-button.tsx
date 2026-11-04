@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cancelRequest } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 
 /** Botón + diálogo de confirmación. */
 export function CancelRequestButton({ requestId }: { requestId: string }) {
@@ -31,7 +32,7 @@ export function CancelRequestButton({ requestId }: { requestId: string }) {
   /** Ejecuta la cancelación y cierra el diálogo si tuvo éxito. */
   const handleConfirm = () => {
     startTransition(async () => {
-      const result = await cancelRequest(requestId);
+      const result = await safeAction(() => cancelRequest(requestId));
       if (result.ok) {
         toast.success("Solicitud cancelada.");
         setOpen(false);

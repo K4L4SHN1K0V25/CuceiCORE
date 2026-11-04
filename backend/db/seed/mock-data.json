@@ -7492,13 +7492,13 @@
       "area": "Control Escolar"
     },
     {
-      "type": "oportunidad",
+      "type": "condonacion",
       "category": "aclaracion",
-      "title": "Solicitud de oportunidad",
-      "description": "Pide una oportunidad para continuar tus estudios por artículo 33 o 34 del Reglamento.",
-      "cost": 0,
-      "processingDays": 5,
-      "area": "Coordinación de carrera"
+      "title": "Condonación de colegiatura",
+      "description": "Pide que se te perdone el pago de la colegiatura del calendario en curso por tu situación.",
+      "cost": 10,
+      "processingDays": 10,
+      "area": "Comisión de Condonaciones"
     },
     {
       "type": "recuperacion-nip",
@@ -7526,6 +7526,33 @@
       "cost": 0,
       "processingDays": 2,
       "area": "Control Escolar"
+    },
+    {
+      "type": "articulo-33",
+      "category": "articulo",
+      "title": "Artículo 33 · Repetir materia",
+      "description": "Reprobaste en extraordinario: pide repetir la materia en el siguiente ciclo en que se ofrezca.",
+      "cost": 0,
+      "processingDays": 5,
+      "area": "Coordinación de carrera"
+    },
+    {
+      "type": "articulo-34",
+      "category": "articulo",
+      "title": "Artículo 34 · Nueva oportunidad",
+      "description": "Te dieron de baja por artículo 33: pide por escrito a la Comisión de Educación una última oportunidad.",
+      "cost": 0,
+      "processingDays": 15,
+      "area": "Comisión de Educación"
+    },
+    {
+      "type": "articulo-35",
+      "category": "articulo",
+      "title": "Artículo 35 · Reincorporación excepcional",
+      "description": "Tienes baja definitiva: pide al Consejo de Centro que, por excepción, autorice tu reincorporación.",
+      "cost": 0,
+      "processingDays": 20,
+      "area": "Comisión de Educación"
     },
     {
       "type": "credencial",
@@ -7611,6 +7638,44 @@
     {
       "category": "tutorias",
       "name": "Orientación de trayectoria"
+    }
+  ],
+  "news": [
+    {
+      "section": "Becas",
+      "title": "Convocatorias de becas y apoyos para estudiantes",
+      "summary": "Consulta las becas vigentes, sus requisitos y fechas de registro en el portal de la universidad.",
+      "href": "https://www.udg.mx/es/noticias"
+    },
+    {
+      "section": "Investigación",
+      "title": "Proyectos de investigación en CUCEI",
+      "summary": "Estudiantes y académicos del centro desarrollan proyectos de ciencia e ingeniería.",
+      "href": "https://www.cucei.udg.mx"
+    },
+    {
+      "section": "Vinculación",
+      "title": "Prácticas profesionales y bolsa de trabajo",
+      "summary": "Opciones de prácticas, servicio social y vacantes para estudiantes y egresados.",
+      "href": "https://www.udg.mx/es/noticias"
+    },
+    {
+      "section": "Internacional",
+      "title": "Movilidad e intercambio académico",
+      "summary": "Programas para estudiar un periodo en otra universidad del país o del extranjero.",
+      "href": "https://www.udg.mx/es/noticias"
+    },
+    {
+      "section": "Deporte y cultura",
+      "title": "Actividades deportivas y culturales",
+      "summary": "Torneos, talleres y eventos abiertos a la comunidad universitaria.",
+      "href": "https://www.udg.mx/es/noticias"
+    },
+    {
+      "section": "Servicios",
+      "title": "Bibliotecas y recursos digitales",
+      "summary": "Acceso a bases de datos, libros electrónicos y espacios de estudio.",
+      "href": "https://www.udg.mx/es/noticias"
     }
   ]
 }

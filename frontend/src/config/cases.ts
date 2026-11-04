@@ -1,5 +1,5 @@
 /**
- * Catálogos del módulo de problemáticas escolares: áreas, temas, prioridades,
+ * Catálogos del módulo de problemáticas escolares: áreas, prioridades,
  * estados y canales, con sus etiquetas y colores.
  *
  * Centralizarlos aquí mantiene iguales el listado, el formulario, el detalle
@@ -14,41 +14,24 @@ interface CaseCategoryInfo {
   title: string;
   description: string;
   icon: LucideIcon;
-  /** Temas frecuentes del área; el formulario los ofrece como opciones. */
-  topics: string[];
 }
 
-/** Áreas que atienden problemáticas y sus temas frecuentes. */
+/** Áreas que atienden problemáticas (sus temas viven en `adm.case_topics`). */
 export const CASE_CATEGORIES: Record<CaseCategory, CaseCategoryInfo> = {
   "control-escolar": {
     title: "Control escolar",
     description: "Kardex, calificaciones, expediente y adeudos.",
     icon: Landmark,
-    topics: [
-      "Corrección de calificación",
-      "Error en kardex",
-      "Actualización de datos personales",
-      "Adeudo o bloqueo",
-      "Revalidación o equivalencia",
-    ],
   },
   coordinacion: {
     title: "Coordinación",
     description: "Horarios, grupos, carga académica y quejas sobre cursos.",
     icon: GraduationCap,
-    topics: [
-      "Choque de horario",
-      "Cambio de grupo",
-      "Carga académica excepcional",
-      "Queja sobre un curso",
-      "Riesgo de baja por reglamento",
-    ],
   },
   tutorias: {
     title: "Tutorías",
     description: "Riesgo académico, situaciones personales y orientación.",
     icon: HeartHandshake,
-    topics: ["Riesgo académico", "Seguimiento de tutoría", "Situación personal o de salud", "Orientación de trayectoria"],
   },
 };
 

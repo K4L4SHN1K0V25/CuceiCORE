@@ -38,7 +38,7 @@ def test_todas_las_lecturas_responden(api):
     for path in ("/catalog/calendar/current", "/catalog/curriculum", "/catalog/offering?courseKey=FI200", "/catalog/templates",
                  "/me/profile", "/me/kardex", "/me/curriculum", "/me/classes", "/me/tasks", "/me/schedule",
                  "/me/requests", "/me/enrollment-options/alta", "/me/enrollment-options/baja", "/me/tutor", "/auth/contact",
-                 "/me/registration", "/me/invitations"):
+                 "/me/registration", "/me/invitations", "/me/standing", "/me/tuition"):
         assert ana.get(path).status_code == 200, path
     first = ana.get("/me/classes").json()[0]["group"]["id"]
     assert ana.get(f"/me/classes/{first}").status_code == 200
@@ -51,7 +51,7 @@ def test_todas_las_lecturas_responden(api):
         assert vaz.get(path).status_code == 200, path
     for path in ("/admin/requests", "/admin/requests/stats", "/admin/risk-alerts", "/admin/cases", "/admin/activity",
                  "/catalog/staff", "/admin/students/219345678/snapshot", "/admin/groups", "/admin/professors",
-                 "/admin/registration"):
+                 "/admin/registration", "/admin/standing", "/admin/tuition"):
         assert laura.get(path).status_code == 200, path
 
 

@@ -9,14 +9,19 @@ from app.schemas.bodies import (
     CreateCaseBody,
     GroupBatchBody,
     GroupBody,
+    NewsBody,
+    NewsPublishBody,
     NoteBody,
     ProposalDecisionBody,
     ResolveBody,
+    StandingChangeBody,
+    TuitionActionBody,
+    TuitionPeriodBody,
     TurnsBody,
     UpdateCaseBody,
     WindowBody,
 )
-from app.services import admin, offer
+from app.services import admin, news, offer, standing, tuition
 from app.services.data import Data
 
 router = APIRouter(prefix="/admin", tags=["administrativo"])
@@ -103,6 +108,74 @@ def add_note(case_id: str, body: NoteBody, user: Admin, db: DB):
 def activity(_: Admin, db: DB, limit: int = 8):
     """`ActivityItem[]`."""
     return admin.activity(Data(db), max(1, min(limit, 100)))
+
+
+# ============================================================ Situación escolar y colegiatura (Fase 11)
+
+
+@router.get("/standing")
+def standing_list(_: Admin, db: DB):
+    """`StandingRow[]`: alumnos que adeudan materias o no están activos."""
+    return standing.admin_list(Data(db))
+
+
+@router.post("/standing/{student_code}")
+def change_standing(student_code: str, body: StandingChangeBody, user: Admin, db: DB):
+    """Cambia directamente la situación de un alumno, con motivo."""
+    return standing.change_status(db, user, student_code, body.status, body.note)
+
+
+@router.get("/tuition")
+def tuition_view(_: Admin, db: DB, status: str | None = None, q: str | None = None):
+    """`AdminTuitionView`: configuración, totales y órdenes del calendario."""
+    return tuition.admin_view(Data(db), status, q)
+
+
+@router.put("/tuition/period", status_code=204)
+def save_tuition_period(body: TuitionPeriodBody, user: Admin, db: DB) -> Response:
+    """Guarda importes y fecha límite; las órdenes sin pagar los toman."""
+    tuition.save_period(db, user, body.model_dump())
+    return Response(status_code=204)
+
+
+@router.post("/tuition/generate")
+def generate_tuition(user: Admin, db: DB):
+    """Emite la orden de cada alumno que aún no la tiene: `{ created }`."""
+    return tuition.generate(db, user)
+
+
+@router.post("/tuition/orders/{order_id}/action")
+def tuition_action(order_id: str, body: TuitionActionBody, user: Admin, db: DB):
+    """Concilia, rechaza, prorroga o condona una orden."""
+    return tuition.act(db, user, order_id, body.model_dump())
+
+
+# ============================================================ Noticias del inicio de sesión
+
+
+@router.get("/news")
+def news_list(_: Admin, db: DB):
+    """`NewsItem[]`, incluidas las ocultas."""
+    return news.all_news(db)
+
+
+@router.post("/news", status_code=201)
+def create_news(body: NewsBody, _: Admin, db: DB):
+    """Publica una noticia."""
+    return news.create(db, body.model_dump(by_alias=False))
+
+
+@router.patch("/news/{news_id}")
+def publish_news(news_id: int, body: NewsPublishBody, _: Admin, db: DB):
+    """Oculta una noticia o la vuelve a publicar."""
+    return news.set_published(db, news_id, body.is_published)
+
+
+@router.delete("/news/{news_id}", status_code=204)
+def delete_news(news_id: int, _: Admin, db: DB) -> Response:
+    """Borra una noticia."""
+    news.delete(db, news_id)
+    return Response(status_code=204)
 
 
 # ============================================================ Oferta académica (Fase 10)

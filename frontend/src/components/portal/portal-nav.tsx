@@ -61,6 +61,7 @@ export function PortalNav({ role, badges = {}, extra, onNavigate }: PortalNavPro
             const count = badges[href] ?? 0;
             return (
               <Link
+                prefetch={false}
                 key={href}
                 href={href}
                 onClick={onNavigate}
@@ -89,6 +90,7 @@ export function PortalNav({ role, badges = {}, extra, onNavigate }: PortalNavPro
             const active = shortcutActive(href);
             return (
               <Link
+                prefetch={false}
                 key={href}
                 href={href}
                 onClick={onNavigate}

@@ -14,7 +14,7 @@ import { LargeTitle } from "@/components/portal/ui/primitives";
 import type { CurriculumStatus } from "@/lib/academic";
 import { requireRole } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
-import { getCurriculumView } from "@/services/student";
+import { getCurriculumView, getStudentProfile } from "@/services/student";
 
 // Título de la pestaña del navegador para esta página.
 export const metadata: Metadata = { title: "Malla curricular" };
@@ -34,7 +34,7 @@ const LEGEND: CurriculumStatus[] = ["aprobada", "cursando", "reprobada", "dispon
 /** Mosaico de la malla con su resumen de avance. */
 export default async function StudentCurriculumPage() {
   await requireRole("alumno");
-  const semesters = await getCurriculumView();
+  const [semesters, profile] = await Promise.all([getCurriculumView(), getStudentProfile()]);
   const all = semesters.flatMap((s) => s.courses);
   const approved = all.filter((c) => c.status === "aprobada").length;
   const pct = all.length ? (approved / all.length) * 100 : 0;
@@ -43,7 +43,7 @@ export default async function StudentCurriculumPage() {
 
   return (
     <>
-      <LargeTitle eyebrow="Ingeniería en Computación · plan de estudios" title="Malla curricular" />
+      <LargeTitle eyebrow={`${profile?.career ?? "Tu carrera"} · plan de estudios`} title="Malla curricular" />
 
       {/* --- Avance y leyenda --- */}
       <div className="st-surface st-rise mb-6 flex flex-wrap items-center gap-x-8 gap-y-4 p-5">

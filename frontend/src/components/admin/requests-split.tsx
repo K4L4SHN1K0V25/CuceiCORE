@@ -11,10 +11,11 @@
  * En móvil se ve una cosa a la vez: la lista o el detalle.
  */
 import { RequestsInbox, type InboxItem } from "@/components/admin/requests-inbox";
-import { REQUEST_CATEGORIES, REQUEST_STATUS, REQUEST_TYPE_ORDER, REQUEST_TYPES } from "@/config/request-types";
+import { REQUEST_CATEGORIES, REQUEST_STATUS, REQUEST_TYPE_ORDER } from "@/config/request-types";
 import { TIME_ZONE } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getAdminRequests, type AdminRequestView } from "@/services/admin";
+import { getRequestCatalog } from "@/services/student";
 import type { RequestCategory, RequestType } from "@/types/requests";
 
 export interface InboxFilters {
@@ -42,7 +43,7 @@ export async function RequestsSplit({ filters, selectedId, children }: { filters
     (v) =>
       (!filter || filter.match(v)) &&
       (!type || v.request.details.type === type) &&
-      (!category || REQUEST_TYPES[v.request.details.type].category === category),
+      (!category || v.category === category),
   );
   const items: InboxItem[] = all.map((v) => ({
     id: v.request.id,
@@ -61,7 +62,7 @@ export async function RequestsSplit({ filters, selectedId, children }: { filters
   if (type) params.set("tipo", type);
   if (category) params.set("categoria", category);
   const query = params.size ? `?${params}` : "";
-  const typeLabel = type ? REQUEST_TYPES[type].title : category ? REQUEST_CATEGORIES[category].title : undefined;
+  const typeLabel = type ? (await getRequestCatalog())[type].title : category ? REQUEST_CATEGORIES[category].title : undefined;
 
   return (
     // Sangrado negativo: la vista ocupa todo el ancho y alto disponibles

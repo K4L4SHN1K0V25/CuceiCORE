@@ -34,7 +34,10 @@ from app.models.core import Area, User
 #: Áreas de formación de la malla (frontend: CurriculumArea).
 CURRICULUM_AREAS = ("basica-comun", "basica-particular", "especializante", "optativa")
 #: Situación escolar del alumno (frontend: StudentProfile.status).
-STUDENT_STATUSES = ("Activo", "Baja temporal", "Egresado")
+STUDENT_STATUSES = (
+    "Activo", "Baja temporal", "Egresado", "Artículo 33", "Artículo 34",
+    "Baja artículo 33", "Baja artículo 35", "Baja administrativa",
+)
 #: Origen del grupo: oferta institucional o creado por el profesor (solo datos
 #: anteriores a la Fase 10: hoy todos los grupos los crea el administrativo).
 GROUP_ORIGINS = ("oferta", "profesor")

@@ -17,7 +17,7 @@ import { CaseForm } from "@/components/admin/case-form";
 import { LargeTitle } from "@/components/portal/ui/primitives";
 import { CASE_CATEGORIES, CASE_CATEGORY_ORDER, CASE_CHANNELS } from "@/config/cases";
 import { requireRole } from "@/lib/auth/dal";
-import { getStaffOptions } from "@/services/admin";
+import { getCaseTopics, getStaffOptions } from "@/services/admin";
 import { getStudentDirectory } from "@/services/teacher";
 import type { CaseChannel } from "@/types/cases";
 
@@ -31,7 +31,7 @@ interface PageProps {
 export default async function NewCasePage({ searchParams }: PageProps) {
   const { alumno, area, canal } = await searchParams;
   const user = await requireRole("admin");
-  const [students, staff] = await Promise.all([getStudentDirectory(), getStaffOptions()]);
+  const [students, staff, topics] = await Promise.all([getStudentDirectory(), getStaffOptions(), getCaseTopics()]);
   const student = students.find((s) => s.code === alumno);
   const category = CASE_CATEGORY_ORDER.find((c) => c === area);
   const channel = canal && canal in CASE_CHANNELS ? (canal as CaseChannel) : undefined;
@@ -46,7 +46,7 @@ export default async function NewCasePage({ searchParams }: PageProps) {
       <LargeTitle eyebrow="Registra una situación para darle seguimiento hasta resolverla" title="Nuevo caso" />
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px]">
         <section className="st-surface st-rise p-5 sm:p-6">
-          <CaseForm students={students} staff={staff} currentUserCode={user.code} defaults={{ studentCode: student?.code, category, channel, reportedBy }} />
+          <CaseForm students={students} staff={staff} topics={topics} currentUserCode={user.code} defaults={{ studentCode: student?.code, category, channel, reportedBy }} />
         </section>
         {/* Guía: qué atiende cada área */}
         <aside className="st-stagger flex flex-col gap-3 lg:sticky lg:top-6">

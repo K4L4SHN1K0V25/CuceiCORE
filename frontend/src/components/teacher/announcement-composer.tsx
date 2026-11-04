@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionState } from "@/lib/actions/student";
 import { deleteAnnouncement, postAnnouncement } from "@/lib/actions/teacher";
+import { safeAction } from "@/lib/safe-action";
 
 const INITIAL: ActionState = {};
 
@@ -65,7 +66,7 @@ export function DeleteAnnouncementButton({ classId, announcementId }: { classId:
 
   const handleClick = () => {
     startTransition(async () => {
-      const result = await deleteAnnouncement(classId, announcementId);
+      const result = await safeAction(() => deleteAnnouncement(classId, announcementId));
       if (result.ok) toast.success("Aviso eliminado.");
       else if (result.error) toast.error(result.error);
     });

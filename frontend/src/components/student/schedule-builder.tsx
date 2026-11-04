@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { CLASS_COLORS } from "@/config/class-colors";
 import { sessionsOverlap } from "@/lib/academic";
 import { registerGroups, unregisterGroup } from "@/lib/actions/student";
+import { safeAction } from "@/lib/safe-action";
 import { WEEKDAY_NAMES } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ClassColor, Course, ScheduleEntry } from "@/types/academic";
@@ -51,10 +52,9 @@ const DRAFT_COLORS: ClassColor[] = ["violet", "amber", "cyan", "rose", "emerald"
 /** Clave de localStorage; incluye el calendario para no mezclar selecciones de otros ciclos. */
 const storageKey = (calendar: string) => `armador-horario:${calendar}`;
 
-/** Estado guardado: NRC elegidos (`registered` quedó de la versión simulada y se ignora). */
+/** Borrador guardado en este navegador: NRC elegidos que aún no se agendan. */
 interface SavedState {
   selected: string[];
-  registered?: boolean;
 }
 
 // Pequeño almacén sobre localStorage para useSyncExternalStore. La copia en
@@ -85,7 +85,7 @@ function parseSaved(raw: string | null): SavedState {
     const saved = JSON.parse(raw ?? "null") as SavedState | null;
     if (saved && Array.isArray(saved.selected)) return saved;
   } catch {}
-  return { selected: [], registered: false };
+  return { selected: [] };
 }
 
 function writeSaved(key: string, state: SavedState) {
@@ -164,7 +164,7 @@ export function ScheduleBuilder({ offer, current, calendar, canRegister, registe
   /** Agenda la selección; si todo entra, se vacía y los grupos pasan a tu horario. */
   function register() {
     startTransition(async () => {
-      const result = await registerGroups(selected);
+      const result = await safeAction(() => registerGroups(selected));
       if (result.ok) {
         toast.success(result.message ?? "Materias agendadas", { description: `${credits} créditos. Ya aparecen en tu horario.` });
         setSelected([]);
@@ -175,7 +175,7 @@ export function ScheduleBuilder({ offer, current, calendar, canRegister, registe
   /** Suelta un grupo agendado (libera su lugar). */
   function release(id: string) {
     startTransition(async () => {
-      const result = await unregisterGroup(id);
+      const result = await safeAction(() => unregisterGroup(id));
       if (result.ok) toast.success(result.message ?? "Grupo soltado.");
       else if (result.error) toast.error(result.error);
     });

@@ -55,14 +55,16 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | **Aula virtual** | Clases inscritas al estilo Classroom: tablón de avisos, tareas con fechas límite, material de apoyo, entrega de archivos y calificaciones por actividad. |
 | **Pendientes** | Todas las tareas de todas las clases en un solo lugar: por entregar, vencidas, en revisión y calificadas. |
 | **Información académica** | Horario semanal, créditos aprobados, promedio general y del semestre, kardex por calendario y malla curricular interactiva con el estado de cada materia. |
-| **Armar horario** | Registro de materias al estilo SIIAU: buscar grupos de la oferta, elegir un NRC por materia (se bloquean los que no tienen cupo o se traslapan), ver los créditos y la vista previa de la semana, y registrar la selección (simulado por ahora). |
-| **Trámites** | Constancias (de estudios, calificaciones u horario), kardex certificado, y alta o baja de materias. Cada solicitud tiene un folio, una línea de tiempo con su estado y, al aprobarse, un documento listo para imprimir. |
+| **Armar horario** | Registro de materias al estilo SIIAU: buscar grupos de la oferta, elegir un NRC por materia (se bloquean los que no tienen cupo o se traslapan), ver los créditos y la vista previa de la semana y registrar la selección dentro del turno asignado. |
+| **Colegiatura** | Orden de pago del calendario con los trámites con costo sumados, pago simulado y comprobante. |
+| **Correo** | Correo interno entre cuentas de la plataforma, con adjuntos; los avisos del sistema también llegan aquí. |
+| **Trámites** | Documentos con carrito, aclaraciones, credencial, artículos 33, 34 y 35, y alta o baja de materias. Cada solicitud tiene un folio, una línea de tiempo con su estado y, al aprobarse, un documento listo para imprimir. |
 
 ### Portal del profesor
 
 | Módulo | Qué resuelve |
 |---|---|
-| **Gestión de clases** | Creación y configuración de grupos (portada, horario, lista de alumnos) y manejo de varios grupos en el mismo semestre. |
+| **Gestión de clases** | Aceptar la asignación o proponer otro horario, crear el tablón del grupo, personalizar su portada y manejar varios grupos en el mismo semestre. |
 | **Tareas y evaluaciones** | Actividades en línea con material adjunto y **actividades presenciales**, en las que no se sube archivo y la calificación se asienta directamente. Incluye ponderaciones controladas para no pasar del 100 % y publicación en varios grupos a la vez. |
 | **Evaluación** | Lista de evaluación por actividad, libreta de calificaciones con promedios, exportación a CSV y vista de alumnos en riesgo. |
 | **Seguimiento** | Entregas pendientes de revisar, clases del día y fechas límite próximas. |
@@ -74,6 +76,9 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | **Bandeja de solicitudes** | Atención de los trámites de los alumnos: tomarlos, aprobarlos o rechazarlos con un motivo. Muestra el plazo de respuesta en días hábiles y alerta las solicitudes fuera de plazo. Las altas y bajas aprobadas se aplican al grupo automáticamente, después de revisar cupo y traslapes de horario. |
 | **Problemáticas** | Registro y seguimiento de casos de control escolar, coordinación y tutorías, con prioridad, responsable, fecha compromiso y bitácora de cada acción. |
 | **Detección temprana** | Identificación automática de alumnos con promedio reprobatorio, actividades faltantes o materias reprobadas sin acreditar, con acceso directo para abrirles un caso de tutoría. |
+| **Oferta y registro** | Armar los grupos desde la malla, resolver las propuestas de los profesores y abrir periodos y turnos de registro. |
+| **Situación escolar y colegiaturas** | Efectos de los artículos 33, 34 y 35, importes, emisión de órdenes, conciliación, prórrogas y condonaciones. |
+| **Noticias** | Edición de las noticias que aparecen en la pantalla de acceso. |
 | **Expediente del alumno** | Resumen académico (promedios, créditos, tutor, materias pendientes) junto a sus solicitudes y casos, disponible al atender cualquier trámite. |
 
 ---
@@ -83,9 +88,9 @@ Para mantener el proyecto manejable y enfocado, la primera versión considera **
 | Componente | Estado |
 |---|---|
 | **Frontend** (los tres portales) | Completo y conectado a la API: ya no usa datos simulados. |
-| **Backend** (FastAPI) | Completo: los 59 endpoints del contrato (`PropuestaBACKEND.md`) con sus reglas de negocio, sesión con revocación y límite de intentos. |
-| **Base de datos** (PostgreSQL) | 31 tablas en 4 esquemas, migraciones con Alembic y seed con los datos de prueba (`PropuestaBASEDATOS.md`). |
-| **Pruebas** | Prueba de flujos de punta a punta por la interfaz (52 comprobaciones) y pruebas de la API con pytest. |
+| **Backend** (FastAPI) | Completo: 113 operaciones de API (`PropuestaBACKEND.md`) con sus reglas de negocio, sesión con revocación y límite de intentos. |
+| **Base de datos** (PostgreSQL) | 45 tablas en 4 esquemas, migraciones con Alembic y seed con los datos de prueba (`PropuestaBASEDATOS.md`). |
+| **Pruebas** | Prueba de flujos de punta a punta por la interfaz (112 comprobaciones) y 33 pruebas de la API con pytest. |
 
 Las entregas, los trámites, las calificaciones y los casos funcionan de punta a punta y se guardan en PostgreSQL; los archivos (material, entregas y documentos emitidos) en un volumen de Docker.
 
@@ -160,6 +165,8 @@ CuceiCORE/
 ├── LEVANTAR.md             Guía paso a paso para levantar el proyecto
 ├── docs/
 │   ├── README.md           Este documento
+│   ├── ArquitecturaProyecto.md Cómo está construido el sistema
+│   ├── ExplicacionProyecto.md  Explicación del proyecto paso a paso
 │   ├── PropuestaFRONTEND.md Bases de diseño de la interfaz
 │   ├── PropuestaBACKEND.md Contrato para el backend: endpoints, datos y reglas de negocio
 │   └── PropuestaBASEDATOS.md Propuesta del modelo relacional de la base de datos
@@ -184,8 +191,10 @@ CuceiCORE/
 |---|---|---|
 | `LEVANTAR.md` | Quien instale el proyecto | Requisitos, variables de entorno y comandos para levantarlo con Docker. |
 | `docs/PropuestaFRONTEND.md` | Quien mantenga la interfaz | Identidad visual, componentes y reglas de diseño. |
-| `docs/PropuestaBACKEND.md` | Quien mantenga la API | Arquitectura, autenticación, los 59 endpoints con sus reglas y las fórmulas de cálculo. |
+| `docs/PropuestaBACKEND.md` | Quien mantenga la API | Arquitectura, autenticación, los endpoints con sus reglas y las fórmulas de cálculo. |
 | `docs/PropuestaBASEDATOS.md` | Quien mantenga la base | Modelo relacional: tablas, vistas y reglas de integridad. |
+| `docs/ArquitecturaProyecto.md` | Quien se integre al equipo | Componentes, flujos y pruebas del sistema. |
+| `docs/ExplicacionProyecto.md` | Quien quiera entender el proyecto | Explicación general, sin dar por hecho conocimientos previos. |
 | `frontend/README.md` | Quien trabaje en el código | Comandos, estructura del frontend y cómo se conecta con el backend. |
 
 ---

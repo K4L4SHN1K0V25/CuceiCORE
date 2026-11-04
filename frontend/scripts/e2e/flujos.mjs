@@ -16,7 +16,9 @@
  *  5. Aula virtual: actividad con material → el alumno descarga y entrega →
  *     el profesor descarga y califica → el alumno ve su calificación → la
  *     detección temprana lo marca en riesgo → se abre y resuelve un caso.
- *  6. Aislamiento entre usuarios y cierre de sesión.
+ *  6. Artículos 33 y 34 (solicitud, baja y dictamen) y colegiatura (pago,
+ *     conciliación, comprobante y condonación).
+ *  7. Aislamiento entre usuarios y cierre de sesión.
  *
  * Cómo se comunica con la app:
  *  - Inicia sesión con la Server Action `login` real (sin firmar tokens) y
@@ -27,9 +29,8 @@
  *    JavaScript que sirve la propia app (`createServerReference("<id>", …, "<nombre>")`).
  *
  * Uso:
- *   Docker (recomendado; parte de datos recién sembrados, por eso primero
- *   se borra el volumen de la base simulada con `down -v`):
- *     docker compose down -v && docker compose up -d
+ *   Docker (parte de datos recién sembrados; `--reset` BORRA todo lo que haya en la base):
+ *     docker compose run --rm db-migrate python -m app.db.seed --reset
  *     docker compose --profile test run --rm --build e2e
  *   Local (desde frontend/, con la app en http://localhost:3000):
  *     npm run test:flujos
@@ -394,6 +395,79 @@ const casePage = await get("laura", `/admin/problematicas/${caseId}`);
 check("El caso muestra la solución y la bitácora completa", casePage.text.includes("plan de regularización") && casePage.text.includes("Abierto → En seguimiento"));
 // Con el caso resuelto, la alerta de Ana vuelve a ofrecer "Abrir caso" en lugar de enlazar al caso.
 check("Con el caso resuelto, la alerta vuelve a ofrecer 'Abrir caso'", (await get("laura", "/admin/problematicas")).html.includes("/admin/problematicas/nuevo?alumno=219345678"));
+
+// ============================================================ 5b. Artículos y colegiatura
+
+section("5b. Artículos 33, 34 y 35 y colegiatura");
+const articulos = await get("diego", "/alumno/tramites/articulos");
+check("Diego ve su situación y la materia que adeuda", articulos.text.includes("Tu situación escolar") && articulos.text.includes("FI200"));
+const ESCRITO = "Reprobé por motivos de salud y ya tengo un plan de estudio con mi tutor.";
+r = await action("diego", "createRequest", [{}, form({ type: "articulo-34", message: ESCRITO })], "/alumno/tramites/articulos");
+check("El artículo 34 se rechaza si no corresponde a su etapa", r.text.includes("Solo se pide con baja"), r.text);
+r = await action("diego", "createRequest", [{}, form({ type: "articulo-33", message: ESCRITO })], "/alumno/tramites/articulos");
+const art33 = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Diego solicita el artículo 33", !!art33, r.text);
+await get("laura", `/admin/solicitudes/${art33}`);
+r = await action("laura", "resolveRequest", [{}, form({ id: art33, decision: "aprobada", note: "La coordinación autoriza que repitas la materia." })], "/admin/solicitudes");
+check("Laura aprueba y Diego pasa a Artículo 33", ok(r) && (await get("diego", "/alumno/tramites/articulos")).text.includes("Artículo 33"), r.text);
+const situacion = await get("laura", "/admin/situacion");
+check("Laura ve a Diego en Situación escolar", situacion.text.includes("220456789") && situacion.text.includes("Baja artículo 33"));
+r = await action("laura", "changeStanding", [{}, form({ code: "220456789", status: "Baja artículo 33", note: "No acreditó la materia al repetirla." })], "/admin/situacion");
+check("Laura aplica la baja por artículo 33", ok(r), r.text);
+r = await action("diego", "createRequest", [{}, form({ type: "articulo-34", message: ESCRITO })], "/alumno/tramites/articulos");
+const art34 = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Con la baja, Diego ya puede pedir el artículo 34", !!art34, r.text);
+await get("laura", `/admin/solicitudes/${art34}`);
+r = await action("laura", "resolveRequest", [{}, form({ id: art34, decision: "aprobada", note: "La Comisión de Educación autoriza una última oportunidad." })], "/admin/solicitudes");
+check("El artículo 34 aprobado lleva dictamen", ok(r) && (await get("diego", `/alumno/tramites/${art34}`)).text.includes("CONS-CUCEI/CE/"), r.text);
+
+const colegiatura = await get("ana", "/alumno/colegiatura");
+check("Ana ve su colegiatura y sus trámites como extras", colegiatura.text.includes("$201.00") && colegiatura.text.includes("$39.00") && colegiatura.text.includes("Constancia sin calificaciones") && colegiatura.text.includes("Kardex certificado"));
+r = await action("ana", "payTuition", ["transferencia"], "/alumno/colegiatura");
+check("Ana reporta una transferencia", ok(r), r.text);
+const conciliar = await get("laura", "/admin/colegiaturas?estado=por-conciliar&q=219345678");
+const ordenAna = conciliar.text.match(/OP-\d{4}-\d{5}/)?.[0];
+check("Laura ve el pago por conciliar", !!ordenAna && conciliar.text.includes("Conciliar"));
+r = await action("laura", "tuitionAction", [{}, form({ id: ordenAna, action: "confirm" })], "/admin/colegiaturas");
+check("Laura lo concilia y la orden queda pagada", ok(r) && (await get("ana", "/alumno/colegiatura")).text.includes("Pagada"), r.text);
+const pdf = await fetch(`${BASE}/api/colegiatura/${ordenAna}/comprobante`, { headers: { cookie: cookies.ana }, redirect: "manual" });
+check("Ana descarga su comprobante en PDF", pdf.status === 200 && (pdf.headers.get("content-type") ?? "").includes("application/pdf"), String(pdf.status));
+const ajeno = await fetch(`${BASE}/api/colegiatura/${ordenAna}/comprobante`, { headers: { cookie: cookies.valeria }, redirect: "manual" });
+check("Valeria no puede descargar el comprobante de Ana", ajeno.status === 404, String(ajeno.status));
+
+r = await action("valeria", "createRequest", [{}, form({ type: "condonacion", option: "economica", message: "Mi familia perdió su ingreso este semestre." })], "/alumno/tramites/aclaraciones");
+const condonacion = folioFrom(r, /TR-\d{4}-\d{5}/);
+check("Valeria solicita condonación", !!condonacion, r.text);
+await get("laura", `/admin/solicitudes/${condonacion}`);
+r = await action("laura", "resolveRequest", [{}, form({ id: condonacion, decision: "aprobada", note: "La Comisión de Condonaciones autorizó tu solicitud." })], "/admin/solicitudes");
+check("Al aprobarla, su colegiatura queda condonada", ok(r) && (await get("valeria", "/alumno/colegiatura")).text.includes("Condonada"), r.text);
+
+// ============================================================ 5c. Catálogos y noticias desde la base
+
+section("5c. Catálogos y noticias desde la base");
+const loginPublico = await (await fetch(`${BASE}/login`)).text();
+check("El login muestra las noticias de la base sin sesión", loginPublico.includes("Convocatorias de becas y apoyos"));
+await get("laura", "/admin/noticias");
+r = await action("laura", "createNews", [{}, form({ section: "Avisos", title: "Noticia desde la prueba E2E", summary: "Esta noticia la publicó un administrativo.", href: "javascript:alert(1)" })], "/admin/noticias");
+check("Un enlace que no es web se rechaza", !ok(r) && r.text.includes("https://"), r.text);
+r = await action("laura", "createNews", [{}, form({ section: "Avisos", title: "Noticia desde la prueba E2E", summary: "Esta noticia la publicó un administrativo.", href: "https://www.cucei.udg.mx/aviso" })], "/admin/noticias");
+check("Laura publica una noticia", ok(r), r.text);
+check("La noticia aparece en el login público", (await (await fetch(`${BASE}/login`)).text()).includes("Noticia desde la prueba E2E"));
+check("Los temas de caso salen de la base", (await get("laura", "/admin/problematicas/nuevo")).html.includes("Error en kardex"));
+
+// ============================================================ Correo interno
+
+section("Correo interno");
+await get("laura", "/admin/correo/nuevo");
+r = await action("laura", "sendMail", [{}, form({ to: ["219345678", "220456789"], subject: "Revisión de expediente", body: "Pasen a ventanilla esta semana." }, [["files", new Blob(["requisitos"], { type: "text/plain" }), "requisitos.txt"]])], "/admin/correo/nuevo");
+check("Laura envía un correo a dos alumnos con adjunto", ok(r), r.text);
+check("Aparece en los enviados de Laura", (await get("laura", "/admin/correo?carpeta=enviados")).text.includes("Revisión de expediente"));
+const inbox = await get("diego", "/alumno/correo");
+check("Diego lo recibe en su bandeja", inbox.text.includes("Revisión de expediente"));
+const mailId = inbox.html.match(/\/alumno\/correo\/(\d+)/)?.[1];
+check("Diego abre el correo", !!mailId && (await get("diego", `/alumno/correo/${mailId}`)).text.includes("Pasen a ventanilla"));
+check("Diego descarga el adjunto", (await (await get("diego", `/api/correo/${mailId}/0`)).res.text()) === "requisitos");
+check("Otra persona no puede abrirlo", is404(await get("vazquez", `/profesor/correo/${mailId}`)));
 
 // ============================================================ 6. Cierre de sesión
 
