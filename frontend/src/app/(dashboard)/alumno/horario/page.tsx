@@ -4,10 +4,11 @@
  * insignia de color, profesor, NRC, sesiones y créditos.
  */
 import type { Metadata } from "next";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 
 import { WeekView } from "@/components/portal/week-view";
-import { CourseBadge, EmptyNote, LargeTitle, Row, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { CourseBadge, EmptyNote, IconTile, LargeTitle, Row, RowList, SectionCard } from "@/components/portal/ui/primitives";
+import { placeFromRoom, type CampusPlace } from "@/config/campus";
 import { requireRole } from "@/lib/auth/dal";
 import { weekdayInTimeZone, WEEKDAY_NAMES } from "@/lib/format";
 import { getCurrentCalendar, getSchedule, getStudentClasses } from "@/services/student";
@@ -20,6 +21,17 @@ export default async function StudentSchedulePage() {
   await requireRole("alumno");
   const [entries, classes, calendar] = await Promise.all([getSchedule(), getStudentClasses(), getCurrentCalendar()]);
   const totalCredits = classes.reduce((s, c) => s + c.course.credits, 0);
+
+  // Edificios de la semana con sus materias, para "Cómo llegar" (las aulas desconocidas se omiten)
+  const buildings = new Map<string, { place: CampusPlace; courses: Set<string> }>();
+  for (const { group, course } of classes) {
+    for (const session of group.sessions) {
+      const place = placeFromRoom(session.room);
+      if (!place) continue;
+      if (!buildings.has(place.key)) buildings.set(place.key, { place, courses: new Set() });
+      buildings.get(place.key)!.courses.add(course.name);
+    }
+  }
 
   return (
     <>
@@ -61,6 +73,23 @@ export default async function StudentSchedulePage() {
               ))}
             </RowList>
           </SectionCard>
+
+          {buildings.size > 0 && (
+            <SectionCard title="Cómo llegar" action={{ href: "/alumno/mapa", label: "Abrir mapa" }} bodyClassName="pb-1.5">
+              <RowList className="border-t border-border">
+                {[...buildings.values()].map(({ place, courses }) => (
+                  <Row
+                    key={place.key}
+                    href={`/alumno/mapa?edificio=${encodeURIComponent(place.key)}`}
+                    leading={<IconTile icon={MapPin} className="bg-primary/10 text-primary" />}
+                    title={place.name}
+                    subtitle={[...courses].join(" · ")}
+                    chevron
+                  />
+                ))}
+              </RowList>
+            </SectionCard>
+          )}
         </div>
       )}
     </>
