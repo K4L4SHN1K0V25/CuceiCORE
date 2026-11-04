@@ -1,10 +1,9 @@
 """
-Seed de desarrollo: carga en PostgreSQL los mismos datos de prueba que usa el
-frontend (frontend/src/mocks), en el orden de docs/PropuestaBASEDATOS.md §11.2.
+Seed de desarrollo: carga en PostgreSQL los datos de prueba, en el orden de
+docs/PropuestaBASEDATOS.md §11.2.
 
-Fuente: backend/db/seed/mock-data.json, exportado de los .ts reales del mock
-con `node backend/db/seed/export-mocks.mjs` (así los IDs, entregas y
-calificaciones coinciden exactamente con el frontend y su prueba E2E).
+Fuente: backend/db/seed/mock-data.json, que se edita directamente (de sus IDs,
+entregas y calificaciones depende la prueba E2E).
 
 Uso (desde backend/, con DATABASE_URL definida):
     python -m app.db.seed           # siembra solo si la base está vacía (idempotente)

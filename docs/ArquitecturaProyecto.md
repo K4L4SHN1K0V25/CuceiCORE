@@ -1,6 +1,6 @@
 # CuceiCORE: arquitectura técnica
 
-**Alcance:** describe el commit `3123d80`. No incluye la migración `d9a3b5c7e1f2` (artículos 33 a 35 y colegiatura), que sigue en desarrollo. El diseño detallado está en [PropuestaBACKEND.md](PropuestaBACKEND.md) y [PropuestaBASEDATOS.md](PropuestaBASEDATOS.md).
+**Alcance:** describe el sistema hasta la migración `f7c2a9e4b1d6`, incluidos los artículos 33 a 35, la colegiatura, el correo interno y las noticias. El diseño detallado está en [PropuestaBACKEND.md](PropuestaBACKEND.md) y [PropuestaBASEDATOS.md](PropuestaBASEDATOS.md).
 
 ## 1. Resumen
 
@@ -215,6 +215,17 @@ Cada transición agrega una fila a `adm.request_events`. El carrito de documento
 5. **Registro.** Todo o nada, con turno iniciado, lugares, un grupo por materia y sin choques.
 6. **Tablón.** Requiere grupo aceptado y ningún periodo abierto o programado. Genera la invitación, y el grupo aparece en las clases del alumno al aceptarla (`lms_joined_at`).
 
+### Situación escolar y colegiatura
+
+- **Artículos 33, 34 y 35.** El alumno los solicita como trámite (`request_article_details`); al aprobarlos cambia su situación, con registro en `student_status_events`. El texto sale del reglamento de la UdeG; el procedimiento, los plazos y el número de dictamen son una simulación.
+- **Colegiatura.** `tuition_periods` define importes y fecha límite, y `tuition_orders` guarda cada orden. Los trámites con costo se suman como extras al leerla, y un trámite posterior la reabre solo por la diferencia. El pago es simulado. Prórrogas, conciliación y condonaciones quedan en `tuition_events`.
+- **Bloqueo.** Una colegiatura vencida o una baja impiden agendar materias.
+
+### Correo interno y noticias
+
+- **Correo.** `core.mails` guarda una fila por destinatario, con remitente, asunto, cuerpo y rutas de adjuntos. Cualquier cuenta puede escribirle a cualquiera, y cada aviso de `offer.notify` llega también como correo del sistema (remitente nulo).
+- **Noticias.** `core.news` alimenta el carrusel del login; se edita en `/admin/noticias`.
+
 ### LMS y calificaciones
 
 Actividades en línea o presenciales, con material adjunto y ponderación. Promedio actual = `Σ(calificación × peso) / Σ(pesos calificados)`. La aprobación es ≥ 60. El promedio general incluye reprobadas y extraordinarios, y cada materia aprobada suma sus créditos una sola vez.
@@ -267,4 +278,5 @@ La E2E modifica datos y necesita una base recién sembrada. Las pruebas de integ
 | 10 | pytest usa una sola conexión | Sus pruebas no ejercitan los bloqueos ni las carreras de §8 | Pruebas con conexiones paralelas |
 | 11 | La E2E depende de los chunks de Next y del formato interno de las Server Actions | Se puede romper al actualizar Next | Complementar con Playwright |
 | 12 | La oferta solo trabaja sobre el calendario en curso | No se puede planear el siguiente | Selección de calendario por vista |
+| 14 | Los adjuntos del correo y las entregas de los datos de demostración usan disco | En Vercel no se pueden descargar | Almacenamiento de objetos (#1) |
 | 13 | Los días hábiles no contemplan festivos | Los plazos pueden contarse de más | Tabla de días inhábiles |

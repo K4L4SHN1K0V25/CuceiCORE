@@ -12,7 +12,6 @@ db/init/
 db/Dockerfile*
 db/pgadmin-servers.json
 db/seed/*.json
-db/seed/*.mjs
 data/
 migrations/
 alembic.ini

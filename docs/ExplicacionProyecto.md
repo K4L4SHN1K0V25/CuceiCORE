@@ -262,14 +262,14 @@ código     | nombre                alumno     | grupo
 
 ### Sus cuatro esquemas
 
-Un esquema es como una carpeta de tablas. Hay más de 30 tablas, repartidas así:
+Un esquema es como una carpeta de tablas. Hay 45 tablas, repartidas así:
 
 | Esquema | Contiene |
 |---|---|
-| `core` | Personas, roles, sesiones, intentos de acceso, avisos |
+| `core` | Personas, roles, sesiones, intentos de acceso, avisos, correo interno, noticias |
 | `acad` | Carreras, materias, malla, calendarios, grupos, inscripciones, kardex |
 | `lms` | Tareas, entregas, avisos de clase, archivos |
-| `adm` | Trámites con su bitácora, casos de problemáticas |
+| `adm` | Trámites con su bitácora, casos de problemáticas, situación escolar, colegiaturas |
 
 La idea central es esta: una **materia** se abre cada **calendario** como uno o varios **grupos**, identificados por su NRC. Los alumnos entran por una **inscripción**. Al cerrar el calendario, la calificación final pasa al **kardex**.
 
@@ -469,8 +469,8 @@ Su [Dockerfile](../frontend/Dockerfile) tiene varias etapas, y solo la última s
 
 Son programas que verifican que el sistema funciona, para no tener que revisarlo a mano cada vez.
 
-- **pytest** ([backend/tests/](../backend/tests/)): prueba la API y sus reglas.
-- **E2E** ([flujos.mjs](../frontend/scripts/e2e/flujos.mjs)): recorre flujos completos entre portales, como trámites, altas, registro y aula virtual. También comprueba que un usuario no pueda ver lo de otro. No abre un navegador: manda las mismas peticiones que mandaría el navegador, incluidas las Server Actions.
+- **pytest** ([backend/tests/](../backend/tests/)): 33 pruebas de la API y sus reglas.
+- **E2E** ([flujos.mjs](../frontend/scripts/e2e/flujos.mjs)): 112 comprobaciones que recorren flujos completos entre portales, como trámites, altas, registro y aula virtual. También comprueba que un usuario no pueda ver lo de otro. No abre un navegador: manda las mismas peticiones que mandaría el navegador, incluidas las Server Actions.
 
 ## 14. En internet: Vercel y Neon
 

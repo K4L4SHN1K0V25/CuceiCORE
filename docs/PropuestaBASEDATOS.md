@@ -1629,7 +1629,6 @@ alembic upgrade head                                 # aplica las migraciones
 alembic revision --autogenerate -m "descripción"     # nueva migración tras cambiar app/models
 alembic check                                        # falla si los modelos y la base difieren
 python -m app.db.seed [--reset]                      # datos de prueba
-node ../backend/db/seed/export-mocks.mjs             # (desde frontend/ o la raíz) regenerar mock-data.json
 ```
 
 Cadena de conexión: `postgresql+psycopg://cuceicore:cuceicore-local@localhost:5432/cuceicore` desde el host y `…@db:5432/cuceicore` dentro de `docker compose`. En serverless (Vercel), `DB_POOL=null` y la URL del *pooler* del proveedor (Neon, Supabase).

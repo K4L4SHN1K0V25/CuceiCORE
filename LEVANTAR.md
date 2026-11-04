@@ -66,6 +66,8 @@ El inicio de sesión es con un código de 9 dígitos y una contraseña.
 | Profesor + administrativo | 205123456 | Mixto2024 |
 | Administrativa | 201987654 | Admin2024 |
 
+Estas contraseñas son las del seed. Si cargas los datos de demostración (`backend/db/seed/sistema-vivo.sql`), como pasa en producción, estas cuentas cambian de contraseña; `seed --reset` las restaura.
+
 ## Comandos útiles
 
 | Acción | Comando |
